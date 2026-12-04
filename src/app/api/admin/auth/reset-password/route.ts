@@ -9,6 +9,7 @@ import {
   isHttpsRequest,
   verifyResetToken,
 } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Reset password error:", error);
+    logger.error("Reset password error:", error);
     return NextResponse.json(
       { message: "Không thể đổi mật khẩu" },
       { status: 500 }

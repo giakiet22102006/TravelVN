@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryClientNews } from "@/lib/client-data";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
     const result = await queryClientNews({ category, keyword, page, limit });
     return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/client/news error:", error);
+    logger.error("GET /api/client/news error:", error);
     return NextResponse.json(
       { message: "Không thể tải danh sách tin tức" },
       { status: 500 }

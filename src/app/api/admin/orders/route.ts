@@ -8,6 +8,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -67,7 +68,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ items, total, page, limit });
   } catch (error) {
-    console.error("GET /api/admin/orders error:", error);
+    logger.error("GET /api/admin/orders error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách đơn hàng" },
       { status: 500 }

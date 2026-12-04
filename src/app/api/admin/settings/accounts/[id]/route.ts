@@ -3,6 +3,7 @@ import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, isSuperAdmin, requireAdmin } from "@/lib/auth";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
+import { logger } from "@/lib/logger";
 
 export async function GET(
   _req: NextRequest,
@@ -27,7 +28,7 @@ export async function GET(
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/settings/accounts/[id] error:", error);
+    logger.error("GET /api/admin/settings/accounts/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin tài khoản" },
       { status: 500 }
@@ -141,7 +142,7 @@ export async function PUT(
       item,
     });
   } catch (error) {
-    console.error("PUT /api/admin/settings/accounts/[id] error:", error);
+    logger.error("PUT /api/admin/settings/accounts/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật tài khoản quản trị" },
       { status: 500 }
@@ -194,7 +195,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Xóa tài khoản quản trị thành công!" });
   } catch (error) {
-    console.error("DELETE /api/admin/settings/accounts/[id] error:", error);
+    logger.error("DELETE /api/admin/settings/accounts/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi xóa tài khoản quản trị" },
       { status: 500 }

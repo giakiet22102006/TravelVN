@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { processSignedPaymentWebhook } from "@/lib/payment-webhook";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
     const result = await processSignedPaymentWebhook(rawBody, signatureHeader);
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
-    console.error("POST /api/webhooks/payment error:", error);
+    logger.error("POST /api/webhooks/payment error:", error);
     return NextResponse.json(
       { message: "Lỗi xử lý webhook thanh toán" },
       { status: 500 }

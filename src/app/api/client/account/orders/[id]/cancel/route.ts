@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/client-auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { restoreOrderInventoryShared } from "@/lib/order-holds";
 import { refundRedeemedPointsIfAnyTx } from "@/lib/loyalty";
+import { logger } from "@/lib/logger";
 
 export async function PATCH(
   _req: NextRequest,
@@ -92,7 +93,7 @@ export async function PATCH(
       message: "Đã hủy đơn hàng và hoàn trả số chỗ thành công!",
     });
   } catch (error) {
-    console.error("PATCH /api/client/account/orders/[id]/cancel error:", error);
+    logger.error("PATCH /api/client/account/orders/[id]/cancel error:", error);
     return NextResponse.json(
       { message: "Lỗi hủy đơn hàng" },
       { status: 500 }

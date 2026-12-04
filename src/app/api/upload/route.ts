@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/client-auth";
 import { detectSafeImageType, StorageService } from "@/lib/storage";
+import { logger } from "@/lib/logger";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
     const result = await StorageService.uploadImage(file, buffer);
     return NextResponse.json(result);
   } catch (error) {
-    console.error("Upload error:", error);
+    logger.error("Upload error:", error);
     return NextResponse.json(
       { message: "Lỗi tải ảnh lên hệ thống" },
       { status: 500 }

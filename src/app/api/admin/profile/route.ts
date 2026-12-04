@@ -8,6 +8,7 @@ import {
   isHttpsRequest,
   signAdminToken,
 } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -18,7 +19,7 @@ export async function GET() {
 
     return NextResponse.json({ item: admin });
   } catch (error) {
-    console.error("GET /api/admin/profile error:", error);
+    logger.error("GET /api/admin/profile error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin cá nhân" },
       { status: 500 }
@@ -104,7 +105,7 @@ export async function PUT(req: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("PUT /api/admin/profile error:", error);
+    logger.error("PUT /api/admin/profile error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật thông tin cá nhân" },
       { status: 500 }

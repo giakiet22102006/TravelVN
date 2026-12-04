@@ -3,6 +3,7 @@ import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/client-auth";
 import { getClientToursByLookups } from "@/lib/client-data";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function GET() {
     const payload = await loadUserWishlist(user.id);
     return NextResponse.json(payload);
   } catch (error) {
-    console.error("GET /api/client/wishlist error:", error);
+    logger.error("GET /api/client/wishlist error:", error);
     return NextResponse.json(
       { message: "Không thể tải danh sách tour yêu thích" },
       { status: 500 }
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
     const payload = await loadUserWishlist(user.id);
     return NextResponse.json({ action, ...payload });
   } catch (error) {
-    console.error("POST /api/client/wishlist error:", error);
+    logger.error("POST /api/client/wishlist error:", error);
     return NextResponse.json(
       { message: "Không thể cập nhật danh sách yêu thích" },
       { status: 500 }
@@ -180,7 +181,7 @@ export async function DELETE(req: NextRequest) {
     const payload = await loadUserWishlist(user.id);
     return NextResponse.json({ action: "removed", ...payload });
   } catch (error) {
-    console.error("DELETE /api/client/wishlist error:", error);
+    logger.error("DELETE /api/client/wishlist error:", error);
     return NextResponse.json(
       { message: "Không thể xóa tour khỏi danh sách yêu thích" },
       { status: 500 }

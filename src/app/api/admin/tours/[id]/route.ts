@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { generateUniqueTourSlug, validateTourPrices } from "@/lib/admin-api";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 function parseNonNegativeInt(value: unknown, fallback = 0): number {
   const n = Number(value);
@@ -32,7 +33,7 @@ export async function GET(
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/tours/[id] error:", error);
+    logger.error("GET /api/admin/tours/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin tour" },
       { status: 500 }
@@ -143,7 +144,7 @@ export async function PUT(
       item: updated,
     });
   } catch (error) {
-    console.error("PUT /api/admin/tours/[id] error:", error);
+    logger.error("PUT /api/admin/tours/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật tour" },
       { status: 500 }
@@ -176,7 +177,7 @@ export async function DELETE(
       message: "Đã chuyển tour vào thùng rác!",
     });
   } catch (error) {
-    console.error("DELETE /api/admin/tours/[id] error:", error);
+    logger.error("DELETE /api/admin/tours/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi khi xóa tour" },
       { status: 500 }

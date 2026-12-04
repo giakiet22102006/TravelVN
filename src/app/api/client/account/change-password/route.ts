@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/client-auth";
 import { attachClientSessionCookie } from "@/lib/oauth";
+import { logger } from "@/lib/logger";
 
 export async function PUT(req: NextRequest) {
   try {
@@ -69,7 +70,7 @@ export async function PUT(req: NextRequest) {
       passwordHash
     );
   } catch (error) {
-    console.error("PUT /api/client/account/change-password error:", error);
+    logger.error("PUT /api/client/account/change-password error:", error);
     return NextResponse.json(
       { message: "Lỗi đổi mật khẩu" },
       { status: 500 }

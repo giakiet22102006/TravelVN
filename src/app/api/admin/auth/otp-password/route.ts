@@ -13,6 +13,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -127,7 +128,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Verify OTP error:", error);
+    logger.error("Verify OTP error:", error);
     return NextResponse.json(
       { message: "Lỗi xác thực OTP" },
       { status: 500 }

@@ -7,6 +7,7 @@ import {
   processSignedPaymentWebhook,
   signWebhookPayload,
 } from "@/lib/payment-webhook";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,7 @@ export async function GET(
       sandboxEnabled: isPaymentSandboxEnabled(),
     });
   } catch (error) {
-    console.error("GET /api/client/orders/[code]/status error:", error);
+    logger.error("GET /api/client/orders/[code]/status error:", error);
     return NextResponse.json(
       { message: "Lỗi kiểm tra trạng thái thanh toán" },
       { status: 500 }
@@ -171,7 +172,7 @@ export async function POST(
     const result = await processSignedPaymentWebhook(rawBody, signature);
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
-    console.error("POST /api/client/orders/[code]/status error:", error);
+    logger.error("POST /api/client/orders/[code]/status error:", error);
     return NextResponse.json(
       { message: "Lỗi mô phỏng thanh toán sandbox" },
       { status: 500 }

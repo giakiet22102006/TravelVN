@@ -3,6 +3,7 @@ import {
   getClientToursByLookups,
   suggestToursAndDestinations,
 } from "@/lib/client-data";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
     const result = await suggestToursAndDestinations(q, 6);
     return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/client/tours/suggest error:", error);
+    logger.error("GET /api/client/tours/suggest error:", error);
     return NextResponse.json(
       { message: "Lỗi tải gợi ý tìm kiếm tour" },
       { status: 500 }

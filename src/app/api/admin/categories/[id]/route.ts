@@ -7,6 +7,7 @@ import {
   validateCategoriesDeletable,
 } from "@/lib/admin-api";
 import { revalidateAllClientCatalogCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function GET(
   _req: NextRequest,
@@ -30,7 +31,7 @@ export async function GET(
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/categories/[id] error:", error);
+    logger.error("GET /api/admin/categories/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin danh mục" },
       { status: 500 }
@@ -106,7 +107,7 @@ export async function PUT(
       item: updated,
     });
   } catch (error) {
-    console.error("PUT /api/admin/categories/[id] error:", error);
+    logger.error("PUT /api/admin/categories/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật danh mục" },
       { status: 500 }
@@ -153,7 +154,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Xóa danh mục thành công!" });
   } catch (error) {
-    console.error("DELETE /api/admin/categories/[id] error:", error);
+    logger.error("DELETE /api/admin/categories/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi xóa danh mục" },
       { status: 500 }

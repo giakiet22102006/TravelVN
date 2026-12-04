@@ -7,6 +7,7 @@ import {
   generateUniqueCategorySlug,
 } from "@/lib/admin-api";
 import { revalidateAllClientCatalogCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
       creators,
     });
   } catch (error) {
-    console.error("GET /api/admin/categories error:", error);
+    logger.error("GET /api/admin/categories error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách danh mục" },
       { status: 500 }
@@ -138,7 +139,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/admin/categories error:", error);
+    logger.error("POST /api/admin/categories error:", error);
     return NextResponse.json(
       { message: "Lỗi khi tạo danh mục" },
       { status: 500 }

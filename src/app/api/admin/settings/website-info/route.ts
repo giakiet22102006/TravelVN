@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientShellCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -20,7 +21,7 @@ export async function GET() {
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/settings/website-info error:", error);
+    logger.error("GET /api/admin/settings/website-info error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin website" },
       { status: 500 }
@@ -74,7 +75,7 @@ export async function PUT(req: NextRequest) {
       item,
     });
   } catch (error) {
-    console.error("PUT /api/admin/settings/website-info error:", error);
+    logger.error("PUT /api/admin/settings/website-info error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật thông tin website" },
       { status: 500 }

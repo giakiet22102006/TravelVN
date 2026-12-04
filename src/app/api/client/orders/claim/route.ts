@@ -20,6 +20,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 class ClaimRouteError extends Error {
   readonly code: string;
@@ -313,7 +314,7 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    console.error("POST /api/client/orders/claim error:", error);
+    logger.error("POST /api/client/orders/claim error:", error);
     return NextResponse.json(
       { message: "Có lỗi xảy ra khi liên kết đơn hàng" },
       { status: 500 }

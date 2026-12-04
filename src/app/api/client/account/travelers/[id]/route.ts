@@ -3,6 +3,7 @@ import { Prisma, type SavedTraveler } from "@prisma/client";
 import { getCurrentUser } from "@/lib/client-auth";
 import { prisma } from "@/lib/prisma";
 import type { SavedTravelerItem } from "@/types/ota";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -256,7 +257,7 @@ export async function PUT(
         { status: 404 }
       );
     }
-    console.error("[PUT /api/client/account/travelers/[id]] Error:", error);
+    logger.error("[PUT /api/client/account/travelers/[id]] Error:", error);
     return NextResponse.json(
       { message: "Không thể cập nhật hành khách lúc này." },
       { status: 500 }
@@ -306,7 +307,7 @@ export async function DELETE(
       message: "Đã xóa hành khách khỏi sổ!",
     });
   } catch (error) {
-    console.error("[DELETE /api/client/account/travelers/[id]] Error:", error);
+    logger.error("[DELETE /api/client/account/travelers/[id]] Error:", error);
     return NextResponse.json(
       { message: "Không thể xóa hành khách lúc này." },
       { status: 500 }

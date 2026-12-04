@@ -13,6 +13,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -68,16 +69,16 @@ export async function POST(req: NextRequest) {
     });
 
     if (!emailResult.sent && process.env.NODE_ENV !== "production") {
-      console.info(`[TravelVN Auth][DEV] Admin OTP for ${email}: ${otp}`);
+      logger.info(`[TravelVN Auth][DEV] Admin OTP for ${email}: ${otp}`);
     } else if (emailResult.error) {
-      console.error("[TravelVN Auth] Failed to send admin OTP email:", emailResult.error);
+      logger.error("[TravelVN Auth] Failed to send admin OTP email:", emailResult.error);
     }
 
     return NextResponse.json({
       message: "Nếu email tồn tại trong hệ thống, mã OTP khôi phục đã được gửi.",
     });
   } catch (error) {
-    console.error("Forgot password error:", error);
+    logger.error("Forgot password error:", error);
     return NextResponse.json(
       { message: "Không thể gửi mã OTP lúc này" },
       { status: 500 }

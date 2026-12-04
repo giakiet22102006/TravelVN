@@ -9,6 +9,7 @@ import {
   validateTourPrices,
 } from "@/lib/admin-api";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -102,7 +103,7 @@ export async function GET(req: NextRequest) {
       categories,
     });
   } catch (error) {
-    console.error("GET /api/admin/tours error:", error);
+    logger.error("GET /api/admin/tours error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách tour" },
       { status: 500 }
@@ -204,7 +205,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/admin/tours error:", error);
+    logger.error("POST /api/admin/tours error:", error);
     return NextResponse.json(
       { message: "Lỗi khi tạo tour" },
       { status: 500 }

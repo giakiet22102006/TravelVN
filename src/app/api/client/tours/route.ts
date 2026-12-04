@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryClientTours } from "@/lib/client-data";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/client/tours error:", error);
+    logger.error("GET /api/client/tours error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách tour" },
       { status: 500 }

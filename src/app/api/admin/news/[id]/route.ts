@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { generateUniqueNewsSlug } from "@/lib/admin-api";
 import { revalidateClientNewsCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function GET(
   _req: NextRequest,
@@ -28,7 +29,7 @@ export async function GET(
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/news/[id] error:", error);
+    logger.error("GET /api/admin/news/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi tải chi tiết bài viết" },
       { status: 500 }
@@ -140,7 +141,7 @@ export async function PATCH(
       item: updated,
     });
   } catch (error) {
-    console.error("PATCH /api/admin/news/[id] error:", error);
+    logger.error("PATCH /api/admin/news/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật bài viết" },
       { status: 500 }
@@ -183,7 +184,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Đã xóa bài viết!" });
   } catch (error) {
-    console.error("DELETE /api/admin/news/[id] error:", error);
+    logger.error("DELETE /api/admin/news/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi xóa bài viết" },
       { status: 500 }

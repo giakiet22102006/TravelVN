@@ -16,6 +16,7 @@ import {
   revokeEarnedPointsOnRefundTx,
 } from "@/lib/loyalty";
 import { reconcileRedeemedPointsOnReopenTx } from "@/lib/payment-webhook";
+import { logger } from "@/lib/logger";
 
 class OrderUpdateError extends Error {
   status: number;
@@ -51,7 +52,7 @@ export async function GET(
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/orders/[id] error:", error);
+    logger.error("GET /api/admin/orders/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin đơn hàng" },
       { status: 500 }
@@ -264,7 +265,7 @@ export async function PUT(
         { status: error.status }
       );
     }
-    console.error("PUT /api/admin/orders/[id] error:", error);
+    logger.error("PUT /api/admin/orders/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật đơn hàng" },
       { status: 500 }
@@ -327,7 +328,7 @@ export async function DELETE(
         { status: error.status }
       );
     }
-    console.error("DELETE /api/admin/orders/[id] error:", error);
+    logger.error("DELETE /api/admin/orders/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi xóa đơn hàng" },
       { status: 500 }

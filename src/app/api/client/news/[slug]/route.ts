@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getClientNewsBySlug } from "@/lib/client-data";
+import { logger } from "@/lib/logger";
 
 export async function GET(
   _req: NextRequest,
@@ -18,7 +19,7 @@ export async function GET(
     }
     return NextResponse.json(data);
   } catch (error) {
-    console.error("GET /api/client/news/[slug] error:", error);
+    logger.error("GET /api/client/news/[slug] error:", error);
     return NextResponse.json(
       { message: "Không thể tải bài viết" },
       { status: 500 }

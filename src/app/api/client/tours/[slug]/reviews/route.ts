@@ -8,6 +8,7 @@ import {
   hasUserBookedTour,
   syncTourReviewStatsAndSummary,
 } from "@/lib/review-service";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -161,7 +162,7 @@ export async function GET(
       viewerState,
     });
   } catch (error) {
-    console.error("GET /api/client/tours/[slug]/reviews error:", error);
+    logger.error("GET /api/client/tours/[slug]/reviews error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách đánh giá" },
       { status: 500 }
@@ -311,7 +312,7 @@ export async function POST(
       { status: reviewId ? 200 : 201 }
     );
   } catch (error) {
-    console.error("POST /api/client/tours/[slug]/reviews error:", error);
+    logger.error("POST /api/client/tours/[slug]/reviews error:", error);
     return NextResponse.json(
       { message: "Không thể gửi đánh giá lúc này. Vui lòng thử lại." },
       { status: 500 }

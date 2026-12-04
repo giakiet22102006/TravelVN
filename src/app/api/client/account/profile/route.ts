@@ -5,6 +5,7 @@ import {
   getCurrentUser,
   toClientUserPublic,
 } from "@/lib/client-auth";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -78,7 +79,7 @@ export async function PUT(req: NextRequest) {
       user: toClientUserPublic(updated),
     });
   } catch (error) {
-    console.error("PUT /api/client/account/profile error:", error);
+    logger.error("PUT /api/client/account/profile error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật thông tin cá nhân" },
       { status: 500 }
