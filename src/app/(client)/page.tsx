@@ -4,6 +4,16 @@ import { getHomeHotNews, queryClientTours } from "@/lib/client-data";
 
 export const dynamic = "force-dynamic";
 
+// Strip heavy nested `departures` arrays before passing to the Client Component
+// so the homepage RSC payload stays lean and hydrates faster on mobile CPUs.
+function toHomeTourCard<T extends { departures?: unknown }>(
+  tour: T
+): Omit<T, "departures"> {
+  const { departures: _ignored, ...rest } = tour;
+  void _ignored;
+  return rest;
+}
+
 export default async function HomePage() {
   const [dealData, domesticData, internationalData, hotNews] =
     await Promise.all([
@@ -15,9 +25,9 @@ export default async function HomePage() {
 
   return (
     <HomePageClient
-      dealTours={dealData.tours}
-      domesticTours={domesticData.tours}
-      internationalTours={internationalData.tours}
+      dealTours={dealData.tours.map(toHomeTourCard)}
+      domesticTours={domesticData.tours.map(toHomeTourCard)}
+      internationalTours={internationalData.tours.map(toHomeTourCard)}
       hotNews={hotNews}
     />
   );

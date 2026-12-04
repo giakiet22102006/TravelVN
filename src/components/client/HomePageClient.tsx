@@ -145,10 +145,10 @@ export function HomePageClient({
       <section className="relative z-20 bg-client-deep text-white">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <SmartImage
-            src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=85"
+            src="/images/hero-bg.jpg"
             alt="Khám phá du lịch toàn cầu cùng VN.TRAVEL"
             targetWidth={1600}
-            quality={85}
+            quality={65}
             priority
             sizes="100vw"
             className="object-cover"

@@ -15,11 +15,11 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước & Quốc Tế Giá Tốt",
+    default: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước, Quốc Tế",
     template: "%s | VN.TRAVEL",
   },
   description:
-    "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, bảo hiểm 1 tỷ đồng và trợ lý AI tư vấn 24/7.",
+    "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, trợ lý AI 24/7.",
   alternates: {
     canonical: "/",
   },
@@ -28,15 +28,15 @@ export const metadata: Metadata = {
     locale: "vi_VN",
     url: SITE_URL,
     siteName: "VN.TRAVEL",
-    title: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước & Quốc Tế Giá Tốt",
+    title: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước, Quốc Tế",
     description:
-      "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, bảo hiểm 1 tỷ đồng và trợ lý AI tư vấn 24/7.",
+      "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, trợ lý AI 24/7.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước & Quốc Tế Giá Tốt",
+    title: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước, Quốc Tế",
     description:
-      "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch và trợ lý AI tư vấn 24/7.",
+      "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, trợ lý AI 24/7.",
   },
 };
 
@@ -47,6 +47,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={lexendDeca.variable}>
+      <head>
+        <link
+          rel="preconnect"
+          href="https://images.unsplash.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+      </head>
       <body>{children}</body>
     </html>
   );

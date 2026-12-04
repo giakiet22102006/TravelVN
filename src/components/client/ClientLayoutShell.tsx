@@ -1,18 +1,27 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import type { MemberTier } from "@/types/ota";
 import { CartProvider } from "./CartContext";
 import { WishlistProvider } from "./WishlistContext";
 import { CompareProvider } from "./CompareContext";
-import { CompareDrawer } from "./CompareDrawer";
 import {
   ClientHeader,
   type CategoryTreeItem,
   type WebsiteInfoData,
 } from "./ClientHeader";
 import { ClientFooter } from "./ClientFooter";
-import { AiTravelAssistant } from "./AiTravelAssistant";
+
+// Defer non-critical floating widgets out of the initial hydration bundle to keep TBT near 0ms.
+const CompareDrawer = dynamic(
+  () => import("./CompareDrawer").then((mod) => mod.CompareDrawer),
+  { ssr: false }
+);
+const AiTravelAssistant = dynamic(
+  () => import("./AiTravelAssistant").then((mod) => mod.AiTravelAssistant),
+  { ssr: false }
+);
 
 export interface ClientCategoryFlatItem {
   id: string;
