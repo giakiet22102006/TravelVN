@@ -9,6 +9,7 @@ import {
   resolveRecommendedTours,
 } from "@/lib/ai/tool-dispatcher";
 import { GEMINI_TOOL_DECLARATIONS } from "@/lib/ai-tools";
+import { logger } from "@/lib/logger";
 
 const DEFAULT_GEMINI_MODELS = [
   "gemini-3.8-flash",
@@ -64,7 +65,7 @@ async function fetchGeminiJsonOnce<T>(
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
-      console.warn("[AI callGeminiJson] HTTP error", {
+      logger.warn("[AI callGeminiJson] HTTP error", {
         model,
         status: res.status,
         latencyMs: Date.now() - startedAt,
@@ -82,11 +83,14 @@ async function fetchGeminiJsonOnce<T>(
 
     return { status: "ok", data: JSON.parse(text) as T };
   } catch (err) {
-    console.warn("[AI callGeminiJson] Exception", {
-      model,
-      latencyMs: Date.now() - startedAt,
-      error: err instanceof Error ? err.message : String(err),
-    });
+    logger.warn(
+      "[AI callGeminiJson] Exception",
+      {
+        model,
+        latencyMs: Date.now() - startedAt,
+      },
+      err
+    );
     return { status: "retry" };
   }
 }
@@ -160,7 +164,7 @@ async function runSingleToolRound(
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
-      console.warn("[AI callGeminiWithTools] HTTP error", {
+      logger.warn("[AI callGeminiWithTools] HTTP error", {
         model,
         round,
         status: res.status,
@@ -214,12 +218,15 @@ async function runSingleToolRound(
     contents.push({ role: "user", parts: outcomes.map((o) => o.part) });
     return { kind: "continue" };
   } catch (err) {
-    console.warn("[AI callGeminiWithTools] Exception", {
-      model,
-      round,
-      latencyMs: Date.now() - startedAt,
-      error: err instanceof Error ? err.message : String(err),
-    });
+    logger.warn(
+      "[AI callGeminiWithTools] Exception",
+      {
+        model,
+        round,
+        latencyMs: Date.now() - startedAt,
+      },
+      err
+    );
     return { kind: "retry_model" };
   }
 }
