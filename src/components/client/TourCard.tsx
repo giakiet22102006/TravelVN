@@ -62,7 +62,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
           src={tour.avatar}
           alt=""
           targetWidth={800}
-          quality={82}
+          quality={72}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
           className="object-cover group-hover:scale-105 transition-transform duration-300"
         />

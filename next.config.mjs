@@ -2,6 +2,11 @@
 const nextConfig = {
   ...(process.env.VERCEL ? {} : { output: "standalone" }),
   poweredByHeader: false,
+  experimental: {
+    // Inline the small ~14 KiB Tailwind stylesheet directly in <head> to eliminate
+    // render-blocking CSS round-trips on high-RTT mobile connections.
+    inlineCss: true,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
