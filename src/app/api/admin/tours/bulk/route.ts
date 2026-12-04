@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -81,7 +82,7 @@ export async function PATCH(req: NextRequest) {
       { status: 400 }
     );
   } catch (error) {
-    console.error("PATCH /api/admin/tours/bulk error:", error);
+    logger.error("PATCH /api/admin/tours/bulk error:", error);
     return NextResponse.json(
       { message: "Lỗi thực hiện thao tác hàng loạt" },
       { status: 500 }

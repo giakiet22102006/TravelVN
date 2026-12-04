@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ContactStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function PATCH(
   req: NextRequest,
@@ -43,7 +44,7 @@ export async function PATCH(
       item,
     });
   } catch (error) {
-    console.error("PATCH /api/admin/contacts/[id] error:", error);
+    logger.error("PATCH /api/admin/contacts/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật trạng thái liên hệ" },
       { status: 500 }
@@ -79,7 +80,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Xóa thông tin liên hệ thành công!" });
   } catch (error) {
-    console.error("DELETE /api/admin/contacts/[id] error:", error);
+    logger.error("DELETE /api/admin/contacts/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi xóa thông tin liên hệ" },
       { status: 500 }

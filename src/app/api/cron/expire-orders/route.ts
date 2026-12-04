@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
     const released = await releaseExpiredOrderHolds({ limit: 200 });
     return NextResponse.json({ ok: true, released });
   } catch (error) {
-    console.error("GET /api/cron/expire-orders error:", error);
+    logger.error("GET /api/cron/expire-orders error:", error);
     return NextResponse.json(
       { message: "Lỗi xử lý hết hạn giữ chỗ" },
       { status: 500 }

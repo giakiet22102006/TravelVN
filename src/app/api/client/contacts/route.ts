@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/client/contacts error:", error);
+    logger.error("POST /api/client/contacts error:", error);
     return NextResponse.json(
       { message: "Lỗi hệ thống khi đăng ký email" },
       { status: 500 }

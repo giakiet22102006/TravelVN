@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getClientShellData } from "@/lib/client-data";
+import { logger } from "@/lib/logger";
 
 export const revalidate = 60;
 
@@ -12,7 +13,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("GET /api/client/categories error:", error);
+    logger.error("GET /api/client/categories error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh mục website" },
       { status: 500 }

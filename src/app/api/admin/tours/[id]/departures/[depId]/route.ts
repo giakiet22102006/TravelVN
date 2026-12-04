@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { validateTourPrices } from "@/lib/admin-api";
 import { syncTourSummaryFromDepartures } from "@/lib/departure-sync";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 function parseNonNegativeInt(value: unknown, fallback = 0): number {
   const n = Number(value);
@@ -172,7 +173,7 @@ export async function PUT(
         { status: 409 }
       );
     }
-    console.error("PUT /api/admin/tours/[id]/departures/[depId] error:", error);
+    logger.error("PUT /api/admin/tours/[id]/departures/[depId] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật lịch khởi hành" },
       { status: 500 }
@@ -214,7 +215,7 @@ export async function DELETE(
       message: "Đã xóa lịch khởi hành!",
     });
   } catch (error) {
-    console.error(
+    logger.error(
       "DELETE /api/admin/tours/[id]/departures/[depId] error:",
       error
     );

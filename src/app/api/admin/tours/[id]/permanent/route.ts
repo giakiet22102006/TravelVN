@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function DELETE(
   _req: NextRequest,
@@ -20,7 +21,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Đã xóa vĩnh viễn tour!" });
   } catch (error) {
-    console.error("DELETE /api/admin/tours/[id]/permanent error:", error);
+    logger.error("DELETE /api/admin/tours/[id]/permanent error:", error);
     return NextResponse.json(
       { message: "Lỗi khi xóa vĩnh viễn tour" },
       { status: 500 }

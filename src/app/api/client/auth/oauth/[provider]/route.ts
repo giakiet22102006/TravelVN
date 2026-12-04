@@ -13,6 +13,7 @@ import {
   sanitizeRedirectPath,
   upsertOAuthUser,
 } from "@/lib/oauth";
+import { logger } from "@/lib/logger";
 
 function buildGoogleAuthorizeUrl(req: NextRequest, state: string): string {
   const origin = req.nextUrl.origin;
@@ -160,7 +161,7 @@ export async function POST(
       result.passwordHash
     );
   } catch (error) {
-    console.error("POST /api/client/auth/oauth/[provider] error:", error);
+    logger.error("POST /api/client/auth/oauth/[provider] error:", error);
     return NextResponse.json(
       { message: "Lỗi xử lý đăng nhập Google" },
       { status: 500 }

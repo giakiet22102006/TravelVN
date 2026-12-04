@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { generateUniqueNewsSlug } from "@/lib/admin-api";
 import { revalidateClientNewsCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ items, total, page, limit });
   } catch (error) {
-    console.error("GET /api/admin/news error:", error);
+    logger.error("GET /api/admin/news error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách tin tức" },
       { status: 500 }
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/admin/news error:", error);
+    logger.error("POST /api/admin/news error:", error);
     return NextResponse.json(
       { message: "Lỗi tạo bài viết mới" },
       { status: 500 }

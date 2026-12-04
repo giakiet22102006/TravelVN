@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { validateTourPrices } from "@/lib/admin-api";
 import { syncTourSummaryFromDepartures } from "@/lib/departure-sync";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 function parseNonNegativeInt(value: unknown, fallback = 0): number {
   const n = Number(value);
@@ -39,7 +40,7 @@ export async function GET(
 
     return NextResponse.json({ items });
   } catch (error) {
-    console.error("GET /api/admin/tours/[id]/departures error:", error);
+    logger.error("GET /api/admin/tours/[id]/departures error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách lịch khởi hành" },
       { status: 500 }
@@ -193,7 +194,7 @@ export async function POST(
         { status: 409 }
       );
     }
-    console.error("POST /api/admin/tours/[id]/departures error:", error);
+    logger.error("POST /api/admin/tours/[id]/departures error:", error);
     return NextResponse.json(
       { message: "Lỗi tạo lịch khởi hành" },
       { status: 500 }

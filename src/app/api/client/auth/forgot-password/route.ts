@@ -13,6 +13,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 const GENERIC_RESPONSE = {
   message: "Nếu email tồn tại trong hệ thống, mã OTP khôi phục đã được gửi.",
@@ -70,9 +71,9 @@ export async function POST(req: NextRequest) {
     });
 
     if (!emailResult.sent && process.env.NODE_ENV !== "production") {
-      console.info(`[TravelVN Auth][DEV] Client OTP for ${email}: ${otp}`);
+      logger.info(`[TravelVN Auth][DEV] Client OTP for ${email}: ${otp}`);
     } else if (emailResult.error) {
-      console.error(
+      logger.error(
         "[TravelVN Auth] Failed to send client OTP email:",
         emailResult.error
       );
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(GENERIC_RESPONSE);
   } catch (error) {
-    console.error("Client forgot password error:", error);
+    logger.error("Client forgot password error:", error);
     return NextResponse.json(
       { message: "Không thể gửi mã OTP lúc này" },
       { status: 500 }

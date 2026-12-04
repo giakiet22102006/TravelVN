@@ -9,6 +9,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -195,7 +196,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error("POST /api/client/ai/chat error:", error);
+    logger.error("POST /api/client/ai/chat error:", error);
     return NextResponse.json(
       { message: "Trợ lý AI đang bận, vui lòng thử lại sau ít giây." },
       { status: 500 }

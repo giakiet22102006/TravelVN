@@ -11,6 +11,7 @@ import {
   sanitizeRedirectPath,
   upsertOAuthUser,
 } from "@/lib/oauth";
+import { logger } from "@/lib/logger";
 
 async function fetchGoogleProfile(code: string, redirectUri: string) {
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
@@ -172,7 +173,7 @@ export async function GET(
       upserted.passwordHash
     );
   } catch (error) {
-    console.error("Google OAuth callback error:", error);
+    logger.error("Google OAuth callback error:", error);
     const res = NextResponse.redirect(
       new URL("/login?error=oauth_failed", origin)
     );

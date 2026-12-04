@@ -3,6 +3,7 @@ import { ContactStatus, OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hasAdminPermission, requireAdmin } from "@/lib/auth";
 import { formatCurrencyVND } from "@/lib/format";
+import { logger } from "@/lib/logger";
 
 export interface AdminNotificationItem {
   id: string;
@@ -90,7 +91,7 @@ export async function GET() {
       items,
     });
   } catch (error) {
-    console.error("GET /api/admin/notifications error:", error);
+    logger.error("GET /api/admin/notifications error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông báo" },
       { status: 500 }

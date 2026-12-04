@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -158,7 +159,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ tours, departures });
   } catch (error) {
-    console.error("POST /api/client/cart/validate error:", error);
+    logger.error("POST /api/client/cart/validate error:", error);
     return NextResponse.json(
       { message: "Lỗi đồng bộ thông tin giỏ hàng" },
       { status: 500 }

@@ -10,6 +10,7 @@ import {
   signAdminToken,
   verifyPassword,
 } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function PUT(req: NextRequest) {
   try {
@@ -86,7 +87,7 @@ export async function PUT(req: NextRequest) {
     );
     return response;
   } catch (error) {
-    console.error("PUT /api/admin/profile/change-password error:", error);
+    logger.error("PUT /api/admin/profile/change-password error:", error);
     return NextResponse.json(
       { message: "Lỗi khi đổi mật khẩu" },
       { status: 500 }

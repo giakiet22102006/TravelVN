@@ -3,6 +3,7 @@ import { Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { syncTourReviewStatsAndSummary } from "@/lib/review-service";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -64,7 +65,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ items, total, page, limit });
   } catch (error) {
-    console.error("GET /api/admin/reviews error:", error);
+    logger.error("GET /api/admin/reviews error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách đánh giá" },
       { status: 500 }
@@ -137,7 +138,7 @@ export async function PATCH(req: NextRequest) {
       message: "Đã cập nhật đánh giá và đồng bộ điểm tour thành công!",
     });
   } catch (error) {
-    console.error("PATCH /api/admin/reviews error:", error);
+    logger.error("PATCH /api/admin/reviews error:", error);
     return NextResponse.json(
       { message: "Lỗi thực hiện thao tác hàng loạt" },
       { status: 500 }

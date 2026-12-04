@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, isSuperAdmin, requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ items, total, page, limit, roles });
   } catch (error) {
-    console.error("GET /api/admin/settings/accounts error:", error);
+    logger.error("GET /api/admin/settings/accounts error:", error);
     return NextResponse.json(
       { message: "Lỗi tải danh sách tài khoản quản trị" },
       { status: 500 }
@@ -157,7 +158,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/admin/settings/accounts error:", error);
+    logger.error("POST /api/admin/settings/accounts error:", error);
     return NextResponse.json(
       { message: "Lỗi tạo tài khoản quản trị" },
       { status: 500 }
@@ -232,7 +233,7 @@ export async function PATCH(req: NextRequest) {
       { status: 400 }
     );
   } catch (error) {
-    console.error("PATCH /api/admin/settings/accounts error:", error);
+    logger.error("PATCH /api/admin/settings/accounts error:", error);
     return NextResponse.json(
       { message: "Lỗi thực hiện thao tác hàng loạt" },
       { status: 500 }

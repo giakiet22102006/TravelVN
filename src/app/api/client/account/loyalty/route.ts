@@ -11,6 +11,7 @@ import type {
   LoyaltyTransactionItem,
   LoyaltyTransactionType,
 } from "@/types/ota";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -88,7 +89,7 @@ export async function GET() {
       transactions,
     });
   } catch (error) {
-    console.error("[GET /api/client/account/loyalty] Error:", error);
+    logger.error("[GET /api/client/account/loyalty] Error:", error);
     return NextResponse.json(
       { message: "Không thể tải dữ liệu điểm thưởng thành viên." },
       { status: 500 }

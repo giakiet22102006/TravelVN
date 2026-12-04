@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -154,7 +155,7 @@ export async function GET(req: NextRequest) {
       recentOrders,
     });
   } catch (error) {
-    console.error("GET /api/admin/dashboard error:", error);
+    logger.error("GET /api/admin/dashboard error:", error);
     return NextResponse.json(
       { message: "Lỗi tải dữ liệu tổng quan" },
       { status: 500 }

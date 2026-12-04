@@ -14,6 +14,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -162,7 +163,7 @@ export async function POST(req: NextRequest) {
     });
     return await attachClientSessionCookie(response, user, req, passwordHash);
   } catch (error) {
-    console.error("POST /api/client/auth/login error:", error);
+    logger.error("POST /api/client/auth/login error:", error);
     return NextResponse.json(
       { message: "Có lỗi xảy ra khi đăng nhập" },
       { status: 500 }

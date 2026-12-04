@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { logger } from "@/lib/logger";
 
 export async function POST(
   _req: NextRequest,
@@ -27,7 +28,7 @@ export async function POST(
 
     return NextResponse.json({ message: "Khôi phục tour thành công!" });
   } catch (error) {
-    console.error("POST /api/admin/tours/[id]/restore error:", error);
+    logger.error("POST /api/admin/tours/[id]/restore error:", error);
     return NextResponse.json(
       { message: "Lỗi khi khôi phục tour" },
       { status: 500 }

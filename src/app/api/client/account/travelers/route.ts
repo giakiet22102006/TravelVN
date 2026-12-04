@@ -3,6 +3,7 @@ import type { SavedTraveler } from "@prisma/client";
 import { getCurrentUser } from "@/lib/client-auth";
 import { prisma } from "@/lib/prisma";
 import type { SavedTravelerItem } from "@/types/ota";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -189,7 +190,7 @@ export async function GET() {
       travelers: rows.map(serializeTraveler),
     });
   } catch (error) {
-    console.error("[GET /api/client/account/travelers] Error:", error);
+    logger.error("[GET /api/client/account/travelers] Error:", error);
     return NextResponse.json(
       { message: "Không thể tải danh sách hành khách." },
       { status: 500 }
@@ -267,7 +268,7 @@ export async function POST(req: NextRequest) {
         { status: error.status }
       );
     }
-    console.error("[POST /api/client/account/travelers] Error:", error);
+    logger.error("[POST /api/client/account/travelers] Error:", error);
     return NextResponse.json(
       { message: "Không thể thêm hành khách lúc này." },
       { status: 500 }

@@ -6,6 +6,7 @@ import {
   requireAdmin,
 } from "@/lib/auth";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
+import { logger } from "@/lib/logger";
 
 const VALID_PERMISSIONS = new Set(ALL_PERMISSION_KEYS);
 
@@ -43,7 +44,7 @@ export async function GET(
 
     return NextResponse.json({ item });
   } catch (error) {
-    console.error("GET /api/admin/settings/roles/[id] error:", error);
+    logger.error("GET /api/admin/settings/roles/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi tải thông tin nhóm quyền" },
       { status: 500 }
@@ -124,7 +125,7 @@ export async function PUT(
       item,
     });
   } catch (error) {
-    console.error("PUT /api/admin/settings/roles/[id] error:", error);
+    logger.error("PUT /api/admin/settings/roles/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi cập nhật nhóm quyền" },
       { status: 500 }
@@ -176,7 +177,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Xóa nhóm quyền thành công!" });
   } catch (error) {
-    console.error("DELETE /api/admin/settings/roles/[id] error:", error);
+    logger.error("DELETE /api/admin/settings/roles/[id] error:", error);
     return NextResponse.json(
       { message: "Lỗi xóa nhóm quyền" },
       { status: 500 }
