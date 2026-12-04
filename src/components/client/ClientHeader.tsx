@@ -449,8 +449,11 @@ export function ClientHeader({
             >
               <Heart className="w-5 h-5" />
               <span
+                aria-hidden={!(wishlistHydrated && wishlistCount > 0)}
                 className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-client-primary text-white text-[11px] font-bold tabular-nums transition-opacity duration-150 ${
-                  wishlistHydrated && wishlistCount > 0 ? "opacity-100" : "opacity-0"
+                  wishlistHydrated && wishlistCount > 0
+                    ? "opacity-100 visible"
+                    : "opacity-0 invisible pointer-events-none"
                 }`}
               >
                 {wishlistHydrated ? wishlistCount : 0}
@@ -464,8 +467,11 @@ export function ClientHeader({
             >
               <ShoppingCart className="w-6 h-6" />
               <span
+                aria-hidden={!hydrated}
                 className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-client-accent text-white text-[11px] font-bold tabular-nums transition-opacity duration-150 ${
-                  hydrated ? "opacity-100" : "opacity-0"
+                  hydrated
+                    ? "opacity-100 visible"
+                    : "opacity-0 invisible pointer-events-none"
                 }`}
               >
                 {hydrated ? totalItemCount : 0}

@@ -224,17 +224,17 @@ export function HomePageClient({
                   }}
                   className="w-full bg-surface-page hover:bg-white border border-border-subtle rounded-[10px] h-[54px] px-3 flex items-center justify-between gap-2 text-ink text-left focus:outline-none focus:bg-white focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/20 transition-colors"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center gap-2 min-w-0">
                     <Users className="w-5 h-5 text-client-primary shrink-0" />
-                    <div className="min-w-0">
+                    <span className="min-w-0 block">
                       <span className="block text-[10px] text-ink-muted leading-none mb-0.5">
                         Số lượng
                       </span>
                       <span className="block text-[13px] font-medium whitespace-nowrap tabular-nums">
                         {adultCount + childCount + babyCount} Khách
                       </span>
-                    </div>
-                  </div>
+                    </span>
+                  </span>
                   <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />
                 </button>
 
@@ -439,14 +439,14 @@ export function HomePageClient({
             <Link
               key={banner.title}
               href={banner.href}
-              className="group relative h-[200px] sm:h-[220px] rounded-[14px] overflow-hidden shadow-md block"
+              className="group relative h-[200px] sm:h-[220px] rounded-[14px] overflow-hidden shadow-md block bg-client-deep"
             >
               <SmartImage
                 src={banner.img}
-                alt={banner.title}
+                alt=""
                 targetWidth={800}
                 quality={82}
-                sizes="(max-width: 768px) 100vw, 400px"
+                sizes="(max-width: 768px) 100vw, 380px"
                 className="object-cover group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
@@ -475,9 +475,9 @@ export function HomePageClient({
         <div className="mt-8 text-center">
           <Link
             href="/tours?category=tour-trong-nuoc"
-            className="inline-flex items-center justify-center px-7 py-2.5 rounded-[8px] border border-client-primary text-client-primary hover:bg-client-primary hover:text-white font-semibold text-[15px] transition-colors"
+            className="inline-flex items-center justify-center px-7 py-2.5 min-h-[44px] rounded-[8px] border border-client-primary text-client-primary hover:bg-client-primary hover:text-white font-semibold text-[15px] transition-colors"
           >
-            Xem tất cả
+            Xem tất cả tour trong nước
           </Link>
         </div>
       </section>
@@ -523,9 +523,9 @@ export function HomePageClient({
         <div className="mt-8 text-center">
           <Link
             href="/tours?category=tour-nuoc-ngoai"
-            className="inline-flex items-center justify-center px-7 py-2.5 rounded-[8px] border border-client-primary text-client-primary hover:bg-client-primary hover:text-white font-semibold text-[15px] transition-colors"
+            className="inline-flex items-center justify-center px-7 py-2.5 min-h-[44px] rounded-[8px] border border-client-primary text-client-primary hover:bg-client-primary hover:text-white font-semibold text-[15px] transition-colors"
           >
-            Xem tất cả
+            Xem tất cả tour nước ngoài
           </Link>
         </div>
       </section>
@@ -556,7 +556,7 @@ export function HomePageClient({
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-muted">
                   <SmartImage
                     src={featuredArticle.avatar || NEWS_FALLBACK_IMAGE}
-                    alt={featuredArticle.title}
+                    alt=""
                     targetWidth={900}
                     quality={82}
                     sizes="(max-width: 1024px) 100vw, 480px"
@@ -589,7 +589,7 @@ export function HomePageClient({
                   >
                     <SmartImage
                       src={article.avatar || NEWS_FALLBACK_IMAGE}
-                      alt={article.title}
+                      alt=""
                       targetWidth={760}
                       quality={82}
                       sizes="(max-width: 640px) 100vw, 360px"

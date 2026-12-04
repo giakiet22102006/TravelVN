@@ -607,9 +607,9 @@ export function AiTravelAssistant() {
               onClick={() => setMinimized(true)}
               aria-label="Thu nhỏ nút Trợ lý AI"
               title="Thu nhỏ sang cạnh phải"
-              className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 rounded-full bg-white text-client-primary border border-client-border shadow-sm hover:bg-client-soft flex items-center justify-center transition-colors"
+              className="absolute -top-2.5 -left-2.5 z-10 w-7 h-7 rounded-full bg-white text-client-primary border border-client-border shadow-sm hover:bg-client-soft flex items-center justify-center transition-colors"
             >
-              <Minus className="w-3 h-3" />
+              <Minus className="w-3.5 h-3.5" />
             </button>
           )}
           <button

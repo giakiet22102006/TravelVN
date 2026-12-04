@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
+import Image, { type ImageLoader } from "next/image";
 import { Compass } from "lucide-react";
 import {
   enhanceImageUrl,
@@ -22,6 +22,58 @@ interface SmartImageProps {
 }
 
 /**
+ * Custom edge loader for Unsplash/Cloudinary URLs: generates responsive `srcSet` widths
+ * directly at the origin CDN so mobile viewports never download 1600px desktop hero assets,
+ * while avoiding double-hop `/_next/image` proxying.
+ */
+function getCdnLoader(url: string): ImageLoader | undefined {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "images.unsplash.com") {
+      return ({ src, width, quality }) => {
+        try {
+          const u = new URL(src);
+          u.searchParams.set("auto", "format");
+          u.searchParams.set("fit", "crop");
+          u.searchParams.set("w", String(width));
+          u.searchParams.set("q", String(quality ?? 80));
+          return u.toString();
+        } catch {
+          return src;
+        }
+      };
+    }
+    if (parsed.hostname === "res.cloudinary.com") {
+      return ({ src, width }) => {
+        try {
+          const u = new URL(src);
+          const marker = "/upload/";
+          const idx = u.pathname.indexOf(marker);
+          if (idx !== -1) {
+            const after = u.pathname.slice(idx + marker.length);
+            const cleaned = after.replace(
+              /^((?:f|q|w|h|c|dpr)_[^/]+,?)+\//,
+              ""
+            );
+            u.pathname =
+              u.pathname.slice(0, idx + marker.length) +
+              `f_auto,q_auto:good,w_${width}/` +
+              cleaned;
+            return u.toString();
+          }
+          return src;
+        } catch {
+          return src;
+        }
+      };
+    }
+  } catch {
+    // Relative local paths fall through to Next.js built-in optimizer
+  }
+  return undefined;
+}
+
+/**
  * Wrapper around `next/image` that automatically upgrades Unsplash/Cloudinary URLs for HiDPI
  * clarity while safely handling arbitrary external URLs (`unoptimized` fallback) so Admin-uploaded
  * images from third-party hosts never crash runtime domain allowlists.
@@ -39,7 +91,8 @@ export function SmartImage({
   height,
 }: SmartImageProps) {
   const finalSrc = enhanceImageUrl(src, targetWidth, quality);
-  const canOptimize = isNextImageOptimizable(finalSrc);
+  const cdnLoader = getCdnLoader(finalSrc);
+  const canOptimize = Boolean(cdnLoader) || isNextImageOptimizable(finalSrc);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -49,8 +102,9 @@ export function SmartImage({
   if (hasError || !finalSrc) {
     return (
       <div
-        role="img"
-        aria-label={alt}
+        role={alt ? "img" : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={!alt || undefined}
         style={!fill && width && height ? { width, height } : undefined}
         className={`${
           fill ? "absolute inset-0" : ""
@@ -64,34 +118,22 @@ export function SmartImage({
     );
   }
 
+  const commonProps = {
+    src: finalSrc,
+    alt,
+    quality,
+    priority,
+    fetchPriority: priority ? ("high" as const) : undefined,
+    sizes,
+    loader: cdnLoader,
+    unoptimized: !canOptimize,
+    onError: () => setHasError(true),
+    className,
+  };
+
   if (!fill && width && height) {
-    return (
-      <Image
-        src={finalSrc}
-        alt={alt}
-        width={width}
-        height={height}
-        quality={quality}
-        priority={priority}
-        sizes={sizes}
-        unoptimized={!canOptimize}
-        onError={() => setHasError(true)}
-        className={className}
-      />
-    );
+    return <Image {...commonProps} alt={alt} width={width} height={height} />;
   }
 
-  return (
-    <Image
-      src={finalSrc}
-      alt={alt}
-      fill
-      quality={quality}
-      priority={priority}
-      sizes={sizes}
-      unoptimized={!canOptimize}
-      onError={() => setHasError(true)}
-      className={className}
-    />
-  );
+  return <Image {...commonProps} alt={alt} fill />;
 }

@@ -56,29 +56,25 @@ export function TourCard({ tour }: { tour: TourCardData }) {
   const compared = isInCompare(tour.id);
 
   return (
-    <Link
-      href={`/tours/${tour.slug}`}
-      className="group bg-white rounded-[12px] shadow-[0_2px_10px_rgba(22,34,41,0.06)] hover:shadow-[0_10px_24px_rgba(22,34,41,0.11)] border border-border-subtle hover:border-client-border overflow-hidden flex flex-col transition-[border-color,box-shadow] duration-200 font-lexend-deca"
-    >
+    <article className="group relative bg-white rounded-[12px] shadow-[0_2px_10px_rgba(22,34,41,0.06)] hover:shadow-[0_10px_24px_rgba(22,34,41,0.11)] border border-border-subtle hover:border-client-border overflow-hidden flex flex-col transition-[border-color,box-shadow] duration-200 font-lexend-deca focus-within:ring-2 focus-within:ring-client-primary/30">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-muted">
         <SmartImage
           src={tour.avatar}
-          alt={tour.name}
+          alt=""
           targetWidth={800}
           quality={82}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
           className="object-cover group-hover:scale-105 transition-transform duration-300"
         />
 
-        {/* Top-Right Wishlist & Compare Overlay Actions */}
-        <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+        {/* Top-Right Wishlist & Compare Overlay Actions (siblings above stretched link) */}
+        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <button
             type="button"
             aria-label={wishlisted ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"}
             aria-pressed={wishlisted}
             title={wishlisted ? "Bỏ yêu thích" : "Yêu thích"}
             onClick={(e) => {
-              e.preventDefault();
               e.stopPropagation();
               void toggleWishlist(tour);
             }}
@@ -97,7 +93,6 @@ export function TourCard({ tour }: { tour: TourCardData }) {
             aria-pressed={compared}
             title={compared ? "Đang so sánh" : "So sánh"}
             onClick={(e) => {
-              e.preventDefault();
               e.stopPropagation();
               toggleTour(tour);
             }}
@@ -121,7 +116,12 @@ export function TourCard({ tour }: { tour: TourCardData }) {
 
       <div className="p-3.5 sm:p-4 flex-1 flex flex-col">
         <h3 className="text-[14px] sm:text-[15px] font-bold text-ink group-hover:text-client-primary transition-colors line-clamp-2 min-h-[42px] leading-snug">
-          {tour.name}
+          <Link
+            href={`/tours/${tour.slug}`}
+            className="after:absolute after:inset-0 after:z-10 focus:outline-none"
+          >
+            {tour.name}
+          </Link>
         </h3>
 
         <div className="mt-2.5 flex flex-wrap items-baseline gap-2.5 tabular-nums">
@@ -197,6 +197,6 @@ export function TourCard({ tour }: { tour: TourCardData }) {
           </div>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
