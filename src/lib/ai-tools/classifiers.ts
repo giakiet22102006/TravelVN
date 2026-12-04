@@ -178,7 +178,7 @@ export function filterByThemeAndKeyword(
   keyword?: string
 ): AssistantTourContext[] {
   const predicate = themeTag ? THEME_PREDICATES[themeTag] : undefined;
-  let filtered = predicate ? tours.filter(predicate) : [...tours];
+  const filtered = predicate ? tours.filter(predicate) : [...tours];
 
   if (!keyword?.trim()) return filtered;
 
