@@ -22,6 +22,38 @@ export interface PasswordResetOtpTemplateInput {
   expiresMinutes?: number;
 }
 
+export type OrderStatusEmailKind = "APPROVED_PAID" | "CANCELLED" | "REFUNDED";
+
+export interface OrderStatusUpdateTemplateInput {
+  orderCode: string;
+  fullName: string;
+  statusKind: OrderStatusEmailKind;
+  total: number;
+  voucherUrl?: string | null;
+  cancelReason?: string | null;
+  refundAmount?: number | null;
+}
+
+export interface PreDepartureReminderTemplateInput {
+  orderCode: string;
+  fullName: string;
+  tourName: string;
+  departureDate: Date | string;
+  departureLocation: string;
+  departureCode?: string | null;
+  airline?: string | null;
+  flightOut?: string | null;
+  flightBack?: string | null;
+  voucherUrl: string;
+}
+
+export interface PostTripReviewInviteTemplateInput {
+  orderCode: string;
+  fullName: string;
+  tourName: string;
+  reviewUrl: string;
+}
+
 function escapeHtml(input: string): string {
   return input
     .replace(/&/g, "&amp;")
@@ -29,6 +61,36 @@ function escapeHtml(input: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function sanitizeEmailUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) {
+    return escapeHtml(trimmed);
+  }
+  return "#";
+}
+
+function formatDateDisplayVN(input: Date | string): string {
+  if (typeof input === "string") {
+    const parsed = new Date(input);
+    if (Number.isNaN(parsed.getTime())) {
+      return escapeHtml(input);
+    }
+    return new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }).format(parsed);
+  }
+  if (Number.isNaN(input.getTime())) return "";
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(input);
 }
 
 function formatVND(amount: number): string {
@@ -120,6 +182,142 @@ export function renderPasswordResetOtpEmailHtml(
         <p style="margin:0;font-size:12px;color:#7A8790;">
           Nếu bạn không yêu cầu khôi phục mật khẩu, vui lòng bỏ qua email này và không chia sẻ mã cho bất kỳ ai.
         </p>
+      </div>
+    </div>
+  `;
+}
+
+const STATUS_UPDATE_META: Record<
+  OrderStatusEmailKind,
+  { heading: string; badge: string; accent: string; intro: string }
+> = {
+  APPROVED_PAID: {
+    heading: "Thanh toán thành công & Đã xác nhận chỗ",
+    badge: "ĐÃ THANH TOÁN",
+    accent: "#1E6078",
+    intro:
+      "Đơn đặt tour của bạn đã được thanh toán và xác nhận giữ chỗ thành công.",
+  },
+  CANCELLED: {
+    heading: "Thông báo hủy đơn đặt tour",
+    badge: "ĐÃ HỦY ĐƠN",
+    accent: "#BA4B2D",
+    intro: "Đơn đặt tour của bạn đã được chuyển sang trạng thái Đã hủy.",
+  },
+  REFUNDED: {
+    heading: "Xác nhận đã hoàn tiền thành công",
+    badge: "ĐÃ HOÀN TIỀN",
+    accent: "#1B6B46",
+    intro:
+      "Khoản hoàn tiền cho đơn đặt tour của bạn đã được VN.TRAVEL xử lý hoàn tất.",
+  },
+};
+
+export function renderOrderStatusUpdateEmailHtml(
+  input: OrderStatusUpdateTemplateInput
+): string {
+  const meta = STATUS_UPDATE_META[input.statusKind];
+  const safeCode = escapeHtml(input.orderCode);
+  const safeName = escapeHtml(input.fullName);
+  const cancelBlock = input.cancelReason
+    ? `<div style="margin-top:6px;"><strong>Lý do:</strong> ${escapeHtml(input.cancelReason)}</div>`
+    : "";
+  const refundBlock =
+    input.statusKind === "REFUNDED"
+      ? `<div style="margin-top:6px;"><strong>Số tiền đã hoàn:</strong> <span style="color:#1B6B46;font-weight:700;">${formatVND(input.refundAmount ?? input.total)}</span></div>`
+      : "";
+  const voucherCta = input.voucherUrl
+    ? `<div style="text-align:center;margin-top:20px;"><a href="${sanitizeEmailUrl(input.voucherUrl)}" style="display:inline-block;background:#1E6078;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:8px;">Xem &amp; In e-Voucher (QR)</a></div>`
+    : "";
+
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#F8F7F3;padding:24px;border-radius:12px;">
+      <div style="background:#FFFFFF;border:1px solid #E2E0D8;border-radius:12px;padding:24px;">
+        <h1 style="margin:0 0 8px;font-size:20px;color:${meta.accent};">VN.TRAVEL — ${meta.heading} #${safeCode}</h1>
+        <p style="margin:0 0 16px;font-size:14px;color:#53626B;">
+          Xin chào <strong style="color:#162229;">${safeName}</strong>, ${meta.intro}
+        </p>
+        <div style="background:#EAF2F5;border:1px solid #C4D9E2;border-radius:8px;padding:12px 16px;font-size:14px;color:#162229;">
+          <div><strong>Mã đơn hàng:</strong> ${safeCode}</div>
+          <div style="margin-top:6px;"><strong>Trạng thái:</strong> ${meta.badge}</div>
+          <div style="margin-top:6px;"><strong>Tổng giá trị đơn:</strong> <span style="color:#BA4B2D;font-weight:700;">${formatVND(input.total)}</span></div>
+          ${refundBlock}
+          ${cancelBlock}
+        </div>
+        ${voucherCta}
+      </div>
+    </div>
+  `;
+}
+
+export function renderPreDepartureReminderEmailHtml(
+  input: PreDepartureReminderTemplateInput
+): string {
+  const safeCode = escapeHtml(input.orderCode);
+  const safeName = escapeHtml(input.fullName);
+  const safeTour = escapeHtml(input.tourName);
+  const safeDate = formatDateDisplayVN(input.departureDate);
+  const safeLoc = escapeHtml(input.departureLocation || "Hà Nội");
+  const safeDepCode = input.departureCode
+    ? `<div style="margin-top:6px;"><strong>Mã đoàn:</strong> ${escapeHtml(input.departureCode)}</div>`
+    : "";
+  const flights = [input.flightOut, input.flightBack]
+    .filter((f): f is string => Boolean(f?.trim()))
+    .map((f) => escapeHtml(f.trim()))
+    .join(" / ");
+  const flightLabel = [input.airline?.trim() ? escapeHtml(input.airline.trim()) : "", flights]
+    .filter(Boolean)
+    .join(" — ");
+  const flightBlock = flightLabel
+    ? `<div style="margin-top:6px;"><strong>Thông tin chuyến bay:</strong> ${flightLabel}</div>`
+    : "";
+
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#F8F7F3;padding:24px;border-radius:12px;">
+      <div style="background:#FFFFFF;border:1px solid #E2E0D8;border-radius:12px;padding:24px;">
+        <h1 style="margin:0 0 8px;font-size:20px;color:#1E6078;">Nhắc lịch khởi hành sắp tới — #${safeCode}</h1>
+        <p style="margin:0 0 16px;font-size:14px;color:#53626B;">
+          Xin chào <strong style="color:#162229;">${safeName}</strong>, hành trình của bạn cùng VN.TRAVEL sắp bắt đầu! Vui lòng chuẩn bị giấy tờ tùy thân hợp lệ và có mặt trước giờ hẹn.
+        </p>
+        <div style="background:#EAF2F5;border:1px solid #C4D9E2;border-radius:8px;padding:14px 16px;margin-bottom:20px;font-size:14px;color:#162229;">
+          <div><strong>Tour:</strong> ${safeTour}</div>
+          <div style="margin-top:6px;"><strong>Ngày khởi hành:</strong> ${safeDate}</div>
+          <div style="margin-top:6px;"><strong>Điểm khởi hành:</strong> ${safeLoc}</div>
+          ${safeDepCode}
+          ${flightBlock}
+        </div>
+        <div style="text-align:center;">
+          <a href="${sanitizeEmailUrl(input.voucherUrl)}" style="display:inline-block;background:#1E6078;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:8px;">
+            Mở e-Voucher &amp; Mã QR Check-in
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderPostTripReviewInviteEmailHtml(
+  input: PostTripReviewInviteTemplateInput
+): string {
+  const safeCode = escapeHtml(input.orderCode);
+  const safeName = escapeHtml(input.fullName);
+  const safeTour = escapeHtml(input.tourName);
+
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#F8F7F3;padding:24px;border-radius:12px;">
+      <div style="background:#FFFFFF;border:1px solid #E2E0D8;border-radius:12px;padding:24px;">
+        <h1 style="margin:0 0 8px;font-size:20px;color:#1E6078;">Cảm ơn bạn đã đồng hành cùng VN.TRAVEL!</h1>
+        <p style="margin:0 0 14px;font-size:14px;color:#53626B;">
+          Xin chào <strong style="color:#162229;">${safeName}</strong>, hy vọng bạn đã có những trải nghiệm đáng nhớ trong chuyến đi <strong style="color:#162229;">${safeTour}</strong> (Đơn #${safeCode}).
+        </p>
+        <p style="margin:0 0 20px;font-size:14px;color:#53626B;">
+          Đánh giá chân thực của bạn sẽ giúp VN.TRAVEL nâng cao chất lượng dịch vụ và hỗ trợ các du khách khác chọn được hành trình phù hợp.
+        </p>
+        <div style="text-align:center;">
+          <a href="${sanitizeEmailUrl(input.reviewUrl)}" style="display:inline-block;background:#BA4B2D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:8px;">
+            Viết đánh giá chuyến đi
+          </a>
+        </div>
       </div>
     </div>
   `;

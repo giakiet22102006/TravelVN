@@ -19,9 +19,9 @@ import {
   executeGetTourDetails,
 } from "@/lib/ai-tools";
 
-function handleCouponOrPolicyFallback(
+async function handleCouponOrPolicyFallback(
   normalizedQuery: string
-): AssistantChatResponse | null {
+): Promise<AssistantChatResponse | null> {
   const asksCoupons =
     normalizedQuery.includes("ma giam") ||
     normalizedQuery.includes("khuyen mai") ||
@@ -31,7 +31,7 @@ function handleCouponOrPolicyFallback(
     normalizedQuery.includes("giam10");
 
   if (asksCoupons) {
-    const info = executeGetPromotionsAndPolicies({ topic: "coupons" });
+    const info = await executeGetPromotionsAndPolicies({ topic: "coupons" });
     const lines = (info.coupons || []).map(
       (c) => `- **${c.code}**: ${c.description}`
     );
@@ -51,7 +51,7 @@ function handleCouponOrPolicyFallback(
 
   if (!asksPolicy) return null;
 
-  const info = executeGetPromotionsAndPolicies({ topic: "all" });
+  const info = await executeGetPromotionsAndPolicies({ topic: "all" });
   const cancel = info.policies.find((p) => p.id === "cancellation");
   const payment = info.policies.find((p) => p.id === "payment");
   const parts: string[] = [];
@@ -198,7 +198,7 @@ export async function runDeterministicFallback(
   const normalizedQuery = slugify(userMessage).replace(/-/g, " ");
   const intent = extractVietnameseIntent(normalizedQuery);
 
-  const promoOrPolicy = handleCouponOrPolicyFallback(normalizedQuery);
+  const promoOrPolicy = await handleCouponOrPolicyFallback(normalizedQuery);
   if (promoOrPolicy) return promoOrPolicy;
 
   if (

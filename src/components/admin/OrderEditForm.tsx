@@ -3,8 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Loader2, Plane, Users } from "lucide-react";
 import {
+  AlertTriangle,
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  Eye,
+  FileText,
+  Loader2,
+  Mail,
+  Plane,
+  Users,
+  XCircle,
+} from "lucide-react";
+import {
+  CancelRequestStatus,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -34,6 +47,13 @@ interface OrderDetailItem {
   passengers?: OrderPassengerInput[] | unknown;
 }
 
+interface VatInvoiceInfo {
+  companyName?: string;
+  taxCode?: string;
+  companyAddress?: string;
+  invoiceEmail?: string;
+}
+
 interface OrderDetail {
   id: string;
   code: string;
@@ -45,12 +65,43 @@ interface OrderDetail {
   discount: number;
   couponCode: string | null;
   total: number;
+  pointsRedeemed?: number;
+  pointsDiscount?: number;
+  pointsEarned?: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   refundStatus: RefundStatus;
   status: OrderStatus;
+  paymentRef?: string | null;
+  paidAt?: string | null;
+  expiresAt?: string | null;
+  cancelReason?: string | null;
+  vatInvoice?: VatInvoiceInfo | null;
+  cancelRequestStatus?: CancelRequestStatus;
+  cancelRequestReason?: string | null;
+  cancelRequestedAt?: string | null;
+  estimatedRefundAmount?: number | null;
+  updatedBy?: { id: string; fullName: string } | null;
   createdAt: string;
   items: OrderDetailItem[];
+}
+
+const CANCEL_REASON_LABELS: Record<string, string> = {
+  HOLD_EXPIRED: "Hết hạn giữ chỗ thanh toán (HOLD_EXPIRED)",
+  ADMIN_CANCELLED: "Quản trị viên hủy đơn (ADMIN_CANCELLED)",
+  USER_CANCELLED: "Khách hàng hủy đơn (USER_CANCELLED)",
+  CUSTOMER_CANCEL_APPROVED: "Đã duyệt yêu cầu hủy của khách (CUSTOMER_CANCEL_APPROVED)",
+};
+
+const CANCEL_REQUEST_STATUS_LABELS: Record<string, string> = {
+  REQUESTED: "Đang chờ duyệt hủy",
+  APPROVED: "Đã chấp nhận hủy & hoàn tiền",
+  REJECTED: "Đã từ chối yêu cầu hủy",
+};
+
+function formatCancelReason(reason?: string | null): string {
+  if (!reason) return "—";
+  return CANCEL_REASON_LABELS[reason] || reason;
 }
 
 const GENDER_LABELS: Record<string, string> = {
@@ -65,7 +116,13 @@ const TIER_LABELS: Record<string, string> = {
   BABY: "Em bé",
 };
 
-export function OrderEditForm({ id }: { id: string }) {
+export function OrderEditForm({
+  id,
+  canEdit = true,
+}: {
+  id: string;
+  canEdit?: boolean;
+}) {
   const router = useRouter();
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -80,6 +137,10 @@ export function OrderEditForm({ id }: { id: string }) {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [resendingVoucher, setResendingVoucher] = useState(false);
+  const [processingCancelAction, setProcessingCancelAction] = useState<
+    "APPROVE" | "REJECT" | null
+  >(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -120,6 +181,7 @@ export function OrderEditForm({ id }: { id: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!canEdit) return;
     setError("");
     setNotice("");
     setSubmitting(true);
@@ -145,12 +207,75 @@ export function OrderEditForm({ id }: { id: string }) {
         return;
       }
       setNotice(data.message || "Cập nhật đơn hàng thành công!");
-      if (data.item) setOrder(data.item);
+      if (data.item) {
+        setOrder((prev) => ({
+          ...prev,
+          ...data.item,
+          updatedBy: data.item.updatedBy ?? prev?.updatedBy ?? null,
+        }));
+      }
       router.refresh();
     } catch {
       setError("Không thể kết nối máy chủ");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResendVoucher() {
+    if (!canEdit || resendingVoucher || !order?.email?.trim()) return;
+    setError("");
+    setNotice("");
+    setResendingVoucher(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${id}/resend-voucher`, {
+        method: "POST",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message || "Không thể gửi lại e-Voucher");
+        return;
+      }
+      setNotice(data.message || "Đã gửi lại e-Voucher thành công!");
+    } catch {
+      setError("Không thể kết nối máy chủ");
+    } finally {
+      setResendingVoucher(false);
+    }
+  }
+
+  async function handleCancelRequestDecision(action: "APPROVE" | "REJECT") {
+    if (!canEdit || processingCancelAction) return;
+    setError("");
+    setNotice("");
+    setProcessingCancelAction(action);
+    try {
+      const res = await fetch(`/api/admin/orders/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancelRequestAction: action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message || "Không thể xử lý yêu cầu hủy đơn");
+        return;
+      }
+      setNotice(data.message || "Đã xử lý yêu cầu hủy đơn!");
+      if (data.item) {
+        const nextOrd = data.item as OrderDetail;
+        setOrder((prev) => ({
+          ...prev,
+          ...nextOrd,
+          updatedBy: nextOrd.updatedBy ?? prev?.updatedBy ?? null,
+        }));
+        setStatus(nextOrd.status);
+        setRefundStatus(nextOrd.refundStatus);
+      }
+      router.refresh();
+    } catch {
+      setError("Không thể kết nối máy chủ");
+    } finally {
+      setProcessingCancelAction(null);
     }
   }
 
@@ -189,11 +314,129 @@ export function OrderEditForm({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
           Đơn hàng: {order.code}
         </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href={`/orders/${encodeURIComponent(order.code)}/voucher`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-10 px-4 rounded-xl border border-[#D5D5D5] bg-white hover:border-[#4880FF] text-sm font-bold text-[#202224] inline-flex items-center gap-2 transition-colors"
+          >
+            <FileText className="w-4 h-4 text-[#4880FF]" />
+            Xem/In e-Voucher
+          </Link>
+          {canEdit && (
+            <button
+              type="button"
+              disabled={resendingVoucher || !order.email?.trim()}
+              onClick={() => void handleResendVoucher()}
+              title={
+                order.email?.trim()
+                  ? `Gửi lại e-Voucher tới ${order.email}`
+                  : "Đơn hàng chưa có email khách hàng"
+              }
+              className="h-10 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            >
+              {resendingVoucher ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Mail className="w-4 h-4" />
+              )}
+              Gửi lại e-Voucher
+            </button>
+          )}
+        </div>
       </div>
+
+      {!canEdit && (
+        <div className="rounded-xl bg-[#EAF2FF] border border-[#BFD6FF] text-[#1E40AF] px-5 py-3.5 flex items-center gap-3 text-sm font-medium">
+          <Eye className="w-5 h-5 shrink-0 text-[#4880FF]" />
+          <span>
+            Chế độ chỉ xem: Tài khoản của bạn có quyền xem chi tiết đơn hàng và
+            danh sách hành khách, không có quyền chỉnh sửa.
+          </span>
+        </div>
+      )}
+
+      {order.cancelRequestStatus && order.cancelRequestStatus !== "NONE" && (
+        <div
+          className={`rounded-xl border px-5 py-4 space-y-3 ${
+            order.cancelRequestStatus === "REQUESTED"
+              ? "bg-red-50 border-red-300 text-[#991B1B]"
+              : order.cancelRequestStatus === "APPROVED"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                : "bg-[#F5F6FA] border-[#D5D5D5] text-[#202224]"
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 text-sm">
+              <p className="font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  Yêu cầu hủy / hoàn tiền từ khách hàng:{" "}
+                  {CANCEL_REQUEST_STATUS_LABELS[order.cancelRequestStatus] ||
+                    order.cancelRequestStatus}
+                </span>
+              </p>
+              {order.cancelRequestReason && (
+                <p className="text-xs">
+                  <strong>Lý do khách gửi:</strong> {order.cancelRequestReason}
+                </p>
+              )}
+              <div className="text-xs flex flex-wrap gap-x-4 gap-y-1">
+                {order.cancelRequestedAt && (
+                  <span>
+                    Thời điểm gửi:{" "}
+                    <strong>{formatDateTimeVN(order.cancelRequestedAt)}</strong>
+                  </span>
+                )}
+                {typeof order.estimatedRefundAmount === "number" && (
+                  <span>
+                    Số tiền dự kiến hoàn:{" "}
+                    <strong>
+                      {formatCurrencyVND(order.estimatedRefundAmount)}
+                    </strong>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {order.cancelRequestStatus === "REQUESTED" && canEdit && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(processingCancelAction)}
+                  onClick={() => void handleCancelRequestDecision("APPROVE")}
+                  className="h-9 px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  {processingCancelAction === "APPROVE" ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  Chấp nhận hủy &amp; Hoàn tiền
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(processingCancelAction)}
+                  onClick={() => void handleCancelRequestDecision("REJECT")}
+                  className="h-9 px-3.5 rounded-lg bg-white border border-red-300 hover:bg-red-100 text-[#B91C1C] text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  {processingCancelAction === "REJECT" ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5" />
+                  )}
+                  Từ chối yêu cầu hủy
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {order.refundStatus === "REFUND_REQUIRED" && (
         <div className="rounded-xl bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] px-5 py-4 flex items-start gap-3">
@@ -239,9 +482,10 @@ export function OrderEditForm({ id }: { id: string }) {
               id="order-fullname"
               type="text"
               required
+              disabled={!canEdit}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             />
           </div>
 
@@ -256,9 +500,10 @@ export function OrderEditForm({ id }: { id: string }) {
               id="order-phone"
               type="text"
               required
+              disabled={!canEdit}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             />
           </div>
 
@@ -272,10 +517,11 @@ export function OrderEditForm({ id }: { id: string }) {
             <input
               id="order-email"
               type="email"
+              disabled={!canEdit}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Chưa có email"
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             />
           </div>
 
@@ -305,10 +551,11 @@ export function OrderEditForm({ id }: { id: string }) {
             <textarea
               id="order-note"
               rows={3}
+              disabled={!canEdit}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ghi chú từ khách hàng..."
-              className="w-full p-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full p-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             />
           </div>
 
@@ -321,14 +568,15 @@ export function OrderEditForm({ id }: { id: string }) {
             </label>
             <select
               id="order-payment-method"
+              disabled={!canEdit}
               value={paymentMethod}
               onChange={(e) =>
                 setPaymentMethod(e.target.value as PaymentMethod)
               }
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             >
               <option value="CASH">Tiền mặt</option>
-              <option value="MOMO">Ví Momo</option>
+              <option value="MOMO">Ví Momo (Lịch sử)</option>
               <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
             </select>
           </div>
@@ -342,11 +590,12 @@ export function OrderEditForm({ id }: { id: string }) {
             </label>
             <select
               id="order-payment-status"
+              disabled={!canEdit}
               value={paymentStatus}
               onChange={(e) =>
                 setPaymentStatus(e.target.value as PaymentStatus)
               }
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             >
               <option value="UNPAID">Chưa thanh toán</option>
               <option value="PAID">Đã thanh toán</option>
@@ -362,9 +611,10 @@ export function OrderEditForm({ id }: { id: string }) {
             </label>
             <select
               id="order-status"
+              disabled={!canEdit}
               value={status}
               onChange={(e) => setStatus(e.target.value as OrderStatus)}
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             >
               <option value="INITIAL">Khởi tạo</option>
               <option value="APPROVED">Đã duyệt</option>
@@ -381,9 +631,10 @@ export function OrderEditForm({ id }: { id: string }) {
             </label>
             <select
               id="order-refund-status"
+              disabled={!canEdit}
               value={refundStatus}
               onChange={(e) => setRefundStatus(e.target.value as RefundStatus)}
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             >
               <option value="NONE">Không</option>
               <option value="REFUND_REQUIRED">Cần hoàn tiền</option>
@@ -522,42 +773,131 @@ export function OrderEditForm({ id }: { id: string }) {
           )}
         </div>
 
-        {/* Readonly Payment Breakdown */}
-        <div className="space-y-2 pt-2 border-t border-[#E0E0E0] text-sm">
-          <h2 className="font-bold text-[#202224] mb-2">Thanh toán</h2>
-          <div className="flex justify-between max-w-sm">
-            <span className="text-[#606060]">Tổng tiền:</span>
-            <span className="font-semibold">
-              {formatCurrencyVND(order.subTotal)}
-            </span>
-          </div>
-          <div className="flex justify-between max-w-sm">
-            <span className="text-[#606060]">Giảm:</span>
-            <span className="font-semibold">
-              {formatCurrencyVND(order.discount)}
-            </span>
-          </div>
-          {order.couponCode && (
+        {/* Readonly Payment Breakdown & Reconciliation Audit Metadata */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-3 border-t border-[#E0E0E0] text-sm">
+          <div className="space-y-2">
+            <h2 className="font-bold text-[#202224] mb-2">
+              Thanh toán &amp; Điểm thưởng
+            </h2>
             <div className="flex justify-between max-w-sm">
-              <span className="text-[#606060]">Mã giảm:</span>
-              <span className="font-bold text-[#4880FF]">
-                {order.couponCode}
+              <span className="text-[#606060]">Tổng tiền:</span>
+              <span className="font-semibold tabular-nums">
+                {formatCurrencyVND(order.subTotal)}
               </span>
             </div>
-          )}
-          <div className="flex justify-between max-w-sm pt-2 border-t border-[#E0E0E0] text-base">
-            <span className="font-bold text-[#202224]">Thanh toán:</span>
-            <span className="font-extrabold text-[#B91C1C]">
-              {formatCurrencyVND(order.total)}
-            </span>
+            <div className="flex justify-between max-w-sm">
+              <span className="text-[#606060]">Giảm giá:</span>
+              <span className="font-semibold tabular-nums">
+                {formatCurrencyVND(order.discount)}
+              </span>
+            </div>
+            {order.couponCode && (
+              <div className="flex justify-between max-w-sm">
+                <span className="text-[#606060]">Mã giảm:</span>
+                <span className="font-bold text-[#4880FF]">
+                  {order.couponCode}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between max-w-sm">
+              <span className="text-[#606060]">Điểm đã đổi:</span>
+              <span className="font-semibold tabular-nums">
+                {(order.pointsRedeemed ?? 0).toLocaleString("vi-VN")} điểm (giảm{" "}
+                {formatCurrencyVND(order.pointsDiscount ?? 0)})
+              </span>
+            </div>
+            <div className="flex justify-between max-w-sm">
+              <span className="text-[#606060]">Điểm tích lũy:</span>
+              <span className="font-semibold text-[#0F766E] tabular-nums">
+                +{(order.pointsEarned ?? 0).toLocaleString("vi-VN")} điểm
+              </span>
+            </div>
+            <div className="flex justify-between max-w-sm pt-2 border-t border-[#E0E0E0] text-base">
+              <span className="font-bold text-[#202224]">Thanh toán:</span>
+              <span className="font-extrabold text-[#B91C1C] tabular-nums">
+                {formatCurrencyVND(order.total)}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl bg-[#F5F6FA] border border-[#E0E0E0] p-4">
+            <h2 className="font-bold text-[#202224] mb-2">
+              Đối soát &amp; Lịch sử vận hành
+            </h2>
+            <div className="grid grid-cols-[150px_1fr] gap-y-2 text-xs">
+              <span className="text-[#606060]">Mã giao dịch (Ref):</span>
+              <span className="font-semibold text-[#202224] break-all">
+                {order.paymentRef || "—"}
+              </span>
+
+              <span className="text-[#606060]">Thời điểm thanh toán:</span>
+              <span className="font-semibold text-[#202224] tabular-nums">
+                {order.paidAt ? formatDateTimeVN(order.paidAt) : "Chưa thanh toán"}
+              </span>
+
+              <span className="text-[#606060]">Hạn giữ chỗ:</span>
+              <span className="font-semibold text-[#202224] tabular-nums">
+                {order.expiresAt ? formatDateTimeVN(order.expiresAt) : "Không áp dụng"}
+              </span>
+
+              <span className="text-[#606060]">Lý do hủy:</span>
+              <span className="font-semibold text-[#B91C1C]">
+                {formatCancelReason(order.cancelReason)}
+              </span>
+
+              <span className="text-[#606060]">Cập nhật bởi:</span>
+              <span className="font-semibold text-[#202224]">
+                {order.updatedBy?.fullName || "Hệ thống / Tự động"}
+              </span>
+            </div>
           </div>
         </div>
+
+        {order.vatInvoice &&
+          typeof order.vatInvoice === "object" &&
+          Boolean(order.vatInvoice.companyName || order.vatInvoice.taxCode) && (
+            <div className="rounded-xl bg-[#EAF2FF]/60 border border-[#BFD6FF] p-4 space-y-2">
+              <h2 className="text-sm font-bold text-[#1E3A8A] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#4880FF]" />
+                <span>Thông tin xuất hóa đơn GTGT (VAT)</span>
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
+                <div>
+                  <span className="text-[#606060]">Tên công ty: </span>
+                  <strong className="text-[#202224]">
+                    {order.vatInvoice.companyName || "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[#606060]">Mã số thuế: </span>
+                  <strong className="font-mono text-[#202224]">
+                    {order.vatInvoice.taxCode || "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[#606060]">Địa chỉ: </span>
+                  <strong className="text-[#202224]">
+                    {order.vatInvoice.companyAddress || "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[#606060]">Email nhận hóa đơn: </span>
+                  <strong className="text-[#202224]">
+                    {order.vatInvoice.invoiceEmail || "—"}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          )}
 
         <div className="flex flex-wrap items-center gap-4 pt-3">
           <button
             type="submit"
-            disabled={submitting}
-            className="h-12 px-10 rounded-xl bg-[#4880FF] hover:bg-[#3a6ce0] disabled:opacity-60 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
+            disabled={!canEdit || submitting}
+            title={
+              canEdit ? undefined : "Bạn không có quyền chỉnh sửa đơn hàng"
+            }
+            className="h-12 px-10 rounded-xl bg-[#4880FF] hover:bg-[#3a6ce0] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             Cập nhật

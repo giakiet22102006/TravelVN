@@ -12,10 +12,13 @@ export default async function AdminOrderEditPage({
 }) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/account/login");
-  if (!hasAdminPermission(admin, "order_edit")) {
+
+  const canView = hasAdminPermission(admin, "order_view");
+  const canEdit = hasAdminPermission(admin, "order_edit");
+  if (!canView && !canEdit) {
     return (
       <AdminForbiddenCard
-        title="Bạn không có quyền chỉnh sửa đơn hàng"
+        title="Bạn không có quyền xem đơn hàng"
         backHref="/admin/orders"
         backLabel="Quay lại đơn hàng"
       />
@@ -23,5 +26,5 @@ export default async function AdminOrderEditPage({
   }
 
   const { id } = await params;
-  return <OrderEditForm id={id} />;
+  return <OrderEditForm id={id} canEdit={canEdit} />;
 }

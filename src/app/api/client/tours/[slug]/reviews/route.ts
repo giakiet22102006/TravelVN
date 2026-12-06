@@ -8,9 +8,31 @@ import {
   hasUserBookedTour,
   syncTourReviewStatsAndSummary,
 } from "@/lib/review-service";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
+
+const MAX_REVIEW_IMAGES = 4;
+
+function sanitizeReviewImages(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim();
+    const isSafeUrl =
+      trimmed.startsWith("https://") ||
+      trimmed.startsWith("http://") ||
+      trimmed.startsWith("/uploads/");
+    if (!isSafeUrl || trimmed.startsWith("//")) continue;
+    if (!valid.includes(trimmed)) {
+      valid.push(trimmed);
+    }
+    if (valid.length >= MAX_REVIEW_IMAGES) break;
+  }
+  return valid;
+}
 
 async function findActiveTourBySlugOrId(slugOrId: string) {
   return prisma.tour.findFirst({
@@ -36,6 +58,7 @@ function serializeReview(review: {
   userId: string;
   rating: number;
   comment: string;
+  images?: unknown;
   isVerifiedBooking: boolean;
   aiSentiment: string;
   adminReply: string | null;
@@ -45,6 +68,7 @@ function serializeReview(review: {
 }) {
   return {
     ...review,
+    images: sanitizeReviewImages(review.images),
     repliedAt: review.repliedAt ? review.repliedAt.toISOString() : null,
     createdAt: review.createdAt.toISOString(),
   };
@@ -102,6 +126,7 @@ export async function GET(
           userId: true,
           rating: true,
           comment: true,
+          images: true,
           isVerifiedBooking: true,
           aiSentiment: true,
           adminReply: true,
@@ -121,10 +146,17 @@ export async function GET(
       isLoggedIn: boolean;
       isVerifiedBooking: boolean;
       existingReviewId: string | null;
+      existingReview: {
+        id: string;
+        rating: number;
+        comment: string;
+        images: string[];
+      } | null;
     } = {
       isLoggedIn: false,
       isVerifiedBooking: false,
       existingReviewId: null,
+      existingReview: null,
     };
 
     if (viewer) {
@@ -137,7 +169,7 @@ export async function GET(
             deleted: false,
           },
           orderBy: { createdAt: "desc" },
-          select: { id: true },
+          select: { id: true, rating: true, comment: true, images: true },
         }),
       ]);
 
@@ -145,6 +177,14 @@ export async function GET(
         isLoggedIn: true,
         isVerifiedBooking,
         existingReviewId: existingReview?.id ?? null,
+        existingReview: existingReview
+          ? {
+              id: existingReview.id,
+              rating: existingReview.rating,
+              comment: existingReview.comment,
+              images: sanitizeReviewImages(existingReview.images),
+            }
+          : null,
       };
     }
 
@@ -183,6 +223,18 @@ export async function POST(
       );
     }
 
+    const rateCheck = checkRateLimit(
+      `client:review:${user.id}`,
+      5,
+      10 * 60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return rateLimitExceededResponse(
+        rateCheck.retryAfterSec,
+        "Bạn gửi đánh giá quá nhanh, vui lòng thử lại sau ít phút."
+      );
+    }
+
     const { slug } = await params;
     const tour = await findActiveTourBySlugOrId(slug);
     if (!tour) {
@@ -196,6 +248,7 @@ export async function POST(
     const rating = Math.round(Number(body.rating));
     const comment = String(body.comment || "").trim();
     const reviewId = body.reviewId ? String(body.reviewId).trim() : "";
+    const images = sanitizeReviewImages(body.images);
 
     if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
       return NextResponse.json(
@@ -246,6 +299,7 @@ export async function POST(
         data: {
           rating,
           comment,
+          images,
           isVerifiedBooking,
           aiSentiment: moderation.sentiment,
           status: RecordStatus.ACTIVE,
@@ -256,6 +310,7 @@ export async function POST(
           userId: true,
           rating: true,
           comment: true,
+          images: true,
           isVerifiedBooking: true,
           aiSentiment: true,
           adminReply: true,
@@ -265,12 +320,28 @@ export async function POST(
         },
       });
     } else {
+      const duplicate = await prisma.review.findFirst({
+        where: { tourId: tour.id, userId: user.id, deleted: false },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return NextResponse.json(
+          {
+            message:
+              "Bạn đã đánh giá tour này rồi. Vui lòng chọn Sửa đánh giá để cập nhật.",
+            existingReviewId: duplicate.id,
+          },
+          { status: 409 }
+        );
+      }
+
       savedReview = await prisma.review.create({
         data: {
           tourId: tour.id,
           userId: user.id,
           rating,
           comment,
+          images,
           isVerifiedBooking,
           aiSentiment: moderation.sentiment,
           status: RecordStatus.ACTIVE,
@@ -281,6 +352,7 @@ export async function POST(
           userId: true,
           rating: true,
           comment: true,
+          images: true,
           isVerifiedBooking: true,
           aiSentiment: true,
           adminReply: true,

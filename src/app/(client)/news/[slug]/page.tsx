@@ -36,10 +36,10 @@ export async function generateMetadata({
   const data = await getClientNewsBySlug(slug);
   if (!data) {
     return {
-      title: "Bài viết không tồn tại | VN.TRAVEL",
+      title: "Bài viết không tồn tại",
     };
   }
-  const title = `${data.article.title} | Tin Tức VN.TRAVEL`;
+  const title = data.article.title;
   const url = `${SITE_URL}/news/${encodeURIComponent(data.article.slug)}`;
   const images = data.article.avatar
     ? [{ url: data.article.avatar, alt: data.article.title }]

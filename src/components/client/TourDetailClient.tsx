@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { PhoneCall } from "lucide-react";
 import { useWishlist } from "@/components/client/WishlistContext";
-import { useCompare } from "@/components/client/CompareContext";
 import { TourCard, type TourCardData } from "@/components/client/TourCard";
 import { TourReviewsSection } from "@/components/client/TourReviewsSection";
 import { TourDepartureCalendar } from "@/components/client/TourDepartureCalendar";
-import { TourRouteMap } from "@/components/client/TourRouteMap";
 import { RecentlyViewedSection } from "@/components/client/RecentlyViewedSection";
 import type { TourAiReviewSummary } from "@/lib/ai";
 import type { RatingBreakdownMap, TourReviewItem } from "@/lib/client-data";
@@ -14,6 +13,7 @@ import { DepartureBookingPanel } from "./tour-detail/DepartureBookingPanel";
 import { StickyMobileBookingBar } from "./tour-detail/StickyMobileBookingBar";
 import { TourGalleryLightbox } from "./tour-detail/TourGalleryLightbox";
 import { TourHeaderSection } from "./tour-detail/TourHeaderSection";
+import { TourInquiryModal } from "./tour-detail/TourInquiryModal";
 import { TourItinerarySection } from "./tour-detail/TourItinerarySection";
 import { TourOverviewSection } from "./tour-detail/TourOverviewSection";
 import { TourPoliciesSection } from "./tour-detail/TourPoliciesSection";
@@ -39,13 +39,13 @@ export function TourDetailClient({
   ratingBreakdown?: RatingBreakdownMap;
 }) {
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const { isInCompare, toggleTour } = useCompare();
 
   const [liveRatingStats, setLiveRatingStats] = useState({
     ratingAvg: tour.ratingAvg ?? 5.0,
     reviewCount: tour.reviewCount ?? 0,
   });
   const [activeDay, setActiveDay] = useState(1);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
 
   const booking = useTourBooking(tour);
 
@@ -87,14 +87,12 @@ export function TourDetailClient({
         activeHotelStar={booking.activeHotelStar}
         tagsList={tagsList}
         wishlisted={isWishlisted(tour.id)}
-        compared={isInCompare(tour.id)}
         onToggleWishlist={() => void toggleWishlist(tour)}
-        onToggleCompare={() => toggleTour(tour)}
       />
 
       {/* Main Detail Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        {/* Left Column: Gallery, Departure Calendar, Info, Route Map, Schedule */}
+        {/* Left Column: Gallery, Departure Calendar, Info, Schedule */}
         <div className="lg:col-span-7 space-y-6">
           <TourGalleryLightbox
             tourName={tour.name}
@@ -122,14 +120,6 @@ export function TourDetailClient({
 
           <TourOverviewSection information={tour.information} />
 
-          <TourRouteMap
-            waypoints={tour.routeWaypoints}
-            schedules={schedulesList}
-            activeDay={activeDay}
-            onSelectDay={setActiveDay}
-            tourName={tour.name}
-          />
-
           <TourItinerarySection
             schedulesList={schedulesList}
             activeDay={activeDay}
@@ -140,7 +130,31 @@ export function TourDetailClient({
             vehicle={tour.vehicle}
             activeHotelStar={booking.activeHotelStar}
             activeSingleRoomSurcharge={booking.activeSingleRoomSurcharge}
+            inclusions={tour.inclusions}
+            exclusions={tour.exclusions}
+            visaNotes={tour.visaNotes}
+            pickupPoints={tour.pickupPoints}
           />
+
+          <div className="bg-client-soft border border-client-border rounded-[14px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-[14.5px] font-bold text-ink">
+                Cần tư vấn lịch trình hoặc báo giá đoàn riêng?
+              </p>
+              <p className="text-[12.5px] text-ink-muted mt-0.5">
+                Để lại số điện thoại, chuyên viên VN.TRAVEL sẽ gọi lại hỗ trợ
+                miễn phí cho hành trình này.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInquiryOpen(true)}
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 h-[42px] rounded-[10px] bg-white border border-client-primary text-client-primary hover:bg-client-primary hover:text-white text-[13px] font-bold transition-colors"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>Tư vấn tour này / Yêu cầu gọi lại</span>
+            </button>
+          </div>
         </div>
 
         {/* Right Column: Sticky Booking Box "Chuyến Đi Của Bạn" */}
@@ -216,6 +230,14 @@ export function TourDetailClient({
 
       {/* Recently Viewed Tours */}
       <RecentlyViewedSection currentSlug={tour.slug} />
+
+      <TourInquiryModal
+        open={inquiryOpen}
+        onClose={() => setInquiryOpen(false)}
+        tourId={tour.id}
+        tourName={tour.name}
+        departureDate={booking.activeDepartureDate}
+      />
     </div>
   );
 }

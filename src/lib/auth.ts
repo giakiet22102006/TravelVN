@@ -96,6 +96,39 @@ export function hasAdminPermission(
   return requiredList.some((key) => perms.has(key));
 }
 
+export function hasAllPermissions(
+  actor: CurrentAdminRecord,
+  targetPermissions: string[]
+): boolean {
+  if (isSuperAdmin(actor)) {
+    return true;
+  }
+  const actorPerms = new Set(extractPermissionStrings(actor.role?.permissions));
+  return targetPermissions
+    .map((key) => String(key).trim())
+    .filter(Boolean)
+    .every((key) => actorPerms.has(key));
+}
+
+export function canManageRolePermissions(
+  actor: CurrentAdminRecord,
+  targetRole: { id: string; permissions: unknown } | null
+): boolean {
+  if (isSuperAdmin(actor)) {
+    return true;
+  }
+  if (!targetRole) {
+    return true;
+  }
+  if (targetRole.id === "role-admin") {
+    return false;
+  }
+  return hasAllPermissions(
+    actor,
+    extractPermissionStrings(targetRole.permissions)
+  );
+}
+
 export async function requireAdmin(requiredPermission?: string | string[]): Promise<
   | { admin: CurrentAdminRecord; error?: never }
   | { admin?: never; error: NextResponse }

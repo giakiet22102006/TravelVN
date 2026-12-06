@@ -6,7 +6,8 @@ import type { OrderPassengerInput } from "@/types/ota";
 
 export const CART_COUPON_STORAGE_KEY = "travelvn_cart_coupon_v1";
 
-export type PaymentMethodType = "CASH" | "MOMO" | "BANK_TRANSFER";
+export type PaymentMethodType = "CASH" | "BANK_TRANSFER";
+export type OrderPaymentMethodType = PaymentMethodType | "MOMO";
 export type CheckoutStep = 1 | 2 | 3;
 
 export interface CreatedOrderItem {
@@ -39,7 +40,7 @@ export interface CreatedOrderResponse {
   pointsDiscount?: number;
   pointsEarned?: number;
   total: number;
-  paymentMethod: PaymentMethodType;
+  paymentMethod: OrderPaymentMethodType;
   paymentStatus: "UNPAID" | "PAID";
   refundStatus: "NONE" | "REFUND_REQUIRED" | "REFUNDED";
   status: "INITIAL" | "APPROVED" | "CANCELLED";
@@ -66,6 +67,7 @@ export interface CheckoutFieldErrors {
   phone?: string;
   email?: string;
   passengers?: string;
+  vatInvoice?: string;
   agreedTerms?: string;
 }
 
@@ -74,9 +76,9 @@ export interface ClaimSuccessState {
   orderPointsAwarded: number;
 }
 
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethodType, string> = {
+export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethodType, string> = {
   CASH: "Thanh toán tiền mặt khi đi tour",
-  MOMO: "Ví MoMo",
+  MOMO: "Ví MoMo (Ngừng hỗ trợ mới)",
   BANK_TRANSFER: "Chuyển khoản ngân hàng (VietQR)",
 };
 
@@ -87,7 +89,7 @@ export const TIER_LABELS: Record<OrderPassengerInput["tier"], string> = {
 };
 
 export const CHECKOUT_STEPS: Array<{ step: CheckoutStep; label: string }> = [
-  { step: 1, label: "Giỏ hàng & Dịch vụ" },
+  { step: 1, label: "Chuyến đi & Ưu đãi" },
   { step: 2, label: "Hành khách & Liên hệ" },
   { step: 3, label: "Thanh toán & Xác nhận" },
 ];

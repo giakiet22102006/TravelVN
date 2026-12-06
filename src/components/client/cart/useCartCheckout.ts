@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/components/client/CartContext";
 import { useClientMeta } from "@/components/client/ClientLayoutShell";
+import type { VatInvoiceInput } from "@/lib/orders/order-errors";
 import { validateContactAndPassengers } from "./checkoutHelpers";
 import type {
   CheckoutFieldErrors,
@@ -53,22 +54,39 @@ export function useCartCheckout() {
     };
   }, [hydrated, items.length, refreshCartFromServer]);
 
+  const itemTourIds = useMemo(() => items.map((i) => i.tourId), [items]);
+
   const couponAndLoyalty = useCartCouponAndLoyalty({
     hydrated,
     checkedSubTotal,
     currentUser,
     paidOrderCount,
     loyaltyLoaded,
+    tourIds: itemTourIds,
   });
 
-  // Contact & Payment state
+  // Contact, VAT & Payment state
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
+  const [requestVatInvoice, setRequestVatInvoice] = useState(false);
+  const [vatInvoice, setVatInvoice] = useState<VatInvoiceInput>({
+    companyName: "",
+    taxCode: "",
+    companyAddress: "",
+    invoiceEmail: "",
+  });
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethodType>("BANK_TRANSFER");
   const [agreedTerms, setAgreedTerms] = useState(false);
+
+  const updateVatInvoiceField = useCallback(
+    (field: keyof VatInvoiceInput, value: string) => {
+      setVatInvoice((prev) => ({ ...prev, [field]: value }));
+    },
+    []
+  );
 
   const fullNameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
@@ -158,6 +176,23 @@ export function useCartCheckout() {
       manifest.passengers
     );
 
+    if (requestVatInvoice) {
+      const companyName = vatInvoice.companyName.trim();
+      const taxCode = vatInvoice.taxCode.trim();
+      const companyAddress = vatInvoice.companyAddress.trim();
+      const invoiceEmail = vatInvoice.invoiceEmail.trim();
+      if (companyName.length < 2) {
+        nextErrors.vatInvoice = "Vui lòng nhập tên công ty hợp lệ (tối thiểu 2 ký tự).";
+      } else if (!/^[0-9]{10}(-[0-9]{3})?$/.test(taxCode)) {
+        nextErrors.vatInvoice =
+          "Mã số thuế không hợp lệ (gồm 10 số hoặc định dạng 10 số-3 số).";
+      } else if (companyAddress.length < 5) {
+        nextErrors.vatInvoice = "Vui lòng nhập đầy đủ địa chỉ đăng ký kinh doanh.";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invoiceEmail)) {
+        nextErrors.vatInvoice = "Email nhận hóa đơn điện tử không hợp lệ.";
+      }
+    }
+
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setSubmitError("Vui lòng kiểm tra lại thông tin liên hệ và hành khách.");
@@ -231,6 +266,16 @@ export function useCartCheckout() {
           note: note.trim() || undefined,
           couponCode: couponAndLoyalty.appliedCoupon || undefined,
           paymentMethod,
+          ...(requestVatInvoice
+            ? {
+                vatInvoice: {
+                  companyName: vatInvoice.companyName.trim(),
+                  taxCode: vatInvoice.taxCode.trim(),
+                  companyAddress: vatInvoice.companyAddress.trim(),
+                  invoiceEmail: vatInvoice.invoiceEmail.trim().toLowerCase(),
+                },
+              }
+            : {}),
           ...(redeemedOnSubmit > 0 ? { redeemPoints: redeemedOnSubmit } : {}),
           ...(currentUser ? { saveTravelers: manifest.saveTravelers } : {}),
           passengers: manifest.passengers.map((p, idx) => ({
@@ -316,6 +361,10 @@ export function useCartCheckout() {
     setEmail,
     note,
     setNote,
+    requestVatInvoice,
+    setRequestVatInvoice,
+    vatInvoice,
+    updateVatInvoiceField,
     paymentMethod,
     setPaymentMethod,
     agreedTerms,

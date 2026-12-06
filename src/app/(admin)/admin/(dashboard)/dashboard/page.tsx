@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Clock,
   RotateCcw,
   ShoppingBag,
   Trash2,
@@ -66,6 +67,8 @@ interface DashboardData {
     orderCount: number;
     totalRevenue: number;
     monthRevenue: number;
+    pendingRevenue: number;
+    refundRequiredCount: number;
   };
   chartData: ChartPoint[];
   recentOrders: RecentOrder[];
@@ -248,41 +251,83 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 3 KPI Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-6 flex items-center justify-between">
-          <div>
+      {data && data.kpis.refundRequiredCount > 0 && (
+        <div className="rounded-xl bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm font-semibold">
+            <AlertTriangle className="w-5 h-5 shrink-0 text-[#D97706]" />
+            <span>
+              Có <strong>{data.kpis.refundRequiredCount}</strong> đơn hàng đang
+              cần xử lý hoàn tiền.
+            </span>
+          </div>
+          {canViewOrders && (
+            <Link
+              href="/admin/orders"
+              className="px-3.5 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold transition-colors"
+            >
+              Kiểm tra đơn cần hoàn tiền
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* 4 KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5">
+        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-sm font-semibold text-[#606060]">Người dùng</p>
-            <p className="text-[28px] font-extrabold text-[#202224] mt-1.5">
+            <p className="text-[24px] 2xl:text-[28px] font-extrabold text-[#202224] mt-1.5 tabular-nums leading-tight">
               {data ? data.kpis.userCount.toLocaleString("vi-VN") : "..."}
             </p>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-[#8280FF]/15 text-[#8280FF] flex items-center justify-center">
-            <Users className="w-7 h-7" />
+          <div className="w-11 h-11 2xl:w-14 2xl:h-14 rounded-2xl bg-[#8280FF]/15 text-[#8280FF] flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5 2xl:w-7 2xl:h-7" />
           </div>
         </div>
 
-        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-6 flex items-center justify-between">
-          <div>
+        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-sm font-semibold text-[#606060]">Đơn hàng</p>
-            <p className="text-[28px] font-extrabold text-[#202224] mt-1.5">
+            <p className="text-[24px] 2xl:text-[28px] font-extrabold text-[#202224] mt-1.5 tabular-nums leading-tight">
               {data ? data.kpis.orderCount.toLocaleString("vi-VN") : "..."}
             </p>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-[#FEC53D]/20 text-[#B45309] flex items-center justify-center">
-            <ShoppingBag className="w-7 h-7" />
+          <div className="w-11 h-11 2xl:w-14 2xl:h-14 rounded-2xl bg-[#FEC53D]/20 text-[#B45309] flex items-center justify-center shrink-0">
+            <ShoppingBag className="w-5 h-5 2xl:w-7 2xl:h-7" />
           </div>
         </div>
 
-        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-6 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold text-[#606060]">Doanh thu</p>
-            <p className="text-[26px] font-extrabold text-[#202224] mt-1.5">
+        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#606060]">
+              Doanh thu thực thu
+            </p>
+            <p className="text-[19px] 2xl:text-[23px] font-extrabold text-[#202224] mt-1.5 tabular-nums leading-tight whitespace-nowrap">
               {data ? formatCurrencyVND(data.kpis.totalRevenue) : "..."}
             </p>
+            <p className="text-[11px] font-medium text-[#0F766E] mt-1">
+              Đã thanh toán &amp; chưa hoàn
+            </p>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-[#4AD991]/20 text-[#0F766E] flex items-center justify-center">
-            <TrendingUp className="w-7 h-7" />
+          <div className="w-11 h-11 2xl:w-14 2xl:h-14 rounded-2xl bg-[#4AD991]/20 text-[#0F766E] flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5 2xl:w-7 2xl:h-7" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#606060]">
+              Doanh thu chờ thu
+            </p>
+            <p className="text-[19px] 2xl:text-[23px] font-extrabold text-[#202224] mt-1.5 tabular-nums leading-tight whitespace-nowrap">
+              {data ? formatCurrencyVND(data.kpis.pendingRevenue ?? 0) : "..."}
+            </p>
+            <p className="text-[11px] font-medium text-[#B45309] mt-1">
+              Đơn chưa thanh toán (chưa hủy)
+            </p>
+          </div>
+          <div className="w-11 h-11 2xl:w-14 2xl:h-14 rounded-2xl bg-[#F59E0B]/15 text-[#D97706] flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5 2xl:w-7 2xl:h-7" />
           </div>
         </div>
       </div>
@@ -503,7 +548,7 @@ export default function AdminDashboardPage() {
                 data.recentOrders.map((ord) => (
                   <tr key={ord.id} className="hover:bg-[#F5F6FA]/60 align-top">
                     <td className="py-4 px-4">
-                      {canEditOrders ? (
+                      {canViewOrders || canEditOrders ? (
                         <Link
                           href={`/admin/orders/edit/${ord.id}`}
                           className="font-bold text-[#4880FF] hover:underline"

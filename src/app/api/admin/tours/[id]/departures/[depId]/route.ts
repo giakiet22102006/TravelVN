@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma, RecordStatus } from "@prisma/client";
+import { OrderStatus, Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { validateTourPrices } from "@/lib/admin-api";
@@ -202,12 +202,36 @@ export async function DELETE(
       );
     }
 
-    await prisma.$transaction(async (tx) => {
+    const deleteResult = await prisma.$transaction(async (tx) => {
+      const activeBookings = await tx.orderItem.count({
+        where: {
+          departureId: depId,
+          order: {
+            deleted: false,
+            status: { not: OrderStatus.CANCELLED },
+          },
+        },
+      });
+
+      if (activeBookings > 0) {
+        return { conflictCount: activeBookings };
+      }
+
       await tx.tourDeparture.delete({
         where: { id: depId },
       });
       await syncTourSummaryFromDepartures(tx, id);
+      return { conflictCount: 0 };
     });
+
+    if (deleteResult.conflictCount > 0) {
+      return NextResponse.json(
+        {
+          message: `Lịch khởi hành đang có ${deleteResult.conflictCount} đơn đặt chỗ hoạt động. Vui lòng chuyển trạng thái Ngừng hoạt động (INACTIVE) thay vì xóa.`,
+        },
+        { status: 409 }
+      );
+    }
 
     revalidateClientToursCache();
 

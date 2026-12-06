@@ -252,10 +252,10 @@ export function DepartureBookingPanel({
             </div>
             {bookingFeedback.type === "success" && (
               <Link
-                href="/cart"
+                href="/checkout"
                 className="text-client-primary font-bold underline underline-offset-2 self-start"
               >
-                Xem Giỏ Hàng &amp; Thanh Toán →
+                Tiếp Tục Đặt Tour &amp; Thanh Toán →
               </Link>
             )}
           </div>
@@ -264,19 +264,11 @@ export function DepartureBookingPanel({
         <div className="space-y-2.5">
           <button
             type="button"
-            onClick={() => onAddToCart(false)}
+            onClick={() => onAddToCart(true)}
             className="w-full h-[46px] rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white font-semibold text-[15px] inline-flex items-center justify-center gap-2 transition-colors shadow"
           >
             <ShoppingCart className="w-4 h-4" />
-            <span>Thêm Vào Giỏ Hàng</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onAddToCart(true)}
-            className="w-full h-[42px] rounded-[8px] border border-client-primary text-client-primary hover:bg-client-soft font-semibold text-[14px] transition-colors"
-          >
-            Đặt Tour Ngay
+            <span>Đặt Tour Ngay</span>
           </button>
         </div>
 

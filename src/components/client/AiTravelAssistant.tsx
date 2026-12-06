@@ -2,12 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Check,
   ChevronLeft,
   Compass,
-  GitCompare,
+  ExternalLink,
   Loader2,
   MapPin,
   Minus,
@@ -21,8 +21,6 @@ import { formatCurrencyVND } from "@/lib/format";
 import { SmartImage } from "@/components/client/SmartImage";
 import { ChatMarkdown } from "@/components/client/ChatMarkdown";
 import { useCart } from "@/components/client/CartContext";
-import { useCompare } from "@/components/client/CompareContext";
-import type { TourCardData } from "@/components/client/TourCard";
 import type { AssistantTourContext } from "@/lib/ai";
 import type { AssistantPageContext } from "@/lib/ai-tools";
 
@@ -51,41 +49,10 @@ const INITIAL_MESSAGE: ChatMessage = {
     "Xin chào! Mình là Trợ lý Du lịch AI của VN.TRAVEL. Bạn đang muốn tìm tour theo ngân sách, báo giá nhóm gia đình hay so sánh hành trình nào?",
 };
 
-function toTourCardData(t: AssistantTourContext): TourCardData {
-  return {
-    id: t.id,
-    code: t.code,
-    name: t.name,
-    slug: t.slug,
-    avatar: t.avatar,
-    priceAdult: t.priceAdult,
-    priceChild: t.priceNewChild ?? 0,
-    priceBaby: t.priceNewBaby ?? 0,
-    priceNewAdult: t.priceNewAdult,
-    priceNewChild: t.priceNewChild ?? 0,
-    priceNewBaby: t.priceNewBaby ?? 0,
-    stockAdult: t.stockAdult ?? 10,
-    stockChild: t.stockChild ?? 5,
-    stockBaby: t.stockBaby ?? 5,
-    locations: t.locations,
-    time: t.time,
-    vehicle: t.vehicle,
-    departureDate: t.departureDate,
-    ratingAvg: t.ratingAvg,
-    reviewCount: t.reviewCount,
-    durationDays: t.durationDays,
-    hotelStar: t.hotelStar,
-    singleRoomSurcharge: t.singleRoomSurcharge,
-    tags: t.tags,
-    departures: t.departures,
-    category: t.category ?? null,
-  };
-}
-
 export function AiTravelAssistant() {
   const pathname = usePathname() || "/";
+  const router = useRouter();
   const { addItem } = useCart();
-  const { addTour, isInCompare } = useCompare();
 
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
@@ -95,16 +62,24 @@ export function AiTravelAssistant() {
   const [hydrated, setHydrated] = useState(false);
   const [footerInView, setFooterInView] = useState(false);
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
-  const [compareFullId, setCompareFullId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const isCartPage = pathname.startsWith("/cart");
-  const shiftFabUp = footerInView || isCartPage;
-
+  const isCartPage =
+    pathname.startsWith("/cart") || pathname.startsWith("/checkout");
   const activeTourSlug = useMemo(() => {
     const match = pathname.match(/^\/tours\/([^/?#]+)$/);
     return match ? decodeURIComponent(match[1]) : undefined;
   }, [pathname]);
+  const isTourDetailPage = Boolean(activeTourSlug);
+  const shiftFabUp = footerInView || isCartPage || isTourDetailPage;
+
+  // Auto-tuck the floating button to the right edge on checkout/tour-detail pages
+  // so it never overlaps sticky booking bars or payment CTAs at 1280px viewports.
+  useEffect(() => {
+    if (isCartPage || isTourDetailPage) {
+      setMinimized(true);
+    }
+  }, [isCartPage, isTourDetailPage]);
 
   // Observe #footer-newsletter so FAB shifts upward & never overlaps "Đăng Ký Ngay"
   useEffect(() => {
@@ -234,13 +209,21 @@ export function AiTravelAssistant() {
   }
 
   function handleQuickAddToCart(t: AssistantTourContext) {
-    const unitAdult = t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
-    const unitChild =
-      (t.priceNewChild ?? 0) > 0
-        ? t.priceNewChild!
-        : Math.round(unitAdult * 0.7);
-    const unitBaby = t.priceNewBaby ?? 0;
+    const activeDep =
+      (t.nextDepartureId
+        ? t.departures?.find((d) => d.id === t.nextDepartureId)
+        : undefined) ?? t.departures?.[0];
+
+    const rawAdult = activeDep?.priceNewAdult ?? t.priceNewAdult;
+    const fallbackAdult = activeDep?.priceAdult ?? t.priceAdult;
+    const unitAdult = rawAdult > 0 ? rawAdult : fallbackAdult;
+
+    const rawChild = activeDep?.priceNewChild ?? t.priceNewChild ?? 0;
+    const unitChild = rawChild > 0 ? rawChild : Math.round(unitAdult * 0.7);
+    const unitBaby = activeDep?.priceNewBaby ?? t.priceNewBaby ?? 0;
+
     const defaultLoc =
+      activeDep?.departureLocation ||
       t.nextDepartureLocation ||
       (Array.isArray(t.locations) && t.locations[0]
         ? String(t.locations[0])
@@ -252,14 +235,23 @@ export function AiTravelAssistant() {
       code: t.code,
       name: t.name,
       avatar: t.avatar,
-      departureDate: t.departureDate ? String(t.departureDate) : null,
+      departureId: activeDep?.id ?? t.nextDepartureId ?? null,
+      departureCode: activeDep?.code ?? null,
+      airline: activeDep?.airline ?? null,
+      flightOut: activeDep?.flightOut ?? null,
+      flightBack: activeDep?.flightBack ?? null,
+      singleRoomSurcharge:
+        activeDep?.singleRoomSurcharge ?? t.singleRoomSurcharge ?? 0,
+      departureDate:
+        activeDep?.departureDate ??
+        (t.departureDate ? String(t.departureDate) : null),
       departureLocation: defaultLoc,
       priceNewAdult: unitAdult,
       priceNewChild: unitChild,
       priceNewBaby: unitBaby,
-      stockAdult: Math.max(1, t.stockAdult ?? 10),
-      stockChild: t.stockChild ?? 5,
-      stockBaby: t.stockBaby ?? 5,
+      stockAdult: Math.max(1, activeDep?.stockAdult ?? t.stockAdult ?? 10),
+      stockChild: activeDep?.stockChild ?? t.stockChild ?? 5,
+      stockBaby: activeDep?.stockBaby ?? t.stockBaby ?? 5,
       quantityAdult: t.quoteAdults ?? 1,
       quantityChild: t.quoteChildren ?? 0,
       quantityBaby: t.quoteBabies ?? 0,
@@ -267,9 +259,8 @@ export function AiTravelAssistant() {
 
     if (ok) {
       setAddedIds((prev) => ({ ...prev, [t.id]: true }));
-      window.setTimeout(() => {
-        setAddedIds((prev) => ({ ...prev, [t.id]: false }));
-      }, 2000);
+      setOpen(false);
+      router.push("/checkout");
     }
   }
 
@@ -421,7 +412,6 @@ export function AiTravelAssistant() {
                         const displayPrice =
                           t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
                         const isAdded = Boolean(addedIds[t.id]);
-                        const compared = isInCompare(t.id);
 
                         return (
                           <div
@@ -492,42 +482,19 @@ export function AiTravelAssistant() {
                                 ) : (
                                   <>
                                     <ShoppingCart className="w-3 h-3" />
-                                    <span>Thêm vào giỏ</span>
+                                    <span>Đặt tour ngay</span>
                                   </>
                                 )}
                               </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const ok = addTour(toTourCardData(t));
-                                  if (!ok) {
-                                    setCompareFullId(t.id);
-                                    window.setTimeout(() => {
-                                      setCompareFullId((cur) =>
-                                        cur === t.id ? null : cur
-                                      );
-                                    }, 2000);
-                                  }
-                                }}
-                                disabled={compared}
-                                className={`h-7 px-2.5 rounded-[7px] text-[11px] font-semibold border inline-flex items-center justify-center gap-1 transition-colors ${
-                                  compared
-                                    ? "bg-client-soft border-client-primary text-client-primary"
-                                    : compareFullId === t.id
-                                      ? "bg-status-warn-bg border-status-warn-border text-status-warn"
-                                      : "bg-white border-border-strong text-ink hover:border-client-primary hover:text-client-primary"
-                                }`}
+                              <Link
+                                href={`/tours/${t.slug}`}
+                                onClick={() => setOpen(false)}
+                                className="h-7 px-2.5 rounded-[7px] text-[11px] font-semibold border bg-white border-border-strong text-ink hover:border-client-primary hover:text-client-primary inline-flex items-center justify-center gap-1 transition-colors"
                               >
-                                <GitCompare className="w-3 h-3" />
-                                <span>
-                                  {compared
-                                    ? "Đang so sánh"
-                                    : compareFullId === t.id
-                                      ? "Tối đa 3 tour"
-                                      : "So sánh"}
-                                </span>
-                              </button>
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Xem chi tiết</span>
+                              </Link>
                             </div>
                           </div>
                         );

@@ -134,7 +134,7 @@ export async function executeSingleToolCall(
     result = { found: detailRes.found, tour: detailRes.tour };
   } else if (name === "get_promotions_and_policies") {
     isInfoTool = true;
-    result = executeGetPromotionsAndPolicies({
+    result = await executeGetPromotionsAndPolicies({
       topic: args.topic as
         | "coupons"
         | "cancellation"

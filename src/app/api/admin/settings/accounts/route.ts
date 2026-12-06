@@ -1,10 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, isSuperAdmin, requireAdmin } from "@/lib/auth";
+import {
+  canManageRolePermissions,
+  type CurrentAdminRecord,
+  hashPassword,
+  requireAdmin,
+} from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
 import { logger } from "@/lib/logger";
+
+type RoleDescriptor = { id: string; permissions: unknown } | null;
+
+function toRoleDescriptor(
+  roleId: string | null,
+  role: { id: string; permissions: unknown } | null
+): RoleDescriptor {
+  if (role) return role;
+  return roleId ? { id: roleId, permissions: [] } : null;
+}
+
+async function authorizeAssignedRole(
+  admin: CurrentAdminRecord,
+  targetRoleId: string | null
+): Promise<NextResponse | null> {
+  if (!targetRoleId) return null;
+
+  if (
+    targetRoleId === "role-admin" &&
+    !canManageRolePermissions(admin, { id: "role-admin", permissions: [] })
+  ) {
+    return NextResponse.json(
+      {
+        message:
+          "Chỉ Super Admin mới được phép gán nhóm quyền Quản trị viên hệ thống",
+      },
+      { status: 403 }
+    );
+  }
+
+  const targetRole = await prisma.role.findFirst({
+    where: { id: targetRoleId, deleted: false },
+    select: { id: true, permissions: true },
+  });
+  if (!targetRole) {
+    return NextResponse.json(
+      { message: "Nhóm quyền được chọn không tồn tại" },
+      { status: 400 }
+    );
+  }
+  if (!canManageRolePermissions(admin, targetRole)) {
+    return NextResponse.json(
+      {
+        message:
+          "Bạn không có quyền gán nhóm quyền chứa quyền vượt quá phạm vi của mình",
+      },
+      { status: 403 }
+    );
+  }
+  return null;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -72,6 +128,16 @@ export async function GET(req: NextRequest) {
   }
 }
 
+function parseOptionalTrimmed(value: unknown): string | null {
+  return value ? String(value).trim() || null : null;
+}
+
+function parseAccountStatus(value: unknown): RecordStatus {
+  return Object.values(RecordStatus).includes(value as RecordStatus)
+    ? (value as RecordStatus)
+    : RecordStatus.ACTIVE;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const auth = await requireAdmin("admin_create");
@@ -98,43 +164,48 @@ export async function POST(req: NextRequest) {
 
     const existing = await prisma.adminAccount.findUnique({
       where: { email },
-      select: { id: true, deleted: true },
+      select: {
+        id: true,
+        deleted: true,
+        roleId: true,
+        role: { select: { id: true, permissions: true } },
+      },
     });
-
     if (existing && !existing.deleted) {
       return NextResponse.json(
         { message: "Email tài khoản đã tồn tại" },
         { status: 409 }
       );
     }
-
-    const targetRoleId = body.roleId ? String(body.roleId).trim() : null;
-    if (targetRoleId === "role-admin" && !isSuperAdmin(admin)) {
+    if (
+      existing &&
+      !canManageRolePermissions(
+        admin,
+        toRoleDescriptor(existing.roleId, existing.role)
+      )
+    ) {
       return NextResponse.json(
         {
           message:
-            "Chỉ Super Admin mới được phép gán nhóm quyền Quản trị viên hệ thống",
+            "Bạn không có quyền khôi phục tài khoản thuộc nhóm quyền vượt quá phạm vi của mình",
         },
         { status: 403 }
       );
     }
 
-    const status: RecordStatus = Object.values(RecordStatus).includes(body.status)
-      ? (body.status as RecordStatus)
-      : RecordStatus.ACTIVE;
+    const targetRoleId = parseOptionalTrimmed(body.roleId);
+    const roleError = await authorizeAssignedRole(admin, targetRoleId);
+    if (roleError) return roleError;
 
-    const hashedPassword = await hashPassword(password);
     const dataPayload = {
       fullName,
       email,
-      phone: body.phone ? String(body.phone).trim() : null,
-      positionCompany: body.positionCompany
-        ? String(body.positionCompany).trim()
-        : null,
+      phone: parseOptionalTrimmed(body.phone),
+      positionCompany: parseOptionalTrimmed(body.positionCompany),
       roleId: targetRoleId,
-      avatar: body.avatar ? String(body.avatar).trim() : null,
-      status,
-      password: hashedPassword,
+      avatar: parseOptionalTrimmed(body.avatar),
+      status: parseAccountStatus(body.status),
+      password: await hashPassword(password),
       deleted: false,
       updatedById: admin.id,
     };
@@ -146,10 +217,7 @@ export async function POST(req: NextRequest) {
           select: ADMIN_ACCOUNT_PUBLIC_SELECT,
         })
       : await prisma.adminAccount.create({
-          data: {
-            ...dataPayload,
-            createdById: admin.id,
-          },
+          data: { ...dataPayload, createdById: admin.id },
           select: ADMIN_ACCOUNT_PUBLIC_SELECT,
         });
 
@@ -185,26 +253,43 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    if (!isSuperAdmin(admin)) {
-      const protectedCount = await prisma.adminAccount.count({
-        where: {
-          id: { in: ids },
-          roleId: "role-admin",
-          deleted: false,
+    const targetAccounts = await prisma.adminAccount.findMany({
+      where: { id: { in: ids }, deleted: false },
+      select: {
+        id: true,
+        roleId: true,
+        role: { select: { id: true, permissions: true } },
+      },
+    });
+
+    const hasUnauthorizedTarget = targetAccounts.some(
+      (acc) =>
+        !canManageRolePermissions(
+          admin,
+          toRoleDescriptor(acc.roleId, acc.role)
+        )
+    );
+    if (hasUnauthorizedTarget) {
+      return NextResponse.json(
+        {
+          message:
+            "Bạn không có quyền thao tác trên tài khoản thuộc nhóm quyền vượt quá phạm vi của mình",
         },
-      });
-      if (protectedCount > 0) {
+        { status: 403 }
+      );
+    }
+
+    if (action === "ACTIVE" || action === "INACTIVE" || action === "INITIAL") {
+      if (ids.includes(admin.id)) {
         return NextResponse.json(
           {
             message:
-              "Chỉ Super Admin mới được phép thao tác trên tài khoản Quản trị viên hệ thống",
+              "Không thể tự thay đổi trạng thái tài khoản đang đăng nhập",
           },
           { status: 403 }
         );
       }
-    }
 
-    if (action === "ACTIVE" || action === "INACTIVE" || action === "INITIAL") {
       await prisma.adminAccount.updateMany({
         where: { id: { in: ids }, deleted: false },
         data: { status: action, updatedById: admin.id },

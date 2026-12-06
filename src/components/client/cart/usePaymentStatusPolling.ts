@@ -77,9 +77,11 @@ export function usePaymentStatusPolling({
     [setCreatedOrder]
   );
 
-  // Poll status every 3s while awaiting online payment
+  // Poll status every 3s while awaiting online payment (skip polling interval for CASH)
   useEffect(() => {
     if (!createdOrder) return;
+    if (createdOrder.paymentMethod === "CASH") return;
+
     void pollOrderStatus(createdOrder);
 
     if (
@@ -97,6 +99,7 @@ export function usePaymentStatusPolling({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     createdOrder?.code,
+    createdOrder?.paymentMethod,
     createdOrder?.status,
     createdOrder?.paymentStatus,
     pollOrderStatus,

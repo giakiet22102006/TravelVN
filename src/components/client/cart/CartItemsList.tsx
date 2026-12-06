@@ -7,13 +7,8 @@ import { CartItemRow } from "./CartItemRow";
 
 interface CartItemsListProps {
   items: CartItem[];
-  checkedCount: number;
-  selectableCount: number;
-  allChecked: boolean;
   syncNotices: string[];
   onDismissSyncNotices: () => void;
-  onToggleAll: (checked: boolean) => void;
-  onToggleCheck: (cartKey: string) => void;
   onRemoveItem: (cartKey: string) => void;
   onUpdateQuantity: (
     cartKey: string,
@@ -42,13 +37,8 @@ function computeBucketUsage(items: CartItem[], item: CartItem) {
 
 export function CartItemsList({
   items,
-  checkedCount,
-  selectableCount,
-  allChecked,
   syncNotices,
   onDismissSyncNotices,
-  onToggleAll,
-  onToggleCheck,
   onRemoveItem,
   onUpdateQuantity,
   onUpdateSingleRoomCount,
@@ -94,25 +84,13 @@ export function CartItemsList({
         </div>
       )}
 
-      {/* Select All Bar */}
-      <div className="py-2 flex items-center justify-between border-b border-subtle text-[13px] tabular-nums">
-        <label className="inline-flex items-center gap-2 cursor-pointer select-none font-medium text-ink">
-          <input
-            type="checkbox"
-            checked={allChecked}
-            disabled={selectableCount === 0}
-            onChange={(e) => onToggleAll(e.target.checked)}
-            className="w-4 h-4 accent-client-primary rounded"
-          />
-          <span>Chọn tất cả ({items.length} tour)</span>
-        </label>
-        <span className="text-ink-muted">
-          Đã chọn:{" "}
-          <strong className="text-client-primary">{checkedCount}</strong>
-        </span>
+      {/* Active Booking Header */}
+      <div className="py-2 flex items-center justify-between border-b border-subtle text-[13px]">
+        <span className="font-semibold text-ink">Chuyến đi đang đặt</span>
+        <span className="text-ink-muted">Đặt tour trực tiếp • 1 lịch khởi hành / đơn</span>
       </div>
 
-      {/* Cart Items List */}
+      {/* Active Trip Card */}
       <div className="divide-y divide-subtle">
         {items.map((item) => (
           <CartItemRow
@@ -122,7 +100,6 @@ export function CartItemsList({
             qtyHint={itemQtyHints[item.cartKey]}
             onSetQtyHint={handleSetQtyHint}
             onClearQtyHint={handleClearQtyHint}
-            onToggleCheck={onToggleCheck}
             onRemoveItem={onRemoveItem}
             onUpdateQuantity={onUpdateQuantity}
             onUpdateSingleRoomCount={onUpdateSingleRoomCount}

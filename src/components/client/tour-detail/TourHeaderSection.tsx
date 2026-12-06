@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Heart, Hotel, Scale, Star, Tag } from "lucide-react";
+import { Heart, Hotel, Star, Tag } from "lucide-react";
 import { TOUR_TAG_LABELS } from "@/types/ota";
 import type { TourDetailData } from "./types";
 
@@ -11,9 +11,7 @@ interface TourHeaderSectionProps {
   activeHotelStar: number;
   tagsList: string[];
   wishlisted: boolean;
-  compared: boolean;
   onToggleWishlist: () => void;
-  onToggleCompare: () => void;
 }
 
 export function TourHeaderSection({
@@ -21,9 +19,7 @@ export function TourHeaderSection({
   activeHotelStar,
   tagsList,
   wishlisted,
-  compared,
   onToggleWishlist,
-  onToggleCompare,
 }: TourHeaderSectionProps) {
   return (
     <>
@@ -85,20 +81,6 @@ export function TourHeaderSection({
             >
               <Heart className={`w-4 h-4 ${wishlisted ? "fill-white" : ""}`} />
               <span>{wishlisted ? "Đã thích" : "Yêu thích"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleCompare}
-              aria-pressed={compared}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-[9px] border text-[12.5px] font-semibold transition-colors ${
-                compared
-                  ? "bg-client-primary text-white border-client-primary"
-                  : "bg-white text-ink border-border-subtle hover:border-client-primary hover:text-client-primary"
-              }`}
-            >
-              <Scale className="w-4 h-4" />
-              <span>{compared ? "Đang so sánh" : "So sánh"}</span>
             </button>
           </div>
         </div>

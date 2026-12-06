@@ -4,7 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Activity,
+  AlertTriangle,
   Bell,
+  CalendarClock,
   ChevronDown,
   Compass,
   FolderTree,
@@ -17,6 +20,7 @@ import {
   Settings,
   ShoppingBag,
   Star,
+  TicketPercent,
   UserCircle,
   Users,
   X,
@@ -33,7 +37,7 @@ export interface CurrentAdminInfo {
 
 interface AdminNotificationItem {
   id: string;
-  type: "order" | "contact";
+  type: "refund" | "order" | "contact";
   title: string;
   description: string;
   href: string;
@@ -42,6 +46,7 @@ interface AdminNotificationItem {
 
 interface AdminNotificationsResponse {
   totalCount: number;
+  refundRequiredCount?: number;
   pendingOrdersCount: number;
   newContactsCount: number;
   items: AdminNotificationItem[];
@@ -87,10 +92,22 @@ const PRIMARY_NAV = [
     requiredPermissions: ["tour_view"],
   },
   {
+    href: "/admin/departures",
+    label: "Điều hành khởi hành",
+    icon: CalendarClock,
+    requiredPermissions: ["tour_view", "order_view"],
+  },
+  {
     href: "/admin/orders",
     label: "Quản lý đơn hàng",
     icon: ShoppingBag,
     requiredPermissions: ["order_view"],
+  },
+  {
+    href: "/admin/coupons",
+    label: "Mã giảm giá",
+    icon: TicketPercent,
+    requiredPermissions: ["coupon_view"],
   },
   {
     href: "/admin/reviews",
@@ -124,6 +141,12 @@ const SECONDARY_NAV = [
     label: "Cài đặt chung",
     icon: Settings,
     requiredPermissions: ["setting_view", "role_view", "admin_view"],
+  },
+  {
+    href: "/admin/settings/webhooks",
+    label: "Nhật ký Webhook",
+    icon: Activity,
+    requiredPermissions: ["order_view", "setting_view"],
   },
   {
     href: "/admin/profile",
@@ -253,6 +276,12 @@ export function AdminShell({ admin, children }: AdminShellProps) {
   }
 
   function isActive(href: string) {
+    if (
+      href === "/admin/settings" &&
+      pathname.startsWith("/admin/settings/webhooks")
+    ) {
+      return false;
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
@@ -316,6 +345,11 @@ export function AdminShell({ admin, children }: AdminShellProps) {
                     Thông báo cần xử lý
                   </span>
                   <span className="text-xs font-semibold text-[#4880FF]">
+                    {(notifications.refundRequiredCount ?? 0) > 0 && (
+                      <span className="text-[#EA0234] mr-1">
+                        {notifications.refundRequiredCount} hoàn tiền •
+                      </span>
+                    )}
                     {notifications.pendingOrdersCount} đơn •{" "}
                     {notifications.newContactsCount} liên hệ
                   </span>
@@ -332,23 +366,35 @@ export function AdminShell({ admin, children }: AdminShellProps) {
                         key={item.id}
                         href={item.href}
                         onClick={() => setNotifOpen(false)}
-                        className="flex items-start gap-3 px-4 py-3 hover:bg-[#F5F6FA] transition-colors"
+                        className={`flex items-start gap-3 px-4 py-3 hover:bg-[#F5F6FA] transition-colors ${
+                          item.type === "refund" ? "bg-red-50/50" : ""
+                        }`}
                       >
                         <div
                           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                            item.type === "order"
-                              ? "bg-[#4880FF]/10 text-[#4880FF]"
-                              : "bg-amber-50 text-amber-600"
+                            item.type === "refund"
+                              ? "bg-red-100 text-[#EA0234]"
+                              : item.type === "order"
+                                ? "bg-[#4880FF]/10 text-[#4880FF]"
+                                : "bg-amber-50 text-amber-600"
                           }`}
                         >
-                          {item.type === "order" ? (
+                          {item.type === "refund" ? (
+                            <AlertTriangle className="w-4 h-4" />
+                          ) : item.type === "order" ? (
                             <ShoppingBag className="w-4 h-4" />
                           ) : (
                             <Mail className="w-4 h-4" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-bold text-[#202224] truncate">
+                          <div
+                            className={`text-sm font-bold truncate ${
+                              item.type === "refund"
+                                ? "text-[#B91C1C]"
+                                : "text-[#202224]"
+                            }`}
+                          >
                             {item.title}
                           </div>
                           <div className="text-xs text-[#606060] truncate mt-0.5">

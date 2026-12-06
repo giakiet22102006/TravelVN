@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
@@ -9,26 +8,64 @@ import {
   signResetToken,
 } from "@/lib/auth";
 import {
+  MAX_OTP_ATTEMPTS,
+  buildOtpStorageKey,
+  hashOtp,
+  packOtpRecord,
+  parseOtpRecord,
+  verifyOtpConstantTime,
+} from "@/lib/otp";
+import {
   checkRateLimit,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
-const MAX_OTP_ATTEMPTS = 5;
+async function verifyStoredAdminOtp(
+  storageKey: string,
+  otp: string
+): Promise<NextResponse | null> {
+  const record = await prisma.forgotPassword.findFirst({
+    where: { email: storageKey, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+  });
 
-function hashOtp(email: string, otp: string): string {
-  return crypto
-    .createHash("sha256")
-    .update(`${email}:${otp}`)
-    .digest("hex");
-}
+  if (!record) {
+    return NextResponse.json(
+      { message: "Mã OTP không đúng hoặc đã hết hạn" },
+      { status: 400 }
+    );
+  }
 
-function constantTimeEquals(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  const { attempts, hash: storedHash } = parseOtpRecord(record.otp);
+  const expectedHash = hashOtp(storageKey, otp);
+
+  if (verifyOtpConstantTime(storedHash, expectedHash)) {
+    return null;
+  }
+
+  const nextAttempts = attempts + 1;
+  if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+    await prisma.forgotPassword.deleteMany({ where: { email: storageKey } });
+    return NextResponse.json(
+      {
+        message:
+          "Mã OTP đã bị vô hiệu hóa do nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.",
+      },
+      { status: 400 }
+    );
+  }
+
+  await prisma.forgotPassword.update({
+    where: { id: record.id },
+    data: { otp: packOtpRecord(nextAttempts, storedHash) },
+  });
+
+  return NextResponse.json(
+    { message: "Mã OTP không đúng hoặc đã hết hạn" },
+    { status: 400 }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -57,48 +94,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const record = await prisma.forgotPassword.findFirst({
-      where: {
-        email,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    if (!record) {
-      return NextResponse.json(
-        { message: "Mã OTP không đúng hoặc đã hết hạn" },
-        { status: 400 }
-      );
-    }
-
-    const colonIdx = record.otp.indexOf(":");
-    const attempts =
-      colonIdx > 0 ? Number.parseInt(record.otp.slice(0, colonIdx), 10) || 0 : 0;
-    const storedHash = colonIdx > 0 ? record.otp.slice(colonIdx + 1) : "";
-    const expectedHash = hashOtp(email, otp);
-
-    if (!storedHash || !constantTimeEquals(storedHash, expectedHash)) {
-      const nextAttempts = attempts + 1;
-      if (nextAttempts >= MAX_OTP_ATTEMPTS) {
-        await prisma.forgotPassword.deleteMany({ where: { email } });
-        return NextResponse.json(
-          {
-            message:
-              "Mã OTP đã bị vô hiệu hóa do nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.",
-          },
-          { status: 400 }
-        );
-      }
-      await prisma.forgotPassword.update({
-        where: { id: record.id },
-        data: { otp: `${nextAttempts}:${storedHash}` },
-      });
-      return NextResponse.json(
-        { message: "Mã OTP không đúng hoặc đã hết hạn" },
-        { status: 400 }
-      );
-    }
+    const storageKey = buildOtpStorageKey("admin", email);
+    const otpError = await verifyStoredAdminOtp(storageKey, otp);
+    if (otpError) return otpError;
 
     const adminAccount = await prisma.adminAccount.findFirst({
       where: { email, deleted: false },
@@ -112,7 +110,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await prisma.forgotPassword.deleteMany({ where: { email } });
+    await prisma.forgotPassword.deleteMany({ where: { email: storageKey } });
 
     const pwdSig = await computePasswordSig(adminAccount.password);
     const resetToken = await signResetToken(email, pwdSig);

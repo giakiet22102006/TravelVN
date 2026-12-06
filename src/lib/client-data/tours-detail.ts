@@ -74,6 +74,7 @@ const getClientTourBySlugCached = unstable_cache(
           userId: true,
           rating: true,
           comment: true,
+          images: true,
           isVerifiedBooking: true,
           aiSentiment: true,
           adminReply: true,
@@ -135,6 +136,9 @@ const getClientTourBySlugCached = unstable_cache(
 
     const initialReviews: TourReviewItem[] = rawReviews.map((rev) => ({
       ...rev,
+      images: Array.isArray(rev.images)
+        ? rev.images.filter((img): img is string => typeof img === "string")
+        : [],
       repliedAt: rev.repliedAt ? rev.repliedAt.toISOString() : null,
       createdAt: rev.createdAt.toISOString(),
     }));

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 export const metadata = {
-  title: "Chính sách bảo mật | VN.TRAVEL",
+  title: "Chính sách bảo mật",
 };
 
 export default function PrivacyPage() {

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { syncTourSummaryFromDepartures } from "@/lib/departure-sync";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { refundRedeemedPointsIfAnyTx } from "@/lib/loyalty";
+import { releaseCouponUsageTx } from "@/lib/coupons-service";
 
 export const ORDER_HOLD_TTL_MS = 15 * 60 * 1000;
 
@@ -140,6 +141,7 @@ export async function releaseExpiredOrderHolds(opts?: {
     },
     select: {
       id: true,
+      couponCode: true,
       items: {
         select: {
           tourId: true,
@@ -183,6 +185,7 @@ export async function releaseExpiredOrderHolds(opts?: {
         candidate.id,
         "Hoàn điểm do giữ chỗ hết hạn"
       );
+      await releaseCouponUsageTx(tx, candidate.couponCode);
       return true;
     });
 

@@ -48,6 +48,7 @@ export interface TourReviewItem {
   userId: string;
   rating: number;
   comment: string;
+  images?: string[];
   isVerifiedBooking: boolean;
   aiSentiment: string;
   adminReply: string | null;

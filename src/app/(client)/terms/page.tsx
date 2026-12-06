@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 
 export const metadata = {
-  title: "Điều khoản dịch vụ | VN.TRAVEL",
+  title: "Điều khoản dịch vụ",
 };
 
 export default function TermsPage() {

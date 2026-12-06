@@ -343,7 +343,7 @@ export function ClientHeader({
           {/* Desktop Navigation */}
           <nav
             ref={desktopNavRef}
-            className="hidden lg:flex items-center gap-7 text-[15px] font-medium text-ink"
+            className="hidden lg:flex items-center gap-4 xl:gap-6 text-[14px] xl:text-[15px] font-medium text-ink whitespace-nowrap"
           >
             <Link
               href="/"
@@ -433,8 +433,23 @@ export function ClientHeader({
             </Link>
 
             <Link
-              href="/#footer-newsletter"
-              className="py-2 text-ink hover:text-client-primary transition-colors"
+              href="/orders/lookup"
+              className={`py-2 transition-colors hover:text-client-primary ${
+                pathname === "/orders/lookup"
+                  ? "text-client-primary font-semibold"
+                  : "text-ink"
+              }`}
+            >
+              Tra Cứu Đơn
+            </Link>
+
+            <Link
+              href="/contact"
+              className={`py-2 transition-colors hover:text-client-primary ${
+                pathname === "/contact"
+                  ? "text-client-primary font-semibold"
+                  : "text-ink"
+              }`}
             >
               Liên Hệ
             </Link>
@@ -461,8 +476,8 @@ export function ClientHeader({
             </Link>
 
             <Link
-              href="/cart"
-              aria-label="Giỏ hàng"
+              href="/checkout"
+              aria-label="Chuyến đi đang đặt"
               className="relative inline-flex items-center gap-2 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-[10px] hover:bg-client-soft text-client-primary transition-colors shrink-0"
             >
               <ShoppingCart className="w-6 h-6" />
@@ -599,9 +614,25 @@ export function ClientHeader({
               </Link>
 
               <Link
-                href="/#footer-newsletter"
+                href="/orders/lookup"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2.5 rounded-lg text-ink hover:bg-client-soft hover:text-client-primary transition-colors"
+                className={`block px-3 py-2.5 rounded-lg hover:bg-client-soft hover:text-client-primary transition-colors ${
+                  pathname === "/orders/lookup"
+                    ? "text-client-primary font-semibold bg-client-soft"
+                    : "text-ink"
+                }`}
+              >
+                Tra Cứu Đơn
+              </Link>
+
+              <Link
+                href="/contact"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3 py-2.5 rounded-lg hover:bg-client-soft hover:text-client-primary transition-colors ${
+                  pathname === "/contact"
+                    ? "text-client-primary font-semibold bg-client-soft"
+                    : "text-ink"
+                }`}
               >
                 Liên Hệ
               </Link>
@@ -615,11 +646,11 @@ export function ClientHeader({
               </Link>
 
               <Link
-                href="/cart"
+                href="/checkout"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2.5 rounded-lg text-ink hover:bg-client-soft hover:text-client-primary transition-colors tabular-nums"
               >
-                Giỏ Hàng ({hydrated ? totalItemCount : 0})
+                Chuyến Đi Đang Đặt ({hydrated ? totalItemCount : 0})
               </Link>
 
               <div className="pt-3 mt-3 border-t border-border-subtle space-y-1">

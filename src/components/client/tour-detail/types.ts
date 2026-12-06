@@ -13,6 +13,10 @@ export interface TourDetailData extends TourCardData {
   images: unknown;
   schedules: unknown;
   routeWaypoints?: unknown;
+  inclusions?: unknown;
+  exclusions?: unknown;
+  visaNotes?: string | null;
+  pickupPoints?: unknown;
   priceChild: number;
   priceBaby: number;
   priceNewChild: number;

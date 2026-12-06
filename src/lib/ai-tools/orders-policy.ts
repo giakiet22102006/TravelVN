@@ -1,17 +1,45 @@
 import { prisma } from "@/lib/prisma";
 import { ACTIVE_COUPONS } from "@/lib/knowledge/coupons";
+import { listActivePublicCouponsInDb } from "@/lib/coupons-service";
 import { SUPPORT_CONTACT, TRAVELVN_POLICIES } from "@/lib/knowledge/policies";
 import type { ClientUserPublic } from "@/lib/client-auth";
+import { logger } from "@/lib/logger";
 
-export function executeGetPromotionsAndPolicies(args: {
+async function loadActiveCouponsForAssistant() {
+  try {
+    const dbCoupons = await listActivePublicCouponsInDb();
+    if (dbCoupons.length > 0) {
+      return dbCoupons.map((c) => ({
+        code: c.code,
+        title: c.title,
+        discountType: c.discountType,
+        value: c.value,
+        maxDiscountVND: c.maxDiscountVND,
+        description: c.description,
+        active: c.active,
+        memberOnly: c.memberOnly,
+        minOrderVND: c.minOrderVND,
+        minTier: c.minTier,
+        allowPaidOrderBypass: c.allowPaidOrderBypass,
+      }));
+    }
+  } catch (err) {
+    logger.warn("Failed to load DB coupons for AI assistant; using fallback", {}, err);
+  }
+  return ACTIVE_COUPONS.filter((c) => c.active);
+}
+
+export async function executeGetPromotionsAndPolicies(args: {
   topic?: "coupons" | "cancellation" | "payment" | "all";
 }) {
   const topic = args.topic || "all";
+  const coupons =
+    topic === "all" || topic === "coupons"
+      ? await loadActiveCouponsForAssistant()
+      : undefined;
+
   return {
-    coupons:
-      topic === "all" || topic === "coupons"
-        ? ACTIVE_COUPONS.filter((c) => c.active)
-        : undefined,
+    coupons,
     policies:
       topic === "all"
         ? TRAVELVN_POLICIES

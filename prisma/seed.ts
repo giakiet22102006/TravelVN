@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma, RecordStatus, OrderStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
+import { PrismaClient, Prisma, RecordStatus, OrderStatus, PaymentMethod, PaymentStatus, CouponDiscountType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { buildTourReviewSummary } from "../src/lib/ai";
 import { ALL_PERMISSION_KEYS } from "../src/lib/permissions";
@@ -1722,6 +1722,145 @@ Kiểm tra hộ chiếu còn hạn tối thiểu 6 tháng tính từ ngày về,
         status: RecordStatus.ACTIVE,
         createdById: adminA.id,
         updatedById: adminA.id,
+      },
+    });
+  }
+
+  // 10. Dynamic Coupons (Phase 3 — Idempotent upsert)
+  const seedCoupons = [
+    {
+      code: "TOUR2026",
+      title: "Siêu Sale Mùa Hè 2026",
+      description:
+        "Giảm trực tiếp tối đa 400.000đ trên tổng giá trị đơn hàng (áp dụng cho mọi tour đang mở bán).",
+      discountType: CouponDiscountType.FIXED,
+      value: 400_000,
+      maxDiscountVND: 400_000,
+      minOrderVND: 0,
+      memberOnly: false,
+      minTier: null,
+      allowPaidOrderBypass: false,
+    },
+    {
+      code: "GIAM10",
+      title: "Giảm 10% Đơn Hàng",
+      description: "Giảm 10% tổng giá trị đơn hàng, tối đa 1.000.000đ.",
+      discountType: CouponDiscountType.PERCENT,
+      value: 10,
+      maxDiscountVND: 1_000_000,
+      minOrderVND: 0,
+      memberOnly: false,
+      minTier: null,
+      allowPaidOrderBypass: false,
+    },
+    {
+      code: "THANHVIEN200",
+      title: "Ưu Đãi Thành Viên 200K",
+      description:
+        "Dành riêng cho thành viên đăng nhập: giảm trực tiếp 200.000đ cho đơn hàng từ 2.000.000đ.",
+      discountType: CouponDiscountType.FIXED,
+      value: 200_000,
+      maxDiscountVND: 200_000,
+      minOrderVND: 2_000_000,
+      memberOnly: true,
+      minTier: null,
+      allowPaidOrderBypass: false,
+    },
+    {
+      code: "VIP500",
+      title: "Đặc Quyền Thành Viên Bạc",
+      description:
+        "Dành cho thành viên hạng Bạc trở lên (hoặc đã có tối thiểu 1 đơn thanh toán): giảm 500.000đ cho đơn hàng từ 8.000.000đ.",
+      discountType: CouponDiscountType.FIXED,
+      value: 500_000,
+      maxDiscountVND: 500_000,
+      minOrderVND: 8_000_000,
+      memberOnly: true,
+      minTier: "SILVER",
+      allowPaidOrderBypass: true,
+    },
+  ];
+
+  for (const coupon of seedCoupons) {
+    await prisma.coupon.upsert({
+      where: { code: coupon.code },
+      update: {},
+      create: {
+        ...coupon,
+        active: true,
+        deleted: false,
+        createdById: adminA.id,
+        updatedById: adminA.id,
+      },
+    });
+  }
+
+  // 11. Populate default tour inclusions/exclusions/pickupPoints when empty (idempotent)
+  const existingToursForMeta = await prisma.tour.findMany({
+    where: { deleted: false },
+    select: {
+      id: true,
+      categoryId: true,
+      hotelStar: true,
+      locations: true,
+      inclusions: true,
+      exclusions: true,
+      pickupPoints: true,
+      visaNotes: true,
+      category: { select: { parentId: true, slug: true } },
+    },
+  });
+
+  for (const t of existingToursForMeta) {
+    const hasInclusions = Array.isArray(t.inclusions) && t.inclusions.length > 0;
+    const hasExclusions = Array.isArray(t.exclusions) && t.exclusions.length > 0;
+    const hasPickups = Array.isArray(t.pickupPoints) && t.pickupPoints.length > 0;
+    if (hasInclusions && hasExclusions && hasPickups) continue;
+
+    const isIntl =
+      t.category.slug === "tour-nuoc-ngoai" ||
+      t.category.parentId === catInternational.id;
+    const locs = Array.isArray(t.locations)
+      ? t.locations.map((x) => String(x)).filter(Boolean)
+      : ["Hà Nội"];
+
+    const defaultInclusions = [
+      "Xe du lịch đời mới máy lạnh & vé máy bay khứ hồi theo chương trình",
+      `Khách sạn tiêu chuẩn ${t.hotelStar || 4} sao (2 khách/phòng, lẻ nam/nữ ghép phòng 3)`,
+      "Các bữa ăn chính & buffet sáng theo thực đơn địa phương trong lịch trình",
+      "Vé tham quan vào cửa 01 lần tại các điểm du lịch theo lịch trình",
+      "Hướng dẫn viên tiếng Việt kinh nghiệm suốt tuyến & bảo hiểm du lịch trọn gói",
+    ];
+    const defaultExclusions = [
+      "Chi phí cá nhân: giặt ủi, đồ uống ngoài thực đơn, điện thoại, mua sắm",
+      "Phụ thu phòng đơn (áp dụng cho khách có nhu cầu ở riêng 1 phòng)",
+      "Vé cáp treo, trò chơi tự túc ngoài chương trình",
+      "Tiền bồi dưỡng (tip) cho hướng dẫn viên và tài xế địa phương",
+      "Thuế VAT khi xuất hóa đơn GTGT doanh nghiệp (theo quy định hiện hành)",
+    ];
+    const defaultPickups = locs.map((loc) => ({
+      location: loc,
+      meetingPoint:
+        loc === "Hà Nội"
+          ? "Nhà Hát Lớn Hà Nội / Cổng sân bay Nội Bài"
+          : loc === "Hồ Chí Minh"
+            ? "285 Cách Mạng Tháng Tám, Q.10 / Sân bay Tân Sơn Nhất"
+            : `Trung tâm TP. ${loc} (chi tiết trong e-Voucher)`,
+      note: "Vui lòng có mặt trước giờ khởi hành ít nhất 30 phút (nội địa) hoặc 2 giờ (quốc tế).",
+    }));
+
+    await prisma.tour.update({
+      where: { id: t.id },
+      data: {
+        ...(!hasInclusions ? { inclusions: defaultInclusions } : {}),
+        ...(!hasExclusions ? { exclusions: defaultExclusions } : {}),
+        ...(!hasPickups ? { pickupPoints: defaultPickups } : {}),
+        ...(isIntl && !t.visaNotes
+          ? {
+              visaNotes:
+                "Hộ chiếu còn hạn tối thiểu 06 tháng tính đến ngày kết thúc chuyến đi. Đội ngũ VN.TRAVEL hỗ trợ kiểm tra hồ sơ visa trước ngày khởi hành 2–4 tuần.",
+            }
+          : {}),
       },
     });
   }

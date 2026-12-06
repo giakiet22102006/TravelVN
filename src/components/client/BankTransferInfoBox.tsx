@@ -8,11 +8,6 @@ export const BANK_TRANSFER_INFO = {
   accountNumber: "0389 998 888",
 };
 
-export const MOMO_INFO = {
-  walletName: "VN.TRAVEL OFFICIAL",
-  phoneNumber: "1900 6868",
-};
-
 export function buildVietQrUrl(orderCode: string, amount: number): string {
   const safeAmount = Math.max(1000, Math.floor(amount));
   return `https://img.vietqr.io/image/MB-0389998888-compact2.png?amount=${safeAmount}&addInfo=${encodeURIComponent(
@@ -66,27 +61,6 @@ export function BankTransferInfoBox({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-export function MomoInfoBox({ orderCode }: { orderCode?: string }) {
-  return (
-    <div className="mt-4 bg-client-soft border border-client-border rounded-[12px] p-4 text-[14px] space-y-1 text-ink">
-      <p className="font-bold text-client-accent mb-1">
-        Hướng dẫn thanh toán qua Ví MoMo
-      </p>
-      <p>Tài khoản nhận: {MOMO_INFO.walletName}</p>
-      <p className="tabular-nums">
-        Hotline / Ví doanh nghiệp: {MOMO_INFO.phoneNumber}
-      </p>
-      <p className="text-[12px] text-ink-muted pt-1">
-        Sau khi bấm <strong>Đặt Tour</strong>, hệ thống sẽ cấp mã đơn hàng{" "}
-        <strong className="text-ink tabular-nums">
-          {orderCode || "ODxxxxxx"}
-        </strong>{" "}
-        và giữ chỗ trực tuyến trong 15 phút để bạn hoàn tất thanh toán.
-      </p>
     </div>
   );
 }

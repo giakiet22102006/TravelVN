@@ -13,7 +13,6 @@ export interface CartItemRowProps {
   qtyHint: string | undefined;
   onSetQtyHint: (cartKey: string, hint: string) => void;
   onClearQtyHint: (cartKey: string) => void;
-  onToggleCheck: (cartKey: string) => void;
   onRemoveItem: (cartKey: string) => void;
   onUpdateQuantity: (
     cartKey: string,
@@ -29,7 +28,6 @@ export function CartItemRow({
   qtyHint,
   onSetQtyHint,
   onClearQtyHint,
-  onToggleCheck,
   onRemoveItem,
   onUpdateQuantity,
   onUpdateSingleRoomCount,
@@ -105,25 +103,15 @@ export function CartItemRow({
         isInactive ? "opacity-75" : ""
       }`}
     >
-      {/* Left: Checkbox + Remove + Thumbnail + Info */}
+      {/* Left: Remove + Thumbnail + Info */}
       <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
-        <div className="flex flex-col items-center gap-1.5 shrink-0 -ml-2">
-          <label className="w-11 h-11 flex items-center justify-center rounded-lg hover:bg-surface-muted transition-colors cursor-pointer">
-            <input
-              type="checkbox"
-              checked={item.checked && !isInactive}
-              disabled={isInactive}
-              onChange={() => onToggleCheck(item.cartKey)}
-              aria-label={`Chọn tour ${item.name}`}
-              className="w-4 h-4 accent-client-primary rounded cursor-pointer disabled:cursor-not-allowed"
-            />
-          </label>
+        <div className="flex flex-col items-center shrink-0 -ml-2">
           <button
             type="button"
             onClick={() => onRemoveItem(item.cartKey)}
-            title="Xóa khỏi giỏ"
+            title="Hủy chuyến đang chọn"
             aria-label={`Xóa ${item.name}`}
-            className="w-11 h-11 flex items-center justify-center rounded-lg text-ink-muted hover:text-status-danger hover:bg-status-danger-bg transition-colors"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-ink-muted hover:text-status-danger hover:bg-status-danger-bg transition-colors"
           >
             <Trash2 className="w-4 h-4" />
           </button>

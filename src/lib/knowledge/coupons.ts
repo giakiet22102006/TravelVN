@@ -25,15 +25,6 @@ export const ACTIVE_COUPONS: readonly CouponDefinition[] = [
     active: true,
   },
   {
-    code: "TOURMUAHE2024",
-    title: "Ưu đãi Mùa Hè",
-    discountType: "fixed",
-    value: 400_000,
-    maxDiscountVND: 400_000,
-    description: "Giảm trực tiếp tối đa 400.000đ trên tổng giá trị đơn hàng.",
-    active: true,
-  },
-  {
     code: "GIAM10",
     title: "Giảm 10% Đơn Hàng",
     discountType: "percent",

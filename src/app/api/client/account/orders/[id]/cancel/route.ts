@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/client-auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { restoreOrderInventoryShared } from "@/lib/order-holds";
 import { refundRedeemedPointsIfAnyTx } from "@/lib/loyalty";
+import { releaseCouponUsageTx } from "@/lib/coupons-service";
 import { logger } from "@/lib/logger";
 
 export async function PATCH(
@@ -76,6 +77,7 @@ export async function PATCH(
         order.id,
         "Hoàn điểm do khách hủy đơn"
       );
+      await releaseCouponUsageTx(tx, order.couponCode);
 
       return true;
     });

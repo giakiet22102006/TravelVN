@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  Calendar,
   ChevronDown,
   Headphones,
   Minus,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Tag,
   Users,
 } from "lucide-react";
 import { TourCard, type TourCardData } from "@/components/client/TourCard";
@@ -19,7 +21,7 @@ import { SmartImage } from "@/components/client/SmartImage";
 import { DatePickerInput } from "@/components/client/DatePickerInput";
 import { SearchAutocompleteBox } from "@/components/client/SearchAutocompleteBox";
 import type { ClientNewsItem } from "@/lib/client-data";
-import { formatDateVN } from "@/lib/format";
+import { formatCurrencyVND, formatDateVN } from "@/lib/format";
 
 const NEWS_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=900&q=80";
@@ -46,13 +48,6 @@ const TRUST_COMMITMENTS = [
     icon: Headphones,
   },
 ];
-
-interface CountdownState {
-  days: string;
-  hours: string;
-  minutes: string;
-  seconds: string;
-}
 
 interface HomePageClientProps {
   dealTours: TourCardData[];
@@ -81,33 +76,32 @@ export function HomePageClient({
 
   const searchWrapperRef = useRef<HTMLDivElement>(null);
 
-  // Countdown Timer (10 days flash window ticking live in browser)
-  const [countdown, setCountdown] = useState<CountdownState>({
-    days: "10",
-    hours: "12",
-    minutes: "20",
-    seconds: "30",
-  });
+  const dealSummary = useMemo(() => {
+    let earliestTs = Number.POSITIVE_INFINITY;
+    let earliestDate: Date | string | null = null;
+    let maxSavings = 0;
 
-  useEffect(() => {
-    const targetMs = Date.now() + 10 * 24 * 60 * 60 * 1000 + 12 * 3600 * 1000;
-    const tick = () => {
-      const diff = Math.max(0, targetMs - Date.now());
-      const days = Math.floor(diff / (24 * 3600 * 1000));
-      const hours = Math.floor((diff % (24 * 3600 * 1000)) / (3600 * 1000));
-      const minutes = Math.floor((diff % (3600 * 1000)) / (60 * 1000));
-      const seconds = Math.floor((diff % (60 * 1000)) / 1000);
-      setCountdown({
-        days: String(days).padStart(2, "0"),
-        hours: String(hours).padStart(2, "0"),
-        minutes: String(minutes).padStart(2, "0"),
-        seconds: String(seconds).padStart(2, "0"),
-      });
+    for (const tour of dealTours) {
+      const savings =
+        tour.priceAdult > 0 && tour.priceNewAdult > 0
+          ? Math.max(0, tour.priceAdult - tour.priceNewAdult)
+          : 0;
+      if (savings > maxSavings) maxSavings = savings;
+
+      if (!tour.departureDate) continue;
+      const ts = new Date(tour.departureDate).getTime();
+      if (!Number.isNaN(ts) && ts < earliestTs) {
+        earliestTs = ts;
+        earliestDate = tour.departureDate;
+      }
+    }
+
+    return {
+      count: dealTours.length,
+      earliestDate,
+      maxSavings,
     };
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  }, [dealTours]);
 
   // Click-outside closes search popovers cleanly
   useEffect(() => {
@@ -362,38 +356,44 @@ export function HomePageClient({
                 hạn.
               </p>
 
-              <p className="mt-5 text-[12px] font-semibold text-ink-muted">
-                Kết thúc sau
-              </p>
-              <div className="mt-2 flex items-center justify-center lg:justify-start gap-2">
-                {[
-                  { label: "Ngày", val: countdown.days },
-                  { label: "Giờ", val: countdown.hours },
-                  { label: "Phút", val: countdown.minutes },
-                  { label: "Giây", val: countdown.seconds },
-                ].map((box) => (
-                  <div
-                    key={box.label}
-                    className="bg-white border border-client-border text-client-primary rounded-[10px] w-[54px] py-2 text-center shadow-sm tabular-nums"
-                  >
-                    <div className="text-[20px] font-extrabold leading-none tabular-nums">
-                      {box.val}
-                    </div>
-                    <div className="text-[10px] font-semibold text-ink-muted mt-1">
-                      {box.label}
+              <div className="mt-5 space-y-2.5 text-left">
+                <div className="bg-white border border-client-border rounded-[10px] px-3.5 py-2.5 shadow-sm flex items-center gap-2.5">
+                  <Tag className="w-4 h-4 text-client-primary shrink-0" />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] font-medium text-ink-muted">
+                      Đang mở bán ưu đãi
+                    </span>
+                    <span className="block text-[14px] font-bold text-ink tabular-nums">
+                      {dealSummary.count} hành trình giá tốt
+                    </span>
+                  </div>
+                </div>
+
+                {dealSummary.earliestDate && (
+                  <div className="bg-white border border-client-border rounded-[10px] px-3.5 py-2.5 shadow-sm flex items-center gap-2.5">
+                    <Calendar className="w-4 h-4 text-client-primary shrink-0" />
+                    <div className="min-w-0">
+                      <span className="block text-[11px] font-medium text-ink-muted">
+                        Khởi hành gần nhất
+                      </span>
+                      <span className="block text-[14px] font-bold text-client-primary tabular-nums">
+                        {formatDateVN(dealSummary.earliestDate)}
+                      </span>
                     </div>
                   </div>
-                ))}
+                )}
               </div>
 
-              <div className="mt-6">
-                <span className="block text-[12px] font-medium text-ink-muted">
-                  Tiết kiệm đến
-                </span>
-                <span className="text-[26px] font-extrabold text-client-accent tabular-nums">
-                  990.000đ+
-                </span>
-              </div>
+              {dealSummary.maxSavings > 0 && (
+                <div className="mt-5">
+                  <span className="block text-[12px] font-medium text-ink-muted">
+                    Tiết kiệm đến
+                  </span>
+                  <span className="text-[24px] font-extrabold text-client-accent tabular-nums">
+                    {formatCurrencyVND(dealSummary.maxSavings)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-9">

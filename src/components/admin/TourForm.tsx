@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Info, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { ImageUploadBox } from "./ImageUploadBox";
 import { TourDeparturesManager } from "./TourDeparturesManager";
+import { TourMetaFields } from "./TourMetaFields";
+import {
+  TourPoliciesFields,
+  linesToStringArray,
+  stringArrayToLines,
+} from "./TourPoliciesFields";
 import { uploadImageFile } from "@/lib/client-image-upload";
 import { enhanceImageUrl } from "@/lib/image-quality";
 
@@ -44,6 +50,14 @@ export interface TourFormData {
   departureDate: string;
   information: string;
   schedules: TourScheduleItem[];
+  durationDays?: number;
+  hotelStar?: number;
+  singleRoomSurcharge?: number;
+  tags?: string[];
+  inclusions?: string[];
+  exclusions?: string[];
+  pickupPoints?: string[];
+  visaNotes?: string;
 }
 
 interface TourFormProps {
@@ -131,6 +145,31 @@ export function TourForm({ mode, initialData }: TourFormProps) {
   const [information, setInformation] = useState(
     initialData?.information || ""
   );
+  const [durationDays, setDurationDays] = useState<number>(
+    initialData?.durationDays ?? 3
+  );
+  const [hotelStar, setHotelStar] = useState<number>(
+    initialData?.hotelStar ?? 4
+  );
+  const [singleRoomSurcharge, setSingleRoomSurcharge] = useState<number>(
+    initialData?.singleRoomSurcharge ?? 500000
+  );
+  const [tagsInput, setTagsInput] = useState<string>(
+    Array.isArray(initialData?.tags) ? initialData.tags.join(", ") : ""
+  );
+  const [inclusionsText, setInclusionsText] = useState<string>(
+    stringArrayToLines(initialData?.inclusions)
+  );
+  const [exclusionsText, setExclusionsText] = useState<string>(
+    stringArrayToLines(initialData?.exclusions)
+  );
+  const [pickupPointsText, setPickupPointsText] = useState<string>(
+    stringArrayToLines(initialData?.pickupPoints)
+  );
+  const [visaNotes, setVisaNotes] = useState<string>(
+    initialData?.visaNotes || ""
+  );
+  const [departureCount, setDepartureCount] = useState<number>(0);
   const [schedules, setSchedules] = useState<TourScheduleItem[]>(
     initialData?.schedules && initialData.schedules.length > 0
       ? initialData.schedules
@@ -144,6 +183,65 @@ export function TourForm({ mode, initialData }: TourFormProps) {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const hasDepartures = mode === "edit" && departureCount > 0;
+
+  const hydrateTourMeta = useCallback(async (tourId: string) => {
+    try {
+      const res = await fetch(`/api/admin/tours/${tourId}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.item) return;
+
+      const item = data.item as Record<string, unknown>;
+      const countObj = item._count as { departures?: number } | undefined;
+
+      if (typeof item.durationDays === "number") setDurationDays(item.durationDays);
+      if (typeof item.hotelStar === "number") setHotelStar(item.hotelStar);
+      if (typeof item.singleRoomSurcharge === "number") {
+        setSingleRoomSurcharge(item.singleRoomSurcharge);
+      }
+      if (Array.isArray(item.tags)) {
+        setTagsInput(item.tags.map(String).join(", "));
+      }
+      if (Array.isArray(item.inclusions)) {
+        setInclusionsText(stringArrayToLines(item.inclusions));
+      }
+      if (Array.isArray(item.exclusions)) {
+        setExclusionsText(stringArrayToLines(item.exclusions));
+      }
+      if (Array.isArray(item.pickupPoints)) {
+        setPickupPointsText(stringArrayToLines(item.pickupPoints));
+      }
+      if (typeof item.visaNotes === "string") {
+        setVisaNotes(item.visaNotes);
+      }
+      if (typeof countObj?.departures === "number") {
+        setDepartureCount(countObj.departures);
+      }
+
+      setPriceAdult(Number(item.priceAdult) || 0);
+      setPriceChild(Number(item.priceChild) || 0);
+      setPriceBaby(Number(item.priceBaby) || 0);
+      setPriceNewAdult(Number(item.priceNewAdult) || 0);
+      setPriceNewChild(Number(item.priceNewChild) || 0);
+      setPriceNewBaby(Number(item.priceNewBaby) || 0);
+      setStockAdult(Number(item.stockAdult) || 0);
+      setStockChild(Number(item.stockChild) || 0);
+      setStockBaby(Number(item.stockBaby) || 0);
+      if (typeof item.departureDate === "string" && item.departureDate) {
+        setDepartureDate(item.departureDate.slice(0, 10));
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError((prev) => prev || `Không thể đồng bộ thuộc tính tour: ${err.message}`);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode === "edit" && initialData?.id) {
+      void hydrateTourMeta(initialData.id);
+    }
+  }, [mode, initialData?.id, hydrateTourMeta]);
 
   useEffect(() => {
     let active = true;
@@ -234,21 +332,32 @@ export function TourForm({ mode, initialData }: TourFormProps) {
     e.preventDefault();
     setError("");
 
-    const pricePairs = [
-      { label: "Người lớn", oldVal: priceAdult, newVal: priceNewAdult },
-      { label: "Trẻ em", oldVal: priceChild, newVal: priceNewChild },
-      { label: "Em bé", oldVal: priceBaby, newVal: priceNewBaby },
-    ];
-    for (const { label, oldVal, newVal } of pricePairs) {
-      if (oldVal < 0 || newVal < 0) {
-        setError(`Giá ${label.toLowerCase()} không được là số âm.`);
-        return;
-      }
-      if (oldVal > 0 && newVal > oldVal) {
-        setError(`Giá mới (${label}) không được lớn hơn giá cũ.`);
-        return;
+    if (!hasDepartures) {
+      const pricePairs = [
+        { label: "Người lớn", oldVal: priceAdult, newVal: priceNewAdult },
+        { label: "Trẻ em", oldVal: priceChild, newVal: priceNewChild },
+        { label: "Em bé", oldVal: priceBaby, newVal: priceNewBaby },
+      ];
+      for (const { label, oldVal, newVal } of pricePairs) {
+        if (oldVal < 0 || newVal < 0) {
+          setError(`Giá ${label.toLowerCase()} không được là số âm.`);
+          return;
+        }
+        if (oldVal > 0 && newVal > oldVal) {
+          setError(`Giá mới (${label}) không được lớn hơn giá cũ.`);
+          return;
+        }
       }
     }
+
+    const parsedTags = Array.from(
+      new Set(
+        tagsInput
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+      )
+    );
 
     setSubmitting(true);
     try {
@@ -282,6 +391,14 @@ export function TourForm({ mode, initialData }: TourFormProps) {
           vehicle,
           departureDate: departureDate || null,
           information,
+          durationDays,
+          hotelStar,
+          singleRoomSurcharge,
+          tags: parsedTags,
+          inclusions: linesToStringArray(inclusionsText),
+          exclusions: linesToStringArray(exclusionsText),
+          pickupPoints: linesToStringArray(pickupPointsText),
+          visaNotes: visaNotes.trim() || null,
           schedules: schedules.filter(
             (s) => s.title.trim() || s.description.trim()
           ),
@@ -465,6 +582,25 @@ export function TourForm({ mode, initialData }: TourFormProps) {
         </div>
 
         {/* 3-tier Pricing & Stock (matching Figma #12:2360) */}
+        {hasDepartures && (
+          <div className="rounded-xl bg-[#EAF2FF] border border-[#BFD6FF] text-[#1E40AF] px-4 py-3.5 flex items-start gap-3 text-sm">
+            <Info className="w-5 h-5 shrink-0 mt-0.5 text-[#4880FF]" />
+            <div>
+              <p className="font-bold">
+                Giá bán, số chỗ trống &amp; ngày khởi hành đang ở chế độ chỉ đọc
+                (Tự động đồng bộ)
+              </p>
+              <p className="text-xs text-[#1E3A8A] mt-0.5 leading-relaxed">
+                Tour này hiện có <strong>{departureCount}</strong> lịch khởi
+                hành riêng. Các thông số giá, số chỗ và ngày khởi hành bên dưới
+                sẽ tự động đồng bộ từ mục{" "}
+                <strong>Quản lý Lịch khởi hành &amp; Giá theo ngày</strong> ở
+                cuối trang và sẽ không bị ghi đè khi bạn bấm Cập nhật tour.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             <label className="block text-sm font-semibold text-[#606060]">
@@ -477,9 +613,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={priceAdult}
                 onChange={(e) => setPriceAdult(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
               <span className="text-xs font-semibold text-[#606060]">
                 Trẻ em
@@ -487,9 +624,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={priceChild}
                 onChange={(e) => setPriceChild(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
               <span className="text-xs font-semibold text-[#606060]">
                 Em bé
@@ -497,9 +635,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={priceBaby}
                 onChange={(e) => setPriceBaby(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -515,9 +654,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={priceNewAdult}
                 onChange={(e) => setPriceNewAdult(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
               <span className="text-xs font-semibold text-[#606060]">
                 Trẻ em
@@ -525,9 +665,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={priceNewChild}
                 onChange={(e) => setPriceNewChild(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
               <span className="text-xs font-semibold text-[#606060]">
                 Em bé
@@ -535,9 +676,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={priceNewBaby}
                 onChange={(e) => setPriceNewBaby(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -553,9 +695,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={stockAdult}
                 onChange={(e) => setStockAdult(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
               <span className="text-xs font-semibold text-[#606060]">
                 Trẻ em
@@ -563,9 +706,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={stockChild}
                 onChange={(e) => setStockChild(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
               <span className="text-xs font-semibold text-[#606060]">
                 Em bé
@@ -573,9 +717,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
               <input
                 type="number"
                 min={0}
+                disabled={hasDepartures}
                 value={stockBaby}
                 onChange={(e) => setStockBaby(Number(e.target.value))}
-                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
+                className="h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -637,12 +782,36 @@ export function TourForm({ mode, initialData }: TourFormProps) {
             </label>
             <input
               type="date"
+              disabled={hasDepartures}
               value={departureDate}
               onChange={(e) => setDepartureDate(e.target.value)}
-              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
+              className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:bg-[#EAECEE] disabled:text-[#606060] disabled:cursor-not-allowed"
             />
           </div>
         </div>
+
+        <TourMetaFields
+          durationDays={durationDays}
+          hotelStar={hotelStar}
+          singleRoomSurcharge={singleRoomSurcharge}
+          tagsInput={tagsInput}
+          hasDepartures={hasDepartures}
+          onDurationDaysChange={setDurationDays}
+          onHotelStarChange={setHotelStar}
+          onSingleRoomSurchargeChange={setSingleRoomSurcharge}
+          onTagsInputChange={setTagsInput}
+        />
+
+        <TourPoliciesFields
+          inclusionsText={inclusionsText}
+          exclusionsText={exclusionsText}
+          pickupPointsText={pickupPointsText}
+          visaNotes={visaNotes}
+          onInclusionsChange={setInclusionsText}
+          onExclusionsChange={setExclusionsText}
+          onPickupPointsChange={setPickupPointsText}
+          onVisaNotesChange={setVisaNotes}
+        />
 
         {/* Thông tin tour */}
         <div>
@@ -740,6 +909,10 @@ export function TourForm({ mode, initialData }: TourFormProps) {
         <TourDeparturesManager
           tourId={initialData.id}
           tourCode={initialData.code}
+          onDeparturesChange={setDepartureCount}
+          onMutated={() => {
+            if (initialData.id) void hydrateTourMeta(initialData.id);
+          }}
         />
       )}
     </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Calendar, Edit3, Loader2, Plane, Plus, Trash2, X } from "lucide-react";
 import { formatCurrencyVND, formatDateVN } from "@/lib/format";
+import { ConfirmModal } from "./ConfirmModal";
 
 interface DepartureItem {
   id: string;
@@ -31,6 +32,8 @@ interface DepartureItem {
 interface TourDeparturesManagerProps {
   tourId: string;
   tourCode?: string;
+  onDeparturesChange?: (count: number) => void;
+  onMutated?: () => void;
 }
 
 const LOCATION_CHOICES = [
@@ -50,6 +53,8 @@ function toDateInputValue(iso: string | null | undefined): string {
 export function TourDeparturesManager({
   tourId,
   tourCode,
+  onDeparturesChange,
+  onMutated,
 }: TourDeparturesManagerProps) {
   const [departures, setDepartures] = useState<DepartureItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +65,8 @@ export function TourDeparturesManager({
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteDep, setConfirmDeleteDep] =
+    useState<DepartureItem | null>(null);
 
   // Form fields
   const [code, setCode] = useState("");
@@ -91,7 +98,9 @@ export function TourDeparturesManager({
       if (!res.ok) {
         throw new Error(data.message || "Không thể tải lịch khởi hành");
       }
-      setDepartures(Array.isArray(data.items) ? data.items : []);
+      const items = Array.isArray(data.items) ? data.items : [];
+      setDepartures(items);
+      onDeparturesChange?.(items.length);
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : "Lỗi tải lịch khởi hành"
@@ -99,7 +108,7 @@ export function TourDeparturesManager({
     } finally {
       setLoading(false);
     }
-  }, [tourId]);
+  }, [tourId, onDeparturesChange]);
 
   useEffect(() => {
     if (tourId) {
@@ -205,6 +214,7 @@ export function TourDeparturesManager({
       setFormOpen(false);
       setEditingId(null);
       await loadDepartures();
+      onMutated?.();
     } catch {
       setError("Không thể kết nối máy chủ");
     } finally {
@@ -228,10 +238,12 @@ export function TourDeparturesManager({
       }
       setNotice(data.message || `Đã xóa lịch ${dep.code}`);
       await loadDepartures();
+      onMutated?.();
     } catch {
       setError("Không thể kết nối máy chủ");
     } finally {
       setDeletingId(null);
+      setConfirmDeleteDep(null);
     }
   }
 
@@ -646,7 +658,7 @@ export function TourDeparturesManager({
                       <button
                         type="button"
                         disabled={deletingId === dep.id}
-                        onClick={() => handleDelete(dep)}
+                        onClick={() => setConfirmDeleteDep(dep)}
                         title="Xóa lịch khởi hành"
                         className="p-2 rounded-lg border border-[#FECACA] text-[#EF3826] hover:bg-[#FEE2E2] disabled:opacity-50"
                       >
@@ -664,6 +676,26 @@ export function TourDeparturesManager({
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDeleteDep)}
+        title="Xác nhận xóa lịch khởi hành"
+        description={
+          confirmDeleteDep
+            ? `Bạn có chắc muốn xóa lịch khởi hành "${confirmDeleteDep.code}" (${formatDateVN(confirmDeleteDep.departureDate)})? Nếu lịch đang có đơn đặt chỗ hoạt động, hệ thống sẽ từ chối xóa để bảo vệ dữ liệu đơn hàng.`
+            : ""
+        }
+        confirmLabel="Xóa lịch khởi hành"
+        loading={Boolean(deletingId)}
+        onCancel={() => {
+          if (!deletingId) setConfirmDeleteDep(null);
+        }}
+        onConfirm={() => {
+          if (confirmDeleteDep) {
+            void handleDelete(confirmDeleteDep);
+          }
+        }}
+      />
     </section>
   );
 }

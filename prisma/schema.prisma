@@ -41,6 +41,24 @@ enum ContactStatus {
   PROCESSED
 }
 
+enum ContactType {
+  NEWSLETTER
+  TOUR_INQUIRY
+  CALLBACK
+}
+
+enum CouponDiscountType {
+  FIXED
+  PERCENT
+}
+
+enum CancelRequestStatus {
+  NONE
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
 model Category {
   id          String       @id @default(cuid())
   name        String
@@ -101,6 +119,10 @@ model Tour {
   singleRoomSurcharge Int      @default(500000)
   tags            Json         @default("[]")
   routeWaypoints  Json         @default("[]")
+  inclusions      Json         @default("[]")
+  exclusions      Json         @default("[]")
+  visaNotes       String?      @db.Text
+  pickupPoints    Json         @default("[]")
   deleted         Boolean      @default(false)
   ratingAvg       Float        @default(5.0)
   reviewCount     Int          @default(0)
@@ -180,8 +202,15 @@ model Order {
   paidAt        DateTime?
   paymentRef    String?
   cancelReason  String?
-  agreedTerms   Boolean       @default(false)
-  deleted       Boolean       @default(false)
+  agreedTerms             Boolean             @default(false)
+  vatInvoice              Json?
+  cancelRequestStatus     CancelRequestStatus @default(NONE)
+  cancelRequestReason     String?             @db.Text
+  cancelRequestedAt       DateTime?
+  estimatedRefundAmount   Int?
+  preDepartureEmailSentAt DateTime?
+  reviewInviteEmailSentAt DateTime?
+  deleted                 Boolean             @default(false)
   updatedById   String?
   updatedBy     AdminAccount? @relation("OrderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
@@ -366,6 +395,7 @@ model Review {
   user              User          @relation("UserReviews", fields: [userId], references: [id], onDelete: Cascade)
   rating            Int           @default(5)
   comment           String        @db.Text
+  images            Json          @default("[]")
   isVerifiedBooking Boolean       @default(false)
   aiSentiment       String        @default("POSITIVE")
   adminReply        String?       @db.Text
@@ -382,11 +412,25 @@ model Review {
 }
 
 model Contact {
-  id        String        @id @default(cuid())
-  email     String
-  status    ContactStatus @default(NEW)
-  deleted   Boolean       @default(false)
-  createdAt DateTime      @default(now())
+  id            String        @id @default(cuid())
+  type          ContactType   @default(NEWSLETTER)
+  email         String?
+  fullName      String?
+  phone         String?
+  tourId        String?
+  tourName      String?
+  departureDate String?
+  guestCount    Int?
+  message       String?       @db.Text
+  adminNote     String?       @db.Text
+  status        ContactStatus @default(NEW)
+  processedById String?
+  processedAt   DateTime?
+  deleted       Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
+
+  @@index([deleted, type, status, createdAt])
 }
 
 model WebsiteInfo {
@@ -398,6 +442,35 @@ model WebsiteInfo {
   logo        String?
   favicon     String?
   updatedAt   DateTime @updatedAt
+}
+
+model Coupon {
+  id                    String             @id @default(cuid())
+  code                  String             @unique
+  title                 String
+  description           String             @db.Text
+  discountType          CouponDiscountType @default(FIXED)
+  value                 Int
+  maxDiscountVND        Int
+  minOrderVND           Int                @default(0)
+  memberOnly            Boolean            @default(false)
+  minTier               String?
+  allowPaidOrderBypass  Boolean            @default(false)
+  applicableCategoryIds Json               @default("[]")
+  applicableTourIds     Json               @default("[]")
+  usageLimit            Int?
+  usedCount             Int                @default(0)
+  startsAt              DateTime?
+  expiresAt             DateTime?
+  active                Boolean            @default(true)
+  deleted               Boolean            @default(false)
+  createdById           String?
+  updatedById           String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([deleted, active, code])
+  @@index([expiresAt])
 }
 
 model NewsArticle {

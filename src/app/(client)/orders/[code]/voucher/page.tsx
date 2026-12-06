@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -11,6 +10,8 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/client-auth";
+import { getClientShellData } from "@/lib/client-data";
+import { buildVoucherVerificationUrl, generateQrSvgMarkup } from "@/lib/qr";
 import { PrintVoucherButton } from "@/components/client/BankTransferInfoBox";
 import {
   formatCurrencyVND,
@@ -25,74 +26,9 @@ function normalizePhone(input: string): string {
   return input.trim().replace(/[\s.-]/g, "");
 }
 
-function buildQrMatrix(payload: string, size = 25): boolean[][] {
-  const matrix: boolean[][] = Array.from({ length: size }, () =>
-    Array(size).fill(false)
-  );
-  const reserved: boolean[][] = Array.from({ length: size }, () =>
-    Array(size).fill(false)
-  );
-
-  const stampFinder = (top: number, left: number) => {
-    for (let r = -1; r <= 7; r++) {
-      for (let c = -1; c <= 7; c++) {
-        const rr = top + r;
-        const cc = left + c;
-        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-        reserved[rr][cc] = true;
-        if (r === -1 || r === 7 || c === -1 || c === 7) {
-          matrix[rr][cc] = false;
-        } else if (
-          r === 0 ||
-          r === 6 ||
-          c === 0 ||
-          c === 6 ||
-          (r >= 2 && r <= 4 && c >= 2 && c <= 4)
-        ) {
-          matrix[rr][cc] = true;
-        } else {
-          matrix[rr][cc] = false;
-        }
-      }
-    }
-  };
-
-  stampFinder(0, 0);
-  stampFinder(0, size - 7);
-  stampFinder(size - 7, 0);
-
-  // Timing patterns
-  for (let i = 8; i < size - 8; i++) {
-    reserved[6][i] = true;
-    reserved[i][6] = true;
-    matrix[6][i] = i % 2 === 0;
-    matrix[i][6] = i % 2 === 0;
-  }
-
-  // Deterministic SHA-256 stream for data modules
-  let digest = crypto.createHash("sha256").update(payload).digest();
-  let bitIndex = 0;
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (reserved[r][c]) continue;
-      if (bitIndex >= digest.length * 8) {
-        digest = crypto.createHash("sha256").update(digest).digest();
-        bitIndex = 0;
-      }
-      const byte = digest[Math.floor(bitIndex / 8)];
-      const bit = (byte >> (bitIndex % 8)) & 1;
-      matrix[r][c] = bit === 1;
-      bitIndex++;
-    }
-  }
-
-  return matrix;
-}
-
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: "Tiền mặt khi đi tour",
-  MOMO: "Ví MoMo",
+  MOMO: "Ví MoMo (Ngừng hỗ trợ mới)",
   BANK_TRANSFER: "Chuyển khoản ngân hàng (VietQR)",
 };
 
@@ -108,6 +44,48 @@ const TIER_LABELS: Record<string, string> = {
   BABY: "Em bé",
 };
 
+function resolveVoucherStamp(order: {
+  refundStatus: string;
+  status: string;
+  paymentStatus: string;
+}): { label: string; className: string } {
+  if (order.refundStatus === "REFUND_REQUIRED") {
+    return {
+      label: "CẦN HOÀN TIỀN",
+      className: "bg-status-warn-bg border-status-warn-border text-status-warn",
+    };
+  }
+  if (order.status === "CANCELLED") {
+    return {
+      label: "ĐÃ HỦY",
+      className:
+        "bg-status-danger-bg border-status-danger-border text-status-danger",
+    };
+  }
+  if (order.paymentStatus === "PAID") {
+    return {
+      label: "ĐÃ THANH TOÁN",
+      className:
+        "bg-status-success-bg border-status-success-border text-status-success",
+    };
+  }
+  return {
+    label: "CHỜ THANH TOÁN",
+    className: "bg-status-warn-bg border-status-warn-border text-status-warn",
+  };
+}
+
+function formatFlightSummary(item: {
+  airline: string | null;
+  flightOut: string | null;
+  flightBack: string | null;
+}): string {
+  const base = item.airline || "Theo lịch trình đoàn";
+  if (!item.flightOut && !item.flightBack) return base;
+  const flights = [item.flightOut, item.flightBack].filter(Boolean).join(" / ");
+  return `${base} (${flights})`;
+}
+
 export default async function OrderVoucherPage({
   params,
   searchParams,
@@ -115,11 +93,14 @@ export default async function OrderVoucherPage({
   params: Promise<{ code: string }>;
   searchParams: Promise<{ phone?: string }>;
 }) {
-  const [{ code }, sp, currentUser] = await Promise.all([
+  const [{ code }, sp, currentUser, shellData] = await Promise.all([
     params,
     searchParams,
     getCurrentUser(),
+    getClientShellData(),
   ]);
+
+  const supportHotline = shellData.websiteInfo.phone?.trim() || "1900 6868";
 
   const orderCode = decodeURIComponent(code || "").trim();
   const phoneParam = (sp.phone || "").trim();
@@ -214,29 +195,10 @@ export default async function OrderVoucherPage({
     );
   }
 
-  const qrPayload = `VNTRAVEL|${order.code}|${order.paymentStatus}|${order.status}|${order.total}`;
-  const qrMatrix = buildQrMatrix(qrPayload, 25);
-
-  const isPaid = order.paymentStatus === "PAID";
-  const isCancelled = order.status === "CANCELLED";
-
-  const stampLabel =
-    order.refundStatus === "REFUND_REQUIRED"
-      ? "CẦN HOÀN TIỀN"
-      : isCancelled
-        ? "ĐÃ HỦY"
-        : isPaid
-          ? "ĐÃ THANH TOÁN"
-          : "CHỜ THANH TOÁN";
-
-  const stampClass =
-    order.refundStatus === "REFUND_REQUIRED"
-      ? "bg-status-warn-bg border-status-warn-border text-status-warn"
-      : isCancelled
-        ? "bg-status-danger-bg border-status-danger-border text-status-danger"
-        : isPaid
-          ? "bg-status-success-bg border-status-success-border text-status-success"
-          : "bg-status-warn-bg border-status-warn-border text-status-warn";
+  const qrVerificationUrl = buildVoucherVerificationUrl(order.code);
+  const qrSvgMarkup = await generateQrSvgMarkup(qrVerificationUrl);
+  const { label: stampLabel, className: stampClass } =
+    resolveVoucherStamp(order);
 
   return (
     <div className="max-w-[920px] mx-auto px-4 py-8 space-y-5">
@@ -329,27 +291,12 @@ export default async function OrderVoucherPage({
             </div>
 
             <div className="shrink-0 flex flex-col items-center justify-center bg-surface-page border border-subtle rounded-[12px] p-3.5">
-              <svg
-                viewBox="0 0 25 25"
-                className="w-[120px] h-[120px] bg-white p-1.5 rounded-[8px] border border-subtle"
+              <div
+                className="w-[128px] h-[128px] bg-white p-1.5 rounded-[8px] border border-subtle [&>svg]:w-full [&>svg]:h-full"
                 role="img"
                 aria-label={`Mã QR xác thực e-Voucher ${order.code}`}
-              >
-                {qrMatrix.map((row, rIdx) =>
-                  row.map((filled, cIdx) =>
-                    filled ? (
-                      <rect
-                        key={`${rIdx}-${cIdx}`}
-                        x={cIdx}
-                        y={rIdx}
-                        width={1}
-                        height={1}
-                        fill="#162229"
-                      />
-                    ) : null
-                  )
-                )}
-              </svg>
+                dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
+              />
               <span className="mt-2 text-[11px] font-bold text-ink-muted tabular-nums">
                 {order.code}
               </span>
@@ -417,9 +364,7 @@ export default async function OrderVoucherPage({
                             Hãng &amp; Chuyến bay
                           </p>
                           <p className="font-bold">
-                            {item.airline || "Theo lịch trình đoàn"}
-                            {item.flightOut ? ` (${item.flightOut}` : ""}
-                            {item.flightBack ? ` / ${item.flightBack})` : item.flightOut ? ")" : ""}
+                            {formatFlightSummary(item)}
                           </p>
                         </div>
                       </div>
@@ -485,7 +430,7 @@ export default async function OrderVoucherPage({
               khi làm thủ tục tại điểm tập trung.
             </span>
             <span className="font-semibold text-client-primary">
-              Hotline hỗ trợ: 1900 6868
+              Hotline hỗ trợ: {supportHotline}
             </span>
           </div>
         </div>

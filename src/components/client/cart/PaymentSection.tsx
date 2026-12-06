@@ -2,10 +2,7 @@
 
 import React from "react";
 import { ArrowLeft, CreditCard, Loader2, ShieldCheck } from "lucide-react";
-import {
-  BankTransferInfoBox,
-  MomoInfoBox,
-} from "@/components/client/BankTransferInfoBox";
+import { BankTransferInfoBox } from "@/components/client/BankTransferInfoBox";
 import {
   PAYMENT_METHOD_LABELS,
   type PaymentMethodType,
@@ -24,11 +21,7 @@ interface PaymentSectionProps {
   onBackToStep2: () => void;
 }
 
-const PAYMENT_METHODS: PaymentMethodType[] = [
-  "BANK_TRANSFER",
-  "MOMO",
-  "CASH",
-];
+const PAYMENT_METHODS: PaymentMethodType[] = ["BANK_TRANSFER", "CASH"];
 
 export function PaymentSection({
   paymentMethod,
@@ -77,7 +70,6 @@ export function PaymentSection({
         {paymentMethod === "BANK_TRANSFER" && (
           <BankTransferInfoBox amount={finalTotal} />
         )}
-        {paymentMethod === "MOMO" && <MomoInfoBox />}
       </div>
 
       {/* Mandatory Terms Checkbox */}

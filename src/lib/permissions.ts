@@ -58,6 +58,11 @@ export const PERMISSION_ITEMS: PermissionItem[] = [
   { key: "order_edit", label: "Sửa đơn hàng", group: "Đơn hàng" },
   { key: "order_delete", label: "Xóa đơn hàng", group: "Đơn hàng" },
 
+  { key: "coupon_view", label: "Xem mã giảm giá", group: "Khuyến mãi & Mã giảm giá" },
+  { key: "coupon_create", label: "Tạo mã giảm giá", group: "Khuyến mãi & Mã giảm giá" },
+  { key: "coupon_edit", label: "Sửa mã giảm giá", group: "Khuyến mãi & Mã giảm giá" },
+  { key: "coupon_delete", label: "Xóa mã giảm giá", group: "Khuyến mãi & Mã giảm giá" },
+
   { key: "review_view", label: "Xem đánh giá tour", group: "Đánh giá & Bình luận" },
   { key: "review_edit", label: "Duyệt & Trả lời đánh giá", group: "Đánh giá & Bình luận" },
   { key: "review_delete", label: "Xóa đánh giá", group: "Đánh giá & Bình luận" },

@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Filter,
   Pencil,
   RotateCcw,
@@ -19,7 +21,12 @@ import {
   PAYMENT_STATUS_LABELS,
   PAYMENT_STATUS_TEXT_CLASSES,
 } from "@/lib/permissions";
-import { OrderStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
+import {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  RefundStatus,
+} from "@prisma/client";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { useAdminPermissions } from "@/components/admin/AdminShell";
 import { AdminForbiddenCard } from "@/components/admin/AdminForbiddenCard";
@@ -48,6 +55,7 @@ interface OrderRow {
   total: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  refundStatus: RefundStatus;
   status: OrderStatus;
   createdAt: string;
   items: OrderItemRow[];
@@ -61,12 +69,14 @@ export default function AdminOrdersPage() {
 
   const [items, setItems] = useState<OrderRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [refundRequiredCount, setRefundRequiredCount] = useState(0);
   const [page, setPage] = useState(1);
   const limit = 10;
 
   const [status, setStatus] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [refundStatus, setRefundStatus] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [search, setSearch] = useState("");
@@ -101,6 +111,7 @@ export default function AdminOrdersPage() {
       if (status) params.set("status", status);
       if (paymentMethod) params.set("paymentMethod", paymentMethod);
       if (paymentStatus) params.set("paymentStatus", paymentStatus);
+      if (refundStatus) params.set("refundStatus", refundStatus);
       if (startDate) params.set("startDate", startDate);
       if (endDate) params.set("endDate", endDate);
       if (debouncedSearch) params.set("search", debouncedSearch);
@@ -124,6 +135,7 @@ export default function AdminOrdersPage() {
       }
       setItems(nextItems);
       setTotal(nextTotal);
+      setRefundRequiredCount(Number(data.refundRequiredCount || 0));
     } catch {
       setError("Không thể kết nối máy chủ");
     } finally {
@@ -134,6 +146,7 @@ export default function AdminOrdersPage() {
     status,
     paymentMethod,
     paymentStatus,
+    refundStatus,
     startDate,
     endDate,
     debouncedSearch,
@@ -158,6 +171,7 @@ export default function AdminOrdersPage() {
     setStatus("");
     setPaymentMethod("");
     setPaymentStatus("");
+    setRefundStatus("");
     setStartDate("");
     setEndDate("");
     setSearch("");
@@ -227,6 +241,64 @@ export default function AdminOrdersPage() {
           </button>
         </div>
       )}
+
+      {/* Refund Queue Quick Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setRefundStatus("");
+            setPage(1);
+          }}
+          className={`h-10 px-4 rounded-xl text-sm font-bold border transition-colors ${
+            refundStatus === ""
+              ? "bg-[#4880FF] text-white border-[#4880FF]"
+              : "bg-white text-[#202224] border-[#E0E0E0] hover:border-[#4880FF]"
+          }`}
+        >
+          Tất cả đơn hàng
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setRefundStatus("REFUND_REQUIRED");
+            setPage(1);
+          }}
+          className={`h-10 px-4 rounded-xl text-sm font-bold border inline-flex items-center gap-2 transition-colors ${
+            refundStatus === "REFUND_REQUIRED"
+              ? "bg-[#EA0234] text-white border-[#EA0234]"
+              : "bg-white text-[#B91C1C] border-[#FECACA] hover:bg-red-50"
+          }`}
+        >
+          <AlertTriangle className="w-4 h-4" />
+          <span>Cần hoàn tiền</span>
+          <span
+            className={`min-w-[22px] h-5 px-1.5 rounded-full text-xs font-extrabold inline-flex items-center justify-center ${
+              refundStatus === "REFUND_REQUIRED"
+                ? "bg-white text-[#EA0234]"
+                : "bg-[#EA0234] text-white"
+            }`}
+          >
+            {refundRequiredCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setRefundStatus("REFUNDED");
+            setPage(1);
+          }}
+          className={`h-10 px-4 rounded-xl text-sm font-bold border transition-colors ${
+            refundStatus === "REFUNDED"
+              ? "bg-[#0F766E] text-white border-[#0F766E]"
+              : "bg-white text-[#202224] border-[#E0E0E0] hover:border-[#0F766E]"
+          }`}
+        >
+          Đã hoàn tiền
+        </button>
+      </div>
 
       {/* Filter Bar */}
       <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-4 flex flex-wrap items-center gap-3">
@@ -339,39 +411,36 @@ export default function AdminOrdersPage() {
               <th className="py-4 px-3 text-center whitespace-nowrap">
                 Trạng thái
               </th>
-              <th className="py-4 px-3 whitespace-nowrap">Ngày đặt</th>
-              {(canEdit || canDelete) && (
+                <th className="py-4 px-3 whitespace-nowrap">Ngày đặt</th>
                 <th className="py-4 px-3 text-center whitespace-nowrap">
                   Hành động
                 </th>
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E0E0E0] text-sm">
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={canEdit || canDelete ? 7 : 6}
-                  className="py-10 text-center text-[#667479]"
-                >
-                  Đang tải dữ liệu...
-                </td>
               </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={canEdit || canDelete ? 7 : 6}
-                  className="py-10 text-center text-[#667479]"
-                >
-                  Không có đơn hàng nào phù hợp.
-                </td>
-              </tr>
-            ) : (
-              items.map((ord) => (
-                <tr key={ord.id} className="hover:bg-[#F5F6FA]/60 align-top">
-                  <td className="py-4 px-3 font-bold text-[#4880FF] whitespace-nowrap">
-                    {ord.code}
+            </thead>
+            <tbody className="divide-y divide-[#E0E0E0] text-sm">
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-[#667479]">
+                    Đang tải dữ liệu...
                   </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-[#667479]">
+                    Không có đơn hàng nào phù hợp.
+                  </td>
+                </tr>
+              ) : (
+                items.map((ord) => (
+                  <tr key={ord.id} className="hover:bg-[#F5F6FA]/60 align-top">
+                    <td className="py-4 px-3 font-bold text-[#4880FF] whitespace-nowrap">
+                      <Link
+                        href={`/admin/orders/edit/${ord.id}`}
+                        className="hover:underline"
+                      >
+                        {ord.code}
+                      </Link>
+                    </td>
                   <td className="py-4 px-3 text-xs space-y-1 text-[#202224]">
                     <div>
                       <span className="text-[#667479]">Họ tên: </span>
@@ -454,47 +523,61 @@ export default function AdminOrdersPage() {
                       </span>
                     </div>
                   </td>
-                  <td className="py-4 px-3 text-center whitespace-nowrap">
-                    <span
-                      className={`inline-block whitespace-nowrap px-3 py-1 rounded-md text-xs font-bold ${
-                        ORDER_STATUS_BADGE_CLASSES[ord.status]
-                      }`}
-                    >
-                      {ORDER_STATUS_LABELS[ord.status]}
-                    </span>
+                  <td className="py-4 px-3 text-center whitespace-nowrap space-y-1.5">
+                    <div>
+                      <span
+                        className={`inline-block whitespace-nowrap px-3 py-1 rounded-md text-xs font-bold ${
+                          ORDER_STATUS_BADGE_CLASSES[ord.status]
+                        }`}
+                      >
+                        {ORDER_STATUS_LABELS[ord.status]}
+                      </span>
+                    </div>
+                    {ord.refundStatus === "REFUND_REQUIRED" && (
+                      <div>
+                        <span className="inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEE2E2] text-[#B91C1C]">
+                          Cần hoàn tiền
+                        </span>
+                      </div>
+                    )}
+                    {ord.refundStatus === "REFUNDED" && (
+                      <div>
+                        <span className="inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#CCFBF1] text-[#0F766E]">
+                          Đã hoàn tiền
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td className="py-4 px-3 text-xs font-semibold text-[#606060] whitespace-nowrap">
                     {formatDateTimeVN(ord.createdAt)}
                   </td>
-                  {(canEdit || canDelete) && (
-                    <td className="py-4 px-3 text-center whitespace-nowrap">
-                      <div className="inline-flex items-center rounded-lg border border-[#D5D5D5] bg-[#FAFBFD] overflow-hidden">
-                        {canEdit && (
-                          <Link
-                            href={`/admin/orders/edit/${ord.id}`}
-                            className="p-2 hover:bg-[#4880FF]/10 text-[#202224] hover:text-[#4880FF]"
-                            title="Chỉnh sửa"
-                            aria-label={`Chỉnh sửa đơn ${ord.code}`}
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </Link>
+                  <td className="py-4 px-3 text-center whitespace-nowrap">
+                    <div className="inline-flex items-center rounded-lg border border-[#D5D5D5] bg-[#FAFBFD] overflow-hidden">
+                      <Link
+                        href={`/admin/orders/edit/${ord.id}`}
+                        className="p-2 hover:bg-[#4880FF]/10 text-[#202224] hover:text-[#4880FF]"
+                        title={canEdit ? "Chỉnh sửa" : "Xem chi tiết"}
+                        aria-label={`${canEdit ? "Chỉnh sửa" : "Xem"} đơn ${ord.code}`}
+                      >
+                        {canEdit ? (
+                          <Pencil className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
                         )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => requestDelete(ord.id, ord.code)}
-                            className={`p-2 hover:bg-red-50 text-[#B91C1C] ${
-                              canEdit ? "border-l border-[#D5D5D5]" : ""
-                            }`}
-                            title="Xóa"
-                            aria-label={`Xóa đơn ${ord.code}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  )}
+                      </Link>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => requestDelete(ord.id, ord.code)}
+                          className="p-2 hover:bg-red-50 text-[#B91C1C] border-l border-[#D5D5D5]"
+                          title="Xóa"
+                          aria-label={`Xóa đơn ${ord.code}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))
             )}

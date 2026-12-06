@@ -17,16 +17,14 @@ import {
 } from "lucide-react";
 import { useClientMeta } from "@/components/client/ClientLayoutShell";
 import { AccountSidebar } from "@/components/client/AccountSidebar";
-import {
-  BankTransferInfoBox,
-  MomoInfoBox,
-} from "@/components/client/BankTransferInfoBox";
+import { BankTransferInfoBox } from "@/components/client/BankTransferInfoBox";
 import { SmartImage } from "@/components/client/SmartImage";
 import {
   formatCurrencyVND,
   formatDateTimeVN,
   formatDateVN,
 } from "@/lib/format";
+import { calculateCancellationPenalty } from "@/lib/cancellation-policy";
 
 interface CustomerOrderItem {
   id: string;
@@ -66,6 +64,10 @@ interface CustomerOrder {
   paymentMethod: "CASH" | "MOMO" | "BANK_TRANSFER";
   paymentStatus: "UNPAID" | "PAID";
   refundStatus?: "NONE" | "REFUND_REQUIRED" | "REFUNDED";
+  cancelRequestStatus?: "NONE" | "REQUESTED" | "APPROVED" | "REJECTED";
+  cancelRequestReason?: string | null;
+  cancelRequestedAt?: string | null;
+  estimatedRefundAmount?: number | null;
   status: "INITIAL" | "APPROVED" | "CANCELLED";
   createdAt: string;
   items: CustomerOrderItem[];
@@ -98,9 +100,41 @@ const STATUS_BADGES: Record<
 
 const PAYMENT_LABELS: Record<CustomerOrder["paymentMethod"], string> = {
   CASH: "Tiền mặt khi đi tour",
-  MOMO: "Ví MoMo",
+  MOMO: "Ví MoMo (Ngừng hỗ trợ mới)",
   BANK_TRANSFER: "Chuyển khoản ngân hàng",
 };
+
+const CANCEL_REQUEST_BADGES: Record<
+  "REQUESTED" | "APPROVED" | "REJECTED",
+  { label: string; cls: string }
+> = {
+  REQUESTED: {
+    label: "Đang chờ duyệt hủy",
+    cls: "bg-status-warn-bg text-status-warn border-status-warn-border",
+  },
+  APPROVED: {
+    label: "Đã chấp nhận hủy",
+    cls: "bg-status-success-bg text-status-success border-status-success-border",
+  },
+  REJECTED: {
+    label: "Đã từ chối hủy",
+    cls: "bg-status-danger-bg text-status-danger border-status-danger-border",
+  },
+};
+
+function getEarliestItemDeparture(items: CustomerOrderItem[]): string | null {
+  let earliestTs = Number.POSITIVE_INFINITY;
+  let earliestVal: string | null = null;
+  for (const item of items) {
+    if (!item.departureDate) continue;
+    const ts = new Date(item.departureDate).getTime();
+    if (!Number.isNaN(ts) && ts < earliestTs) {
+      earliestTs = ts;
+      earliestVal = item.departureDate;
+    }
+  }
+  return earliestVal;
+}
 
 export default function CustomerOrdersPage() {
   const { currentUser, refreshUser } = useClientMeta();
@@ -110,6 +144,12 @@ export default function CustomerOrdersPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [confirmCancelOrder, setConfirmCancelOrder] =
     useState<CustomerOrder | null>(null);
+  const [cancelReqOrder, setCancelReqOrder] = useState<CustomerOrder | null>(
+    null
+  );
+  const [cancelReqReason, setCancelReqReason] = useState("");
+  const [submittingCancelReq, setSubmittingCancelReq] = useState(false);
+  const [cancelReqError, setCancelReqError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -459,6 +499,14 @@ export default function CustomerOrdersPage() {
                               Đã hoàn tiền
                             </span>
                           )}
+                          {order.cancelRequestStatus &&
+                            order.cancelRequestStatus !== "NONE" && (
+                              <span
+                                className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full border ${CANCEL_REQUEST_BADGES[order.cancelRequestStatus].cls}`}
+                              >
+                                {CANCEL_REQUEST_BADGES[order.cancelRequestStatus].label}
+                              </span>
+                            )}
                           {(order.pointsEarned ?? 0) > 0 && (
                             <span className="inline-flex items-center gap-1 text-[12px] font-semibold px-2.5 py-0.5 rounded-full border bg-status-success-bg text-status-success border-status-success-border tabular-nums">
                               <Sparkles className="w-3 h-3 shrink-0" />
@@ -576,7 +624,13 @@ export default function CustomerOrdersPage() {
                     {order.paymentMethod === "MOMO" &&
                       order.paymentStatus === "UNPAID" &&
                       order.status !== "CANCELLED" && (
-                        <MomoInfoBox orderCode={order.code} />
+                        <div className="mt-3 bg-status-warn-bg border border-status-warn-border rounded-[10px] p-3.5 text-[12.5px] text-status-warn">
+                          Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới.
+                          Vui lòng liên hệ CSKH để được hỗ trợ chuyển đổi
+                          phương thức thanh toán cho đơn{" "}
+                          <strong className="tabular-nums">{order.code}</strong>
+                          .
+                        </div>
                       )}
 
                     {/* Actions */}
@@ -620,16 +674,35 @@ export default function CustomerOrdersPage() {
                           <span>Xem e-Voucher</span>
                         </Link>
 
-                        {order.status === "INITIAL" && (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelOrder(order)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] border border-status-danger-border text-status-danger hover:bg-status-danger-bg hover:text-status-danger font-semibold text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-danger/40"
-                          >
-                            <XCircle className="w-4 h-4" />
-                            <span>Hủy đơn hàng</span>
-                          </button>
-                        )}
+                        {order.status === "INITIAL" &&
+                          order.paymentStatus === "UNPAID" && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelOrder(order)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] border border-status-danger-border text-status-danger hover:bg-status-danger-bg hover:text-status-danger font-semibold text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-danger/40"
+                            >
+                              <XCircle className="w-4 h-4" />
+                              <span>Hủy đơn hàng</span>
+                            </button>
+                          )}
+
+                        {order.status !== "CANCELLED" &&
+                          (order.paymentStatus === "PAID" ||
+                            order.status === "APPROVED") &&
+                          order.cancelRequestStatus !== "REQUESTED" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCancelReqOrder(order);
+                                setCancelReqReason("");
+                                setCancelReqError(null);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] border border-status-warn-border text-status-warn hover:bg-status-warn-bg font-semibold text-[13px] transition-colors"
+                            >
+                              <AlertTriangle className="w-4 h-4" />
+                              <span>Yêu cầu hủy / hoàn tiền</span>
+                            </button>
+                          )}
                       </div>
                     </div>
                   </div>
@@ -709,6 +782,169 @@ export default function CustomerOrdersPage() {
           </div>
         </div>
       )}
+      {/* Paid / Approved Order Cancel-Refund Request Modal */}
+      {cancelReqOrder && (() => {
+        const earliestDep = getEarliestItemDeparture(cancelReqOrder.items);
+        const penalty = earliestDep
+          ? calculateCancellationPenalty({
+              departureDate: earliestDep,
+              total: cancelReqOrder.total,
+            })
+          : {
+              allowed: false,
+              daysBeforeDeparture: 0,
+              penaltyPercent: 0,
+              penaltyAmount: 0,
+              estimatedRefundAmount: 0,
+              policyTierLabel: "Chưa có ngày khởi hành",
+              warningMessage:
+                "Đơn hàng chưa có ngày khởi hành xác định. Vui lòng liên hệ CSKH để được hỗ trợ.",
+            };
+        async function submitCancelRequest(e: React.FormEvent) {
+          e.preventDefault();
+          if (!cancelReqOrder) return;
+          setSubmittingCancelReq(true);
+          setCancelReqError(null);
+          try {
+            const res = await fetch(
+              `/api/client/account/orders/${encodeURIComponent(cancelReqOrder.id)}/cancel-request`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reason: cancelReqReason.trim() }),
+              }
+            );
+            const data = await res.json();
+            if (!res.ok) {
+              setCancelReqError(data.message || "Không thể gửi yêu cầu hủy.");
+              return;
+            }
+            setCancelReqOrder(null);
+            setFeedback({
+              type: "success",
+              text: data.message || "Đã gửi yêu cầu hủy / hoàn tiền thành công!",
+            });
+            await fetchOrders();
+          } catch {
+            setCancelReqError("Lỗi kết nối máy chủ, vui lòng thử lại.");
+          } finally {
+            setSubmittingCancelReq(false);
+          }
+        }
+        return (
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !submittingCancelReq) {
+                setCancelReqOrder(null);
+              }
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          >
+            <form
+              onSubmit={submitCancelRequest}
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-lg bg-white rounded-[16px] p-6 shadow-2xl border border-subtle space-y-4"
+            >
+              <div>
+                <h3 className="text-[17px] font-bold text-ink tabular-nums">
+                  Yêu cầu hủy &amp; hoàn tiền đơn #{cancelReqOrder.code}
+                </h3>
+                <p className="text-[12.5px] text-ink-muted mt-1">
+                  Hệ thống tự tính mức phí phạt dự kiến theo mốc ngày khởi hành
+                  (giờ Việt Nam).
+                </p>
+              </div>
+
+              <div className="rounded-[12px] bg-surface-page border border-border-subtle p-4 space-y-1.5 text-[13px] tabular-nums">
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">Mốc áp dụng:</span>
+                  <strong className="text-ink">{penalty.policyTierLabel}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">Số ngày trước khởi hành:</span>
+                  <strong className="text-ink">
+                    {penalty.daysBeforeDeparture !== null
+                      ? `${penalty.daysBeforeDeparture} ngày`
+                      : "Chưa xác định"}
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">
+                    Phí phạt dự kiến ({penalty.penaltyPercent}%):
+                  </span>
+                  <strong className="text-status-danger">
+                    -{formatCurrencyVND(penalty.penaltyAmount)}
+                  </strong>
+                </div>
+                <div className="flex justify-between pt-1.5 border-t border-border-subtle">
+                  <span className="font-semibold text-ink">
+                    Số tiền dự kiến hoàn:
+                  </span>
+                  <strong className="text-client-primary text-[15px]">
+                    {formatCurrencyVND(penalty.estimatedRefundAmount)}
+                  </strong>
+                </div>
+                {penalty.warningMessage && (
+                  <p className="text-[12px] text-status-warn pt-1 font-medium">
+                    {penalty.warningMessage}
+                  </p>
+                )}
+              </div>
+
+              {penalty.allowed && (
+                <div>
+                  <label className="block text-[13px] font-semibold text-ink mb-1">
+                    Lý do hủy tour <span className="text-status-danger">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    minLength={5}
+                    maxLength={500}
+                    value={cancelReqReason}
+                    onChange={(e) => setCancelReqReason(e.target.value)}
+                    placeholder="Vui lòng nêu rõ lý do hủy hoặc nhu cầu dời lịch để CSKH hỗ trợ nhanh nhất..."
+                    className="w-full p-3 rounded-[9px] border border-strong text-[13.5px] text-ink focus:outline-none focus:border-client-primary"
+                  />
+                </div>
+              )}
+
+              {cancelReqError && (
+                <p
+                  role="alert"
+                  className="text-[12.5px] text-status-danger font-medium"
+                >
+                  {cancelReqError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={submittingCancelReq}
+                  onClick={() => setCancelReqOrder(null)}
+                  className="px-4 py-2 rounded-[8px] border border-strong hover:bg-surface-muted text-[13px] font-semibold text-ink"
+                >
+                  Đóng
+                </button>
+                {penalty.allowed && (
+                  <button
+                    type="submit"
+                    disabled={submittingCancelReq}
+                    className="px-4 py-2 rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                  >
+                    {submittingCancelReq && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    <span>Gửi yêu cầu hủy</span>
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        );
+      })()}
     </div>
   );
 }

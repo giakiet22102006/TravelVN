@@ -6,7 +6,7 @@ import { NewsListClient } from "@/components/client/NewsListClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Tin Tức & Cẩm Nang Du Lịch | VN.TRAVEL",
+  title: "Tin Tức & Cẩm Nang Du Lịch",
   description:
     "Khám phá tin tức du lịch mới nhất, kinh nghiệm săn tour giá tốt, lịch trình chi tiết và gợi ý điểm đến hấp dẫn cùng VN.TRAVEL.",
 };

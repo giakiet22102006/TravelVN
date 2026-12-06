@@ -136,12 +136,12 @@ sequenceDiagram
 
 | Phân hệ | Route tiêu biểu | Tính năng nổi bật |
 | --- | --- | --- |
-| **Storefront & Search** | `/`, `/tours`, `/tours/[slug]` | Tìm kiếm autocomplete, lọc đa chiều (danh mục, giá, ngày khởi hành, phương tiện), so sánh tour (`CompareDrawer`), lịch khởi hành (`TourDepartureCalendar`), bản đồ lộ trình (`TourRouteMap`), tour đã xem gần đây. |
-| **Checkout & e-Voucher** | `/cart`, `/orders/[code]/voucher` | Validate giỏ hàng thời gian thực, áp coupon + quy đổi điểm thưởng, tạo đơn giữ chỗ 15 phút, trang e-Voucher QR có thể in và gửi kèm qua email Resend. |
-| **Member Retention** | `/account`, `/account/orders`, `/account/travelers`, `/account/wishlist` | Theo dõi đơn hàng & hủy đơn trực tuyến, sổ điểm thưởng & hạng thành viên, sổ hành khách đã lưu, danh sách yêu thích, khôi phục mật khẩu OTP (`/forgot-password`). |
+| **Storefront & Search** | `/`, `/tours`, `/tours/[slug]`, `/contact` | Tìm kiếm autocomplete, lọc đa chiều (danh mục, giá, ngày khởi hành, phương tiện), lịch khởi hành (`TourDepartureCalendar`), chính sách theo tour (bao gồm/không bao gồm, visa, điểm đón), tư vấn nhanh (`TourInquiryModal`), tour đã xem gần đây. |
+| **Checkout & e-Voucher** | `/checkout`, `/orders/lookup`, `/orders/[code]/voucher` | Đặt tour trực tiếp (Single-Trip Direct Booking), áp coupon nguyên tử + quy đổi điểm thưởng, hóa đơn VAT doanh nghiệp, tra cứu & hủy đơn cho khách vãng lai, e-Voucher mã QR chuẩn (SVG) in và gửi qua email Resend. |
+| **Member Retention** | `/account`, `/account/orders`, `/account/travelers`, `/account/wishlist` | Theo dõi đơn hàng & yêu cầu hủy/hoàn tiền trực tuyến theo chính sách bậc phí, đánh giá kèm ảnh, sổ điểm thưởng & hạng thành viên, sổ hành khách đã lưu, danh sách yêu thích, khôi phục mật khẩu OTP (`/forgot-password`). |
 | **News & Cẩm nang** | `/news`, `/news/[slug]` | Trang tin tức/cẩm nang du lịch kết hợp bộ đếm lượt xem và gợi ý điểm đến liên quan. |
 | **Gemini AI Suite** | `/api/client/ai/chat`, `/api/client/tours/[slug]/reviews` | Trợ lý du lịch AI có Tool Calling tìm tour theo ngân sách; tự động kiểm duyệt bình luận (`422 AI_MODERATION_BLOCKED`); tóm tắt ưu/nhược điểm đánh giá theo tour. |
-| **Admin RBAC Portal** | `/admin/*` | Dashboard doanh thu, CRUD Tour & Multi-Departures, Thùng rác & khôi phục, Quản lý Đơn hàng & hoàn tiền, Quản lý Đánh giá (ẩn/hiện, phản hồi, regenerate AI summary), News CMS, Khách hàng, Liên hệ, Vai trò & Phân quyền RBAC. |
+| **Admin RBAC Portal** | `/admin/*` | Dashboard doanh thu thực thu & chờ thu, Trung tâm Điều hành Đoàn (`/admin/departures` + xuất Manifest CSV), CRUD Tour & Multi-Departures, Thùng rác & khôi phục, Quản lý Đơn hàng & hoàn tiền/hủy đơn, Mã giảm giá (`/admin/coupons`), Nhật ký Webhook (`/admin/settings/webhooks`), Customer 360 & điểm thiện chí, Đánh giá, News CMS, Liên hệ/Tư vấn, Vai trò & Phân quyền RBAC. |
 
 ---
 

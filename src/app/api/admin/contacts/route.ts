@@ -1,9 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ContactStatus, Prisma } from "@prisma/client";
+import { ContactStatus, ContactType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { logger } from "@/lib/logger";
+
+function buildContactWhere(
+  searchParams: URLSearchParams
+): Prisma.ContactWhereInput {
+  const status = searchParams.get("status");
+  const type = searchParams.get("type");
+  const startDate = searchParams.get("startDate");
+  const endDate = searchParams.get("endDate");
+  const search = searchParams.get("search")?.trim();
+
+  const where: Prisma.ContactWhereInput = { deleted: false };
+
+  if (status === ContactStatus.NEW || status === ContactStatus.PROCESSED) {
+    where.status = status;
+  }
+
+  if (Object.values(ContactType).includes(type as ContactType)) {
+    where.type = type as ContactType;
+  }
+
+  const createdAtFilter = buildDateRangeFilter(startDate, endDate);
+  if (createdAtFilter) {
+    where.createdAt = createdAtFilter;
+  }
+
+  if (search) {
+    where.OR = [
+      { email: { contains: search, mode: "insensitive" } },
+      { fullName: { contains: search, mode: "insensitive" } },
+      { phone: { contains: search, mode: "insensitive" } },
+      { tourName: { contains: search, mode: "insensitive" } },
+      { message: { contains: search, mode: "insensitive" } },
+    ];
+  }
+
+  return where;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,32 +48,14 @@ export async function GET(req: NextRequest) {
     if (auth.error) return auth.error;
 
     const { searchParams } = req.nextUrl;
-    const status = searchParams.get("status");
-    const startDate = searchParams.get("startDate");
-    const endDate = searchParams.get("endDate");
-    const search = searchParams.get("search")?.trim();
     const page = Math.max(1, Number(searchParams.get("page") || 1));
     const limit = Math.max(
       1,
       Math.min(50, Number(searchParams.get("limit") || 10))
     );
+    const where = buildContactWhere(searchParams);
 
-    const where: Prisma.ContactWhereInput = { deleted: false };
-
-    if (status === ContactStatus.NEW || status === ContactStatus.PROCESSED) {
-      where.status = status;
-    }
-
-    const createdAtFilter = buildDateRangeFilter(startDate, endDate);
-    if (createdAtFilter) {
-      where.createdAt = createdAtFilter;
-    }
-
-    if (search) {
-      where.email = { contains: search, mode: "insensitive" };
-    }
-
-    const [items, total] = await Promise.all([
+    const [items, total, groupedCounts] = await Promise.all([
       prisma.contact.findMany({
         where,
         orderBy: [{ status: "asc" }, { createdAt: "desc" }],
@@ -44,9 +63,23 @@ export async function GET(req: NextRequest) {
         take: limit,
       }),
       prisma.contact.count({ where }),
+      prisma.contact.groupBy({
+        by: ["type"],
+        where: { deleted: false },
+        _count: { _all: true },
+      }),
     ]);
 
-    return NextResponse.json({ items, total, page, limit });
+    const typeCounts: Record<string, number> = {
+      TOUR_INQUIRY: 0,
+      CALLBACK: 0,
+      NEWSLETTER: 0,
+    };
+    for (const row of groupedCounts) {
+      typeCounts[row.type] = row._count._all;
+    }
+
+    return NextResponse.json({ items, total, page, limit, typeCounts });
   } catch (error) {
     logger.error("GET /api/admin/contacts error:", error);
     return NextResponse.json(
@@ -69,25 +102,25 @@ export async function PATCH(req: NextRequest) {
 
     if (ids.length === 0) {
       return NextResponse.json(
-        { message: "Vui lòng chọn ít nhất một email liên hệ" },
+        { message: "Vui lòng chọn ít nhất một liên hệ" },
         { status: 400 }
       );
     }
 
     if (action === "MARK_PROCESSED" || action === "MARK_NEW") {
-      const status =
-        action === "MARK_PROCESSED"
-          ? ContactStatus.PROCESSED
-          : ContactStatus.NEW;
+      const isProcessed = action === "MARK_PROCESSED";
       await prisma.contact.updateMany({
         where: { id: { in: ids }, deleted: false },
-        data: { status },
+        data: {
+          status: isProcessed ? ContactStatus.PROCESSED : ContactStatus.NEW,
+          processedById: isProcessed ? auth.admin.id : null,
+          processedAt: isProcessed ? new Date() : null,
+        },
       });
       return NextResponse.json({
-        message:
-          action === "MARK_PROCESSED"
-            ? "Đã đánh dấu đã liên hệ!"
-            : "Đã chuyển về trạng thái chưa xử lý!",
+        message: isProcessed
+          ? "Đã đánh dấu đã liên hệ!"
+          : "Đã chuyển về trạng thái chưa xử lý!",
       });
     }
 

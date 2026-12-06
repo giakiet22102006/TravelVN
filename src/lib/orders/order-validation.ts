@@ -4,18 +4,80 @@ import {
   OrderValidationError,
   type OrderRequestItem,
   type ValidatedOrderInput,
+  type VatInvoiceInput,
 } from "@/lib/orders/order-errors";
 
 const VALID_PAYMENT_METHODS = new Set<string>([
   PaymentMethod.CASH,
-  PaymentMethod.MOMO,
   PaymentMethod.BANK_TRANSFER,
 ]);
+
+function resolvePaymentMethod(rawMethod: unknown): PaymentMethod {
+  const normalized = String(rawMethod || PaymentMethod.CASH)
+    .trim()
+    .toUpperCase();
+  if (normalized === PaymentMethod.MOMO) {
+    throw new OrderValidationError(
+      "Phương thức Ví MoMo hiện tạm ngừng hỗ trợ, vui lòng chọn Chuyển khoản VietQR hoặc Tiền mặt",
+      400
+    );
+  }
+  return VALID_PAYMENT_METHODS.has(normalized)
+    ? (normalized as PaymentMethod)
+    : PaymentMethod.CASH;
+}
 
 const VALID_GENDERS = new Set(["MALE", "FEMALE", "OTHER"]);
 const VALID_TIERS = new Set(["ADULT", "CHILD", "BABY"]);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^(\+84|0)[0-9]{8,10}$/;
+const TAX_CODE_REGEX = /^[0-9]{10}(-[0-9]{3})?$/;
+
+export function validateVatInvoice(raw: unknown): VatInvoiceInput | null {
+  if (raw === undefined || raw === null || raw === false) {
+    return null;
+  }
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    throw new OrderValidationError("Thông tin xuất hóa đơn GTGT không hợp lệ", 400);
+  }
+
+  const input = raw as Record<string, unknown>;
+  if (input.enabled === false) {
+    return null;
+  }
+
+  const companyName = String(input.companyName || "").trim();
+  const taxCode = String(input.taxCode || "").trim();
+  const companyAddress = String(input.companyAddress || "").trim();
+  const invoiceEmail = String(input.invoiceEmail || "").trim();
+
+  if (companyName.length < 2 || companyName.length > 200) {
+    throw new OrderValidationError(
+      "Tên công ty xuất hóa đơn phải từ 2 đến 200 ký tự",
+      400
+    );
+  }
+  if (!TAX_CODE_REGEX.test(taxCode)) {
+    throw new OrderValidationError(
+      "Mã số thuế không hợp lệ (gồm 10 chữ số hoặc 10 chữ số kèm -XXX)",
+      400
+    );
+  }
+  if (companyAddress.length < 5 || companyAddress.length > 300) {
+    throw new OrderValidationError(
+      "Địa chỉ công ty xuất hóa đơn phải từ 5 đến 300 ký tự",
+      400
+    );
+  }
+  if (!invoiceEmail || !EMAIL_REGEX.test(invoiceEmail)) {
+    throw new OrderValidationError(
+      "Email nhận hóa đơn điện tử không hợp lệ",
+      400
+    );
+  }
+
+  return { companyName, taxCode, companyAddress, invoiceEmail };
+}
 
 export function parseNonNegativeInt(value: unknown): number {
   const n = Number(value);
@@ -190,9 +252,6 @@ export function parseAndValidateOrderRequest(
   const agreedTerms = body.agreedTerms === true;
   const note = body.note ? String(body.note).trim() : null;
   const couponRaw = String(body.couponCode || "");
-  const paymentMethodRaw = String(
-    body.paymentMethod || PaymentMethod.CASH
-  ).toUpperCase();
   const itemsInput: OrderRequestItem[] = Array.isArray(body.items)
     ? (body.items as OrderRequestItem[])
     : [];
@@ -207,12 +266,8 @@ export function parseAndValidateOrderRequest(
     itemsInput,
     rawPassengers
   );
-
-  const paymentMethod: PaymentMethod = VALID_PAYMENT_METHODS.has(
-    paymentMethodRaw
-  )
-    ? (paymentMethodRaw as PaymentMethod)
-    : PaymentMethod.CASH;
+  const paymentMethod = resolvePaymentMethod(body.paymentMethod);
+  const vatInvoice = validateVatInvoice(body.vatInvoice);
 
   return {
     fullName,
@@ -225,5 +280,6 @@ export function parseAndValidateOrderRequest(
     validatedPassengers,
     saveTravelers,
     requestedRedeemPoints,
+    vatInvoice,
   };
 }

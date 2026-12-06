@@ -7,8 +7,9 @@ import {
   CheckCircle2,
   CreditCard,
   Facebook,
-  Globe,
   Instagram,
+  Mail,
+  Phone,
   ShieldCheck,
   Youtube,
 } from "lucide-react";
@@ -140,48 +141,67 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
               Tin Tức
             </Link>
             <Link
-              href="/#footer-newsletter"
+              href="/orders/lookup"
+              className="hover:text-client-primary transition-colors"
+            >
+              Tra Cứu Đơn
+            </Link>
+            <Link
+              href="/contact"
               className="hover:text-client-primary transition-colors"
             >
               Liên Hệ
             </Link>
           </nav>
 
-          <div className="flex items-center gap-1.5 text-ink">
-            <a
-              href="https://www.facebook.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Facebook VN.TRAVEL"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
-            >
-              <Facebook className="w-5 h-5" />
-            </a>
-            <Link
-              href="/"
-              aria-label="Trang chủ VN.TRAVEL"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
-            >
-              <Globe className="w-5 h-5" />
-            </Link>
-            <a
-              href="https://www.instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram VN.TRAVEL"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
-            >
-              <Instagram className="w-5 h-5" />
-            </a>
-            <a
-              href="https://www.youtube.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="YouTube VN.TRAVEL"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
-            >
-              <Youtube className="w-5 h-5" />
-            </a>
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[13px] text-ink">
+            {websiteInfo.phone && (
+              <a
+                href={`tel:${websiteInfo.phone.replace(/[^\d+]/g, "")}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-border-subtle hover:border-client-primary hover:text-client-primary font-semibold tabular-nums transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-client-primary shrink-0" />
+                <span>{websiteInfo.phone}</span>
+              </a>
+            )}
+            {websiteInfo.email && (
+              <a
+                href={`mailto:${websiteInfo.email}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-border-subtle hover:border-client-primary hover:text-client-primary font-medium transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-client-primary shrink-0" />
+                <span>{websiteInfo.email}</span>
+              </a>
+            )}
+            <div className="flex items-center gap-1 text-ink">
+              <a
+                href="https://www.facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook VN.TRAVEL"
+                className="w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
+              >
+                <Facebook className="w-5 h-5" />
+              </a>
+              <a
+                href="https://www.instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram VN.TRAVEL"
+                className="w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
+              >
+                <Instagram className="w-5 h-5" />
+              </a>
+              <a
+                href="https://www.youtube.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube VN.TRAVEL"
+                className="w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-client-primary/10 hover:text-client-primary transition-colors"
+              >
+                <Youtube className="w-5 h-5" />
+              </a>
+            </div>
           </div>
         </div>
 
@@ -207,7 +227,7 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
               <CreditCard className="w-3.5 h-3.5 text-client-primary" />
               Thanh toán:
             </span>
-            {["VietQR", "MoMo", "Visa", "Mastercard", "Tiền mặt"].map((method) => (
+            {["VietQR Chuyển khoản 24/7", "Tiền mặt"].map((method) => (
               <span
                 key={method}
                 className="px-2.5 py-1 rounded-[6px] bg-surface-muted border border-border-subtle text-ink"

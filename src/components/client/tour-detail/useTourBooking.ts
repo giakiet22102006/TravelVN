@@ -172,13 +172,13 @@ export function useTourBooking(tour: TourDetailData) {
     }
 
     if (redirectToCart) {
-      router.push("/cart");
+      router.push("/checkout");
       return;
     }
 
     setBookingFeedback({
       type: "success",
-      text: "Đã thêm tour vào giỏ hàng!",
+      text: "Đã chọn chuyến đi! Bấm tiếp tục để hoàn tất đặt tour.",
     });
   }
 

@@ -4,7 +4,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
+  Edit3,
   Lightbulb,
   Loader2,
   MessageSquare,
@@ -14,6 +16,8 @@ import {
   Star,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
+  X,
 } from "lucide-react";
 import { useClientMeta } from "@/components/client/ClientLayoutShell";
 import { formatDateVN } from "@/lib/format";
@@ -79,9 +83,26 @@ export function TourReviewsSection({
   const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
 
   const [isVerifiedBooking, setIsVerifiedBooking] = useState(false);
+  const [existingReview, setExistingReview] = useState<{
+    id: string;
+    rating: number;
+    comment: string;
+    images: string[];
+  } | null>(null);
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [ratingInput, setRatingInput] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [commentInput, setCommentInput] = useState("");
+  const [reviewImages, setReviewImages] = useState<string[]>([]);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(
+    initialStats.reviewCount > initialReviews.length
+  );
+  const [loadingMore, setLoadingMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -91,12 +112,16 @@ export function TourReviewsSection({
   useEffect(() => {
     setReviews(initialReviews);
     setStats(initialStats);
+    setPage(1);
+    setHasMore(initialStats.reviewCount > initialReviews.length);
   }, [tourSlug, initialReviews, initialStats]);
 
-  // Fetch viewer booking badge state when user is logged in
+  // Fetch viewer booking & existing review state when user is logged in
   useEffect(() => {
     if (!currentUser) {
       setIsVerifiedBooking(false);
+      setExistingReview(null);
+      setEditingReviewId(null);
       return;
     }
 
@@ -110,6 +135,7 @@ export function TourReviewsSection({
         const data = await res.json();
         if (!cancelled && data.viewerState) {
           setIsVerifiedBooking(Boolean(data.viewerState.isVerifiedBooking));
+          setExistingReview(data.viewerState.existingReview ?? null);
         }
       } catch {
         // Ignore transient network errors
@@ -126,14 +152,11 @@ export function TourReviewsSection({
     setRatingFilter(nextRating);
     setVerifiedOnly(nextVerified);
     setLoadingList(true);
+    setPage(1);
     try {
-      const params = new URLSearchParams({ limit: "20" });
-      if (nextRating) {
-        params.set("rating", nextRating);
-      }
-      if (nextVerified) {
-        params.set("verified", "true");
-      }
+      const params = new URLSearchParams({ page: "1", limit: "10" });
+      if (nextRating) params.set("rating", nextRating);
+      if (nextVerified) params.set("verified", "true");
 
       const res = await fetch(
         `/api/client/tours/${encodeURIComponent(tourSlug)}/reviews?${params.toString()}`
@@ -142,12 +165,135 @@ export function TourReviewsSection({
       const data = await res.json();
       if (Array.isArray(data.reviews)) {
         setReviews(data.reviews);
+        setHasMore(data.reviews.length < (data.totalFiltered ?? 0));
       }
-      if (data.stats) {
-        setStats(data.stats);
-      }
+      if (data.stats) setStats(data.stats);
     } finally {
       setLoadingList(false);
+    }
+  }
+
+  async function handleLoadMore() {
+    if (loadingMore || !hasMore) return;
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(nextPage),
+        limit: "10",
+      });
+      if (ratingFilter) params.set("rating", ratingFilter);
+      if (verifiedOnly) params.set("verified", "true");
+
+      const res = await fetch(
+        `/api/client/tours/${encodeURIComponent(tourSlug)}/reviews?${params.toString()}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.reviews)) {
+        setReviews((prev) => {
+          const seen = new Set(prev.map((r) => r.id));
+          const merged = [
+            ...prev,
+            ...data.reviews.filter((r: TourReviewItem) => !seen.has(r.id)),
+          ];
+          setHasMore(merged.length < (data.totalFiltered ?? 0));
+          return merged;
+        });
+        setPage(nextPage);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function handleUploadImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || reviewImages.length >= 4) return;
+
+    setUploadingImage(true);
+    setFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        setFeedback({
+          type: "error",
+          text: data.message || "Tải ảnh lên thất bại (tối đa 5MB).",
+        });
+        return;
+      }
+      setReviewImages((prev) =>
+        prev.length < 4 ? [...prev, String(data.url)] : prev
+      );
+    } catch {
+      setFeedback({ type: "error", text: "Lỗi kết nối khi tải ảnh lên." });
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  function startEditReview(target: {
+    id: string;
+    rating: number;
+    comment: string;
+    images?: string[];
+  }) {
+    setEditingReviewId(target.id);
+    setRatingInput(target.rating);
+    setCommentInput(target.comment);
+    setReviewImages(Array.isArray(target.images) ? target.images.slice(0, 4) : []);
+    setFeedback(null);
+    const el = document.getElementById("tour-review-form");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function cancelEditReview() {
+    setEditingReviewId(null);
+    setRatingInput(5);
+    setCommentInput("");
+    setReviewImages([]);
+    setFeedback(null);
+  }
+
+  async function handleDeleteReview(reviewId: string) {
+    setDeletingReviewId(reviewId);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/client/tours/${encodeURIComponent(tourSlug)}/reviews/${encodeURIComponent(reviewId)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          type: "error",
+          text: data.message || "Không thể xóa đánh giá lúc này.",
+        });
+        return;
+      }
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      setExistingReview(null);
+      if (editingReviewId === reviewId) cancelEditReview();
+      setConfirmDeleteId(null);
+      setFeedback({
+        type: "success",
+        text: data.message || "Đã xóa đánh giá của bạn.",
+      });
+      if (data.stats) {
+        setStats(data.stats);
+        onStatsChange?.({
+          ratingAvg: data.stats.ratingAvg,
+          reviewCount: data.stats.reviewCount,
+        });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Lỗi kết nối khi xóa đánh giá." });
+    } finally {
+      setDeletingReviewId(null);
     }
   }
 
@@ -172,8 +318,10 @@ export function TourReviewsSection({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            reviewId: editingReviewId || undefined,
             rating: ratingInput,
             comment: trimmed,
+            images: reviewImages,
           }),
         }
       );
@@ -188,8 +336,19 @@ export function TourReviewsSection({
         return;
       }
 
+      const saved = data.review as TourReviewItem | undefined;
+      if (saved) {
+        setExistingReview({
+          id: saved.id,
+          rating: saved.rating,
+          comment: saved.comment,
+          images: saved.images ?? [],
+        });
+      }
+      setEditingReviewId(null);
       setCommentInput("");
       setRatingInput(5);
+      setReviewImages([]);
       setFeedback({
         type: "success",
         text: data.message || "Cảm ơn bạn! Đánh giá đã được hiển thị ngay.",
@@ -203,11 +362,13 @@ export function TourReviewsSection({
         });
       }
 
-      // Reset filter to all so user sees their newly published review immediately
       if (ratingFilter !== "" || verifiedOnly) {
         await applyFilter("", false);
-      } else if (data.review) {
-        setReviews((prev) => [data.review, ...prev]);
+      } else if (saved) {
+        setReviews((prev) => [
+          saved,
+          ...prev.filter((item) => item.id !== saved.id),
+        ]);
       }
     } catch {
       setFeedback({
@@ -399,10 +560,15 @@ export function TourReviewsSection({
       </div>
 
       {/* Write a Review Form */}
-      <div className="rounded-[12px] border border-border-subtle bg-surface-page p-4 sm:p-5 mb-7">
+      <div
+        id="tour-review-form"
+        className="rounded-[12px] border border-border-subtle bg-surface-page p-4 sm:p-5 mb-7"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="text-[16px] font-bold text-ink">
-            Viết đánh giá &amp; bình luận của bạn
+            {editingReviewId
+              ? "Chỉnh sửa đánh giá của bạn"
+              : "Viết đánh giá & bình luận của bạn"}
           </h3>
           <span className="text-[12px] text-client-primary inline-flex items-center gap-1 font-medium">
             <ShieldCheck className="w-4 h-4" />
@@ -427,6 +593,35 @@ export function TourReviewsSection({
             >
               Đăng nhập ngay
             </Link>
+          </div>
+        ) : existingReview && !editingReviewId ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[10px] bg-white border border-client-border p-4">
+            <div>
+              <p className="text-[14px] font-semibold text-ink">
+                Bạn đã đánh giá hành trình này ({existingReview.rating}★)
+              </p>
+              <p className="text-[12.5px] text-ink-muted mt-0.5 line-clamp-2">
+                {existingReview.comment}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => startEditReview(existingReview)}
+                className="h-[38px] px-4 rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Sửa đánh giá</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteId(existingReview.id)}
+                className="h-[38px] px-3.5 rounded-[8px] border border-status-danger text-status-danger hover:bg-status-danger-bg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Xóa</span>
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmitReview} className="space-y-3">
@@ -478,6 +673,55 @@ export function TourReviewsSection({
               className="w-full rounded-[10px] border border-border-strong bg-white px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
             />
 
+            {/* Photo attachments (max 4) */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {reviewImages.map((url, idx) => (
+                <div
+                  key={url}
+                  className="relative w-16 h-16 rounded-[8px] overflow-hidden border border-border-strong bg-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`Ảnh đánh giá ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Gỡ ảnh"
+                    onClick={() =>
+                      setReviewImages((prev) => prev.filter((item) => item !== url))
+                    }
+                    className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+
+              {reviewImages.length < 4 && (
+                <label className="h-16 px-3.5 rounded-[8px] border border-dashed border-border-strong bg-white hover:border-client-primary text-[12px] text-ink-muted hover:text-client-primary font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                  {uploadingImage ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Camera className="w-4 h-4" />
+                  )}
+                  <span>
+                    {uploadingImage
+                      ? "Đang tải..."
+                      : `Thêm ảnh (${reviewImages.length}/4)`}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingImage}
+                    onChange={handleUploadImage}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
             {feedback && (
               <div
                 className={`rounded-[8px] px-3.5 py-2.5 text-[13px] font-medium flex items-start gap-2 ${
@@ -502,23 +746,38 @@ export function TourReviewsSection({
                   {currentUser.fullName}
                 </strong>
               </span>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="h-[40px] px-5 rounded-[8px] bg-client-primary hover:bg-client-primary-hover disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang kiểm duyệt &amp; đăng...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Gửi Đánh Giá Ngay</span>
-                  </>
+              <div className="flex items-center gap-2">
+                {editingReviewId && (
+                  <button
+                    type="button"
+                    onClick={cancelEditReview}
+                    className="h-[40px] px-4 rounded-[8px] border border-border-strong bg-white text-ink text-[13px] font-semibold"
+                  >
+                    Hủy sửa
+                  </button>
                 )}
-              </button>
+                <button
+                  type="submit"
+                  disabled={submitting || uploadingImage}
+                  className="h-[40px] px-5 rounded-[8px] bg-client-primary hover:bg-client-primary-hover disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang kiểm duyệt &amp; lưu...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>
+                        {editingReviewId
+                          ? "Lưu Thay Đổi"
+                          : "Gửi Đánh Giá Ngay"}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -634,16 +893,86 @@ export function TourReviewsSection({
                     </div>
                   </div>
 
-                  <span
-                    className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${sentimentInfo.className}`}
-                  >
-                    {sentimentInfo.label}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${sentimentInfo.className}`}
+                    >
+                      {sentimentInfo.label}
+                    </span>
+                    {currentUser && currentUser.id === rev.userId && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => startEditReview(rev)}
+                          className="text-[11.5px] font-semibold text-client-primary hover:underline inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          <span>Sửa</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(rev.id)}
+                          className="text-[11.5px] font-semibold text-status-danger hover:underline inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Xóa</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 <p className="mt-3 text-[14px] text-ink leading-relaxed whitespace-pre-line">
                   {rev.comment}
                 </p>
+
+                {Array.isArray(rev.images) && rev.images.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {rev.images.map((imgUrl, idx) => (
+                      <button
+                        key={imgUrl}
+                        type="button"
+                        onClick={() => setLightboxImage(imgUrl)}
+                        className="w-20 h-20 rounded-[8px] overflow-hidden border border-border-subtle hover:border-client-primary transition-colors"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={imgUrl}
+                          alt={`Ảnh thực tế ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {confirmDeleteId === rev.id && (
+                  <div className="mt-3 p-3 rounded-[10px] bg-status-danger-bg border border-status-danger-border flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                    <span className="font-semibold text-status-danger">
+                      Xác nhận xóa đánh giá này?
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deletingReviewId === rev.id}
+                        onClick={() => void handleDeleteReview(rev.id)}
+                        className="px-3 h-8 rounded-[7px] bg-status-danger text-white font-semibold inline-flex items-center gap-1"
+                      >
+                        {deletingReviewId === rev.id && (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        )}
+                        <span>Xóa ngay</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-3 h-8 rounded-[7px] bg-white border border-border-strong text-ink font-semibold"
+                      >
+                        Hủy
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {rev.adminReply && (
                   <div className="mt-3 ml-2 sm:ml-6 rounded-[10px] bg-client-soft/70 border border-client-border p-3.5">
@@ -665,6 +994,43 @@ export function TourReviewsSection({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {hasMore && !loadingList && (
+        <div className="mt-5 text-center">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={() => void handleLoadMore()}
+            className="px-5 h-[40px] rounded-[9px] border border-client-primary text-client-primary hover:bg-client-soft text-[13px] font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-60"
+          >
+            {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{loadingMore ? "Đang tải thêm..." : "Xem thêm đánh giá"}</span>
+          </button>
+        </div>
+      )}
+
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            aria-label="Đóng ảnh"
+            onClick={() => setLightboxImage(null)}
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={lightboxImage}
+            alt="Ảnh đánh giá phóng to"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[85vh] rounded-[12px] object-contain shadow-2xl"
+          />
         </div>
       )}
     </section>

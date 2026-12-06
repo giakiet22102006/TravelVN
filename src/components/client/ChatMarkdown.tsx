@@ -1,10 +1,82 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+
+const SAFE_INTERNAL_PATH_RE =
+  /^\/(?:tours(?:\/[a-zA-Z0-9._~%-]+)*|cart|checkout|orders\/lookup|contact|terms|privacy|login|account\/orders|news(?:\/[a-zA-Z0-9._~%-]+)*)(?:[?#][^\s)]*)?$/;
+
+function isSafeInternalPath(href: string): boolean {
+  if (!href.startsWith("/") || href.startsWith("//")) return false;
+  return SAFE_INTERNAL_PATH_RE.test(href);
+}
+
+function getInlineLinkClass(isUser: boolean): string {
+  return isUser
+    ? "underline underline-offset-2 font-semibold text-white hover:text-white/85"
+    : "underline underline-offset-2 font-semibold text-client-primary hover:text-client-primary-hover";
+}
+
+function renderInlineToken(
+  token: string,
+  key: string,
+  isUser: boolean
+): React.ReactNode {
+  const mdLinkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+  if (mdLinkMatch) {
+    const [, label, rawHref] = mdLinkMatch;
+    const href = rawHref.trim();
+    if (isSafeInternalPath(href)) {
+      return (
+        <Link key={key} href={href} className={getInlineLinkClass(isUser)}>
+          {label}
+        </Link>
+      );
+    }
+    return label;
+  }
+
+  if (token.startsWith("**") && token.endsWith("**")) {
+    return (
+      <strong
+        key={key}
+        className={isUser ? "font-semibold text-white" : "font-semibold text-ink"}
+      >
+        {token.slice(2, -2)}
+      </strong>
+    );
+  }
+
+  if (token.startsWith("`") && token.endsWith("`")) {
+    return (
+      <code
+        key={key}
+        className={
+          isUser
+            ? "px-1 py-0.5 rounded bg-white/20 text-white font-mono text-[12px]"
+            : "px-1.5 py-0.5 rounded bg-client-soft text-client-primary border border-client-border/60 font-mono text-[12px] font-medium"
+        }
+      >
+        {token.slice(1, -1)}
+      </code>
+    );
+  }
+
+  if (isSafeInternalPath(token)) {
+    return (
+      <Link key={key} href={token} className={getInlineLinkClass(isUser)}>
+        {token}
+      </Link>
+    );
+  }
+
+  return token;
+}
 
 function renderInlineMarkdown(text: string, isUser: boolean): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  const regex =
+    /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`|(?<![a-zA-Z0-9._~%-])\/(?:tours(?:\/[a-zA-Z0-9._~%-]+)*|cart|checkout|orders\/lookup|contact|terms|privacy|login|account\/orders|news(?:\/[a-zA-Z0-9._~%-]+)*)(?:[?#][^\s.,;:!?)]*)?)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIdx = 0;
@@ -13,34 +85,7 @@ function renderInlineMarkdown(text: string, isUser: boolean): React.ReactNode[] 
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index));
     }
-    const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
-      parts.push(
-        <strong
-          key={`b-${keyIdx++}`}
-          className={
-            isUser
-              ? "font-semibold text-white"
-              : "font-semibold text-ink"
-          }
-        >
-          {token.slice(2, -2)}
-        </strong>
-      );
-    } else if (token.startsWith("`") && token.endsWith("`")) {
-      parts.push(
-        <code
-          key={`c-${keyIdx++}`}
-          className={
-            isUser
-              ? "px-1 py-0.5 rounded bg-white/20 text-white font-mono text-[12px]"
-              : "px-1.5 py-0.5 rounded bg-client-soft text-client-primary border border-client-border/60 font-mono text-[12px] font-medium"
-          }
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
-    }
+    parts.push(renderInlineToken(match[0], `tok-${keyIdx++}`, isUser));
     lastIndex = regex.lastIndex;
   }
 

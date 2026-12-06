@@ -9,9 +9,10 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  calculateCouponDiscount,
-  evaluateCouponEligibility,
-} from "@/lib/knowledge/coupons";
+  findActiveCouponInDb,
+  reserveCouponUsageTx,
+  validateAndCalculateDbCoupon,
+} from "@/lib/coupons-service";
 import {
   calculateMaxRedeemablePoints,
   computeMemberTier,
@@ -85,31 +86,23 @@ async function resolveCouponDiscount(
   tx: Prisma.TransactionClient,
   couponRaw: string,
   subTotal: number,
-  freshUser: FreshMember | null
+  freshUser: FreshMember | null,
+  tourIds: string[]
 ): Promise<{ discount: number; normalizedCode: string | null }> {
-  const couponRes = calculateCouponDiscount(couponRaw, subTotal);
-  if (!couponRes.valid) {
-    throw new OrderValidationError(
-      `Mã giảm giá "${couponRes.normalizedCode}" không hợp lệ hoặc đã hết hạn`,
-      400
-    );
+  const normalized = couponRaw.trim().toUpperCase();
+  if (!normalized) {
+    return { discount: 0, normalizedCode: null };
   }
 
-  if (!couponRes.coupon) {
-    return {
-      discount: couponRes.discount,
-      normalizedCode: couponRes.normalizedCode,
-    };
-  }
-
+  const couponMeta = await findActiveCouponInDb(normalized, tx);
   const needsPaidCount =
     Boolean(freshUser) &&
-    Boolean(couponRes.coupon.minTier) &&
-    Boolean(couponRes.coupon.allowPaidOrderBypass);
+    Boolean(couponMeta?.minTier) &&
+    Boolean(couponMeta?.allowPaidOrderBypass);
 
-  const paidOrderCount =
+  const [paidOrderCount, tourRows] = await Promise.all([
     needsPaidCount && freshUser
-      ? await tx.order.count({
+      ? tx.order.count({
           where: {
             userId: freshUser.id,
             deleted: false,
@@ -118,34 +111,51 @@ async function resolveCouponDiscount(
             refundStatus: { not: RefundStatus.REFUNDED },
           },
         })
-      : 0;
+      : Promise.resolve(0),
+    tourIds.length > 0
+      ? tx.tour.findMany({
+          where: { id: { in: tourIds } },
+          select: { categoryId: true },
+        })
+      : Promise.resolve([]),
+  ]);
 
+  const categoryIds = Array.from(new Set(tourRows.map((t) => t.categoryId)));
   const memberTier = freshUser
     ? computeMemberTier(freshUser.lifetimePoints).tier
     : null;
 
-  const eligibility = evaluateCouponEligibility(couponRes.coupon, {
+  const res = await validateAndCalculateDbCoupon({
+    rawCode: normalized,
     subTotal,
     isAuthenticated: Boolean(freshUser),
     memberTier,
     paidOrderCount,
+    tourIds,
+    categoryIds,
+    tx,
   });
 
-  if (!eligibility.eligible) {
-    const errStatus = eligibility.requiresAuth
-      ? 401
-      : eligibility.reason?.startsWith("Mã này yêu cầu hạng")
-        ? 403
-        : 400;
+  if (!res.valid) {
     throw new OrderValidationError(
-      eligibility.reason || "Mã giảm giá không đủ điều kiện áp dụng",
-      errStatus
+      res.reason || "Mã giảm giá không đủ điều kiện áp dụng",
+      res.errorStatus ?? 400
     );
   }
 
+  if (res.couponId) {
+    const reserved = await reserveCouponUsageTx(tx, res.couponId);
+    if (!reserved) {
+      throw new OrderValidationError(
+        "Mã giảm giá vừa hết lượt sử dụng, vui lòng thử mã khác",
+        409
+      );
+    }
+  }
+
   return {
-    discount: couponRes.discount,
-    normalizedCode: couponRes.normalizedCode,
+    discount: res.discount,
+    normalizedCode: res.normalizedCode,
   };
 }
 
@@ -233,11 +243,19 @@ async function createOrderInTransaction(
     input.requestedRedeemPoints
   );
 
+  const requestedTourIds = Array.from(
+    new Set(
+      input.itemsInput
+        .map((item) => String(item.tourId || "").trim())
+        .filter(Boolean)
+    )
+  );
   const { discount, normalizedCode } = await resolveCouponDiscount(
     tx,
     input.couponRaw,
     subTotal,
-    freshUser
+    freshUser,
+    requestedTourIds
   );
 
   const postCouponSubTotal = Math.max(0, subTotal - discount);
@@ -274,6 +292,9 @@ async function createOrderInTransaction(
       status: OrderStatus.INITIAL,
       expiresAt,
       agreedTerms: true,
+      ...(input.vatInvoice
+        ? { vatInvoice: input.vatInvoice as unknown as Prisma.InputJsonValue }
+        : {}),
       items: {
         create: snapshotItems,
       },

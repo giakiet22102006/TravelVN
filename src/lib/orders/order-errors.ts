@@ -12,6 +12,13 @@ export interface OrderRequestItem {
   passengers?: OrderPassengerInput[];
 }
 
+export interface VatInvoiceInput {
+  companyName: string;
+  taxCode: string;
+  companyAddress: string;
+  invoiceEmail: string;
+}
+
 export interface ValidatedOrderInput {
   fullName: string;
   phone: string;
@@ -23,6 +30,7 @@ export interface ValidatedOrderInput {
   validatedPassengers: OrderPassengerInput[];
   saveTravelers: boolean;
   requestedRedeemPoints: number;
+  vatInvoice: VatInvoiceInput | null;
 }
 
 export class OrderValidationError extends Error {

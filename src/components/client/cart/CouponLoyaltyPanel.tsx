@@ -137,7 +137,7 @@ export function CouponLoyaltyPanel({
                       : ""}
                   </p>
                   <Link
-                    href="/login?next=/cart"
+                    href="/login?next=/checkout"
                     className="inline-flex items-center gap-1 text-[12px] font-semibold text-client-primary hover:underline"
                   >
                     <Lock className="w-3 h-3 shrink-0" />

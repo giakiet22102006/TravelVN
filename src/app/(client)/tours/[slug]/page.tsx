@@ -24,11 +24,11 @@ export async function generateMetadata({
   const data = await getClientTourBySlug(slug);
   if (!data) {
     return {
-      title: "Không tìm thấy Tour | VN.TRAVEL",
+      title: "Không tìm thấy Tour",
     };
   }
 
-  const title = `${data.tour.name} | VN.TRAVEL`;
+  const ogTitle = `${data.tour.name} | VN.TRAVEL`;
   const description = buildSeoDescription(data.tour.information, data.tour.name);
   const url = `${SITE_URL}/tours/${encodeURIComponent(data.tour.slug)}`;
   const images = data.tour.avatar
@@ -36,11 +36,11 @@ export async function generateMetadata({
     : [];
 
   return {
-    title,
+    title: data.tour.name,
     description,
     alternates: { canonical: url },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url,
       type: "website",

@@ -299,8 +299,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const raw = window.localStorage.getItem(CART_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          setItems(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const primary =
+            parsed.find((item: CartItem) => item?.checked) ?? parsed[0];
+          setItems(primary ? [{ ...primary, checked: true }] : []);
         }
       }
     } catch {
@@ -331,130 +333,34 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, hydrated]);
 
+  // Direct Booking mode: setting an active booking replaces any previous draft trip (max 1 active trip)
   const addItem = useCallback((payload: AddToCartPayload): boolean => {
     const cartKey = buildCartKey(
       payload.tourId,
       payload.departureLocation,
       payload.departureId
     );
-    const targetBucket = getStockBucketKey(payload);
-    const snapshot = itemsRef.current;
-    const snapExisting = snapshot.findIndex((i) => i.cartKey === cartKey);
-    const snapOtherUsed = snapshot.reduce(
-      (acc, item, idx) => {
-        if (getStockBucketKey(item) !== targetBucket || idx === snapExisting) {
-          return acc;
-        }
-        return {
-          adult: acc.adult + item.quantityAdult,
-          child: acc.child + item.quantityChild,
-          baby: acc.baby + item.quantityBaby,
-        };
-      },
-      { adult: 0, child: 0, baby: 0 }
-    );
-    const snapCapAdult = Math.max(0, payload.stockAdult - snapOtherUsed.adult);
-    const snapCapChild = Math.max(0, payload.stockChild - snapOtherUsed.child);
-    const snapCapBaby = Math.max(0, payload.stockBaby - snapOtherUsed.baby);
+    const nextAdult = clamp(payload.quantityAdult, 0, Math.max(0, payload.stockAdult));
+    const nextChild = clamp(payload.quantityChild, 0, Math.max(0, payload.stockChild));
+    const nextBaby = clamp(payload.quantityBaby, 0, Math.max(0, payload.stockBaby));
 
-    if (snapExisting === -1) {
-      const addA = clamp(payload.quantityAdult, 0, snapCapAdult);
-      const addC = clamp(payload.quantityChild, 0, snapCapChild);
-      const addB = clamp(payload.quantityBaby, 0, snapCapBaby);
-      if (addA + addC + addB <= 0) {
-        return false;
-      }
-    } else if (snapCapAdult + snapCapChild + snapCapBaby <= 0) {
+    if (nextAdult + nextChild + nextBaby <= 0) {
       return false;
     }
 
-    setItems((prev) => {
-      const existingIndex = prev.findIndex((i) => i.cartKey === cartKey);
-      const otherUsed = prev.reduce(
-        (acc, item, idx) => {
-          if (getStockBucketKey(item) !== targetBucket || idx === existingIndex) {
-            return acc;
-          }
-          return {
-            adult: acc.adult + item.quantityAdult,
-            child: acc.child + item.quantityChild,
-            baby: acc.baby + item.quantityBaby,
-          };
-        },
-        { adult: 0, child: 0, baby: 0 }
-      );
-      const capAdult = Math.max(0, payload.stockAdult - otherUsed.adult);
-      const capChild = Math.max(0, payload.stockChild - otherUsed.child);
-      const capBaby = Math.max(0, payload.stockBaby - otherUsed.baby);
+    const nextItem: CartItem = {
+      ...payload,
+      cartKey,
+      singleRoomCount: clamp(payload.singleRoomCount ?? 0, 0, nextAdult),
+      singleRoomSurcharge: payload.singleRoomSurcharge ?? 0,
+      quantityAdult: nextAdult,
+      quantityChild: nextChild,
+      quantityBaby: nextBaby,
+      checked: true,
+      active: true,
+    };
 
-      if (existingIndex === -1) {
-        const nextAdult = clamp(payload.quantityAdult, 0, capAdult);
-        const nextChild = clamp(payload.quantityChild, 0, capChild);
-        const nextBaby = clamp(payload.quantityBaby, 0, capBaby);
-        if (nextAdult + nextChild + nextBaby <= 0) {
-          return prev;
-        }
-        const nextItem: CartItem = {
-          ...payload,
-          cartKey,
-          singleRoomCount: clamp(payload.singleRoomCount ?? 0, 0, nextAdult),
-          singleRoomSurcharge: payload.singleRoomSurcharge ?? 0,
-          quantityAdult: nextAdult,
-          quantityChild: nextChild,
-          quantityBaby: nextBaby,
-          checked: payload.checked ?? true,
-          active: true,
-        };
-        return [nextItem, ...prev];
-      }
-
-      return prev.map((item, idx) => {
-        if (idx !== existingIndex) return item;
-        const nextAdult = clamp(
-          item.quantityAdult + payload.quantityAdult,
-          0,
-          capAdult
-        );
-        const nextChild = clamp(
-          item.quantityChild + payload.quantityChild,
-          0,
-          capChild
-        );
-        const nextBaby = clamp(
-          item.quantityBaby + payload.quantityBaby,
-          0,
-          capBaby
-        );
-        const nextSingle = clamp(
-          (item.singleRoomCount ?? 0) + (payload.singleRoomCount ?? 0),
-          0,
-          nextAdult
-        );
-        return {
-          ...item,
-          departureId: payload.departureId ?? item.departureId,
-          departureCode: payload.departureCode ?? item.departureCode,
-          airline: payload.airline ?? item.airline,
-          flightOut: payload.flightOut ?? item.flightOut,
-          flightBack: payload.flightBack ?? item.flightBack,
-          singleRoomSurcharge:
-            payload.singleRoomSurcharge ?? item.singleRoomSurcharge ?? 0,
-          singleRoomCount: nextSingle,
-          stockAdult: payload.stockAdult,
-          stockChild: payload.stockChild,
-          stockBaby: payload.stockBaby,
-          priceNewAdult: payload.priceNewAdult,
-          priceNewChild: payload.priceNewChild,
-          priceNewBaby: payload.priceNewBaby,
-          quantityAdult: nextAdult,
-          quantityChild: nextChild,
-          quantityBaby: nextBaby,
-          checked: nextAdult + nextChild + nextBaby > 0,
-          active: true,
-        };
-      });
-    });
-
+    setItems([nextItem]);
     return true;
   }, []);
 

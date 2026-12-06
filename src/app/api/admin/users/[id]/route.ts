@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { RecordStatus } from "@prisma/client";
+import {
+  OrderStatus,
+  PaymentStatus,
+  RecordStatus,
+  RefundStatus,
+} from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { computeMemberTier } from "@/lib/loyalty";
 import { USER_PUBLIC_SELECT } from "@/lib/permissions";
 import { logger } from "@/lib/logger";
 
@@ -14,19 +20,87 @@ export async function GET(
     if (auth.error) return auth.error;
 
     const { id } = await params;
-    const item = await prisma.user.findFirst({
+    const user = await prisma.user.findFirst({
       where: { id, deleted: false },
-      select: USER_PUBLIC_SELECT,
+      select: {
+        ...USER_PUBLIC_SELECT,
+        provider: true,
+        loyaltyPoints: true,
+        lifetimePoints: true,
+      },
     });
 
-    if (!item) {
+    if (!user) {
       return NextResponse.json(
         { message: "Không tìm thấy người dùng" },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ item });
+    const paidWhere = {
+      userId: id,
+      deleted: false,
+      status: { not: OrderStatus.CANCELLED },
+      paymentStatus: PaymentStatus.PAID,
+      refundStatus: { not: RefundStatus.REFUNDED },
+    };
+
+    const [paidAgg, paidOrderCount, orders, loyaltyTransactions] =
+      await Promise.all([
+        prisma.order.aggregate({
+          where: paidWhere,
+          _sum: { total: true },
+        }),
+        prisma.order.count({ where: paidWhere }),
+        prisma.order.findMany({
+          where: { userId: id, deleted: false },
+          orderBy: { createdAt: "desc" },
+          take: 10,
+          select: {
+            id: true,
+            code: true,
+            total: true,
+            status: true,
+            paymentStatus: true,
+            refundStatus: true,
+            createdAt: true,
+            items: {
+              select: {
+                id: true,
+                name: true,
+                departureDate: true,
+              },
+            },
+          },
+        }),
+        prisma.loyaltyTransaction.findMany({
+          where: { userId: id },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          select: {
+            id: true,
+            type: true,
+            points: true,
+            description: true,
+            orderId: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+
+    const memberTier = computeMemberTier(user.lifetimePoints);
+    const totalSpent = paidAgg._sum.total ?? 0;
+
+    return NextResponse.json({
+      item: {
+        ...user,
+        memberTier,
+        paidOrderCount,
+        totalSpent,
+        orders,
+        loyaltyTransactions,
+      },
+    });
   } catch (error) {
     logger.error("GET /api/admin/users/[id] error:", error);
     return NextResponse.json(
@@ -78,7 +152,13 @@ export async function PUT(
     }
 
     const status: RecordStatus =
-      body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+      body.status === RecordStatus.INACTIVE
+        ? RecordStatus.INACTIVE
+        : body.status === RecordStatus.INITIAL
+          ? RecordStatus.INITIAL
+          : body.status === RecordStatus.ACTIVE
+            ? RecordStatus.ACTIVE
+            : existing.status;
 
     const item = await prisma.user.update({
       where: { id },
@@ -90,7 +170,11 @@ export async function PUT(
         avatar: body.avatar ? String(body.avatar).trim() : null,
         status,
       },
-      select: USER_PUBLIC_SELECT,
+      select: {
+        ...USER_PUBLIC_SELECT,
+        loyaltyPoints: true,
+        lifetimePoints: true,
+      },
     });
 
     return NextResponse.json({

@@ -2,23 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClientUserProfile } from "@/components/client/ClientLayoutShell";
-import {
-  ACTIVE_COUPONS,
-  evaluateCouponEligibility,
-  findCouponDefinition,
-  type CouponDefinition,
-} from "@/lib/knowledge/coupons";
+import type { CouponDefinition } from "@/lib/knowledge/coupons";
 import { calculateMaxRedeemablePoints, POINT_VALUE_VND } from "@/lib/loyalty";
 import {
   clearSavedCouponCode,
   readSavedCouponCode,
   writeSavedCouponCode,
 } from "./storage";
-import {
-  computePreviewDiscount,
-  getCouponSuccessText,
-  type CouponFeedback,
-} from "./types";
+import type { CouponFeedback } from "./types";
 
 interface UseCartCouponAndLoyaltyParams {
   hydrated: boolean;
@@ -26,6 +17,23 @@ interface UseCartCouponAndLoyaltyParams {
   currentUser: ClientUserProfile | null;
   paidOrderCount: number;
   loyaltyLoaded: boolean;
+  tourIds?: string[];
+}
+
+interface ValidateCouponApiResponse {
+  valid?: boolean;
+  eligible?: boolean;
+  discount?: number;
+  coupon?: CouponDefinition | null;
+  reason?: string;
+  requiresAuth?: boolean;
+}
+
+function formatCouponSuccessText(coupon: CouponDefinition): string {
+  if (coupon.discountType === "fixed") {
+    return `Áp dụng mã ${coupon.code} thành công: Giảm ${coupon.maxDiscountVND.toLocaleString("vi-VN")}đ!`;
+  }
+  return `Áp dụng mã ${coupon.code} thành công: Giảm ${coupon.value}% (tối đa ${coupon.maxDiscountVND.toLocaleString("vi-VN")}đ)!`;
 }
 
 export function useCartCouponAndLoyalty({
@@ -34,9 +42,14 @@ export function useCartCouponAndLoyalty({
   currentUser,
   paidOrderCount,
   loyaltyLoaded,
+  tourIds = [],
 }: UseCartCouponAndLoyaltyParams) {
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
+  const [discount, setDiscount] = useState(0);
+  const [activeCouponList, setActiveCouponList] = useState<CouponDefinition[]>(
+    []
+  );
   const [couponFeedback, setCouponFeedback] = useState<CouponFeedback | null>(
     null
   );
@@ -44,10 +57,7 @@ export function useCartCouponAndLoyalty({
   const [redeemPointsInput, setRedeemPointsInput] = useState(0);
   const didRestoreCouponRef = useRef(false);
 
-  const activeCouponList = useMemo(
-    () => ACTIVE_COUPONS.filter((c) => c.active),
-    []
-  );
+  const tourIdsKey = tourIds.join(",");
 
   const couponContext = useMemo(
     () => ({
@@ -59,6 +69,29 @@ export function useCartCouponAndLoyalty({
     [checkedSubTotal, currentUser, paidOrderCount]
   );
 
+  // Load live active coupons from PostgreSQL
+  useEffect(() => {
+    let cancelled = false;
+    async function loadCoupons() {
+      try {
+        const res = await fetch("/api/client/coupons/validate", {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { coupons?: CouponDefinition[] };
+        if (!cancelled && Array.isArray(data.coupons)) {
+          setActiveCouponList(data.coupons);
+        }
+      } catch {
+        // Keep empty list on transient error
+      }
+    }
+    void loadCoupons();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Reset points redemption when user logs out
   useEffect(() => {
     if (!currentUser?.id) {
@@ -67,7 +100,73 @@ export function useCartCouponAndLoyalty({
     }
   }, [currentUser?.id]);
 
-  // Restore cached coupon only after cart hydration and (if logged in) loyalty fetch settle
+  const clearCoupon = useCallback(() => {
+    setAppliedCoupon("");
+    setDiscount(0);
+    setCouponInput("");
+    setCouponFeedback(null);
+    clearSavedCouponCode();
+  }, []);
+
+  const validateCouponCode = useCallback(
+    async (
+      rawCode: string,
+      options?: { silentError?: boolean }
+    ): Promise<boolean> => {
+      const code = rawCode.trim().toUpperCase();
+      if (!code) {
+        clearCoupon();
+        return false;
+      }
+
+      try {
+        const res = await fetch("/api/client/coupons/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            subTotal: checkedSubTotal,
+            tourIds: tourIdsKey ? tourIdsKey.split(",") : [],
+          }),
+        });
+        const data = (await res.json()) as ValidateCouponApiResponse;
+
+        if (!res.ok || !data.valid || !data.eligible || !data.coupon) {
+          setAppliedCoupon("");
+          setDiscount(0);
+          clearSavedCouponCode();
+          if (!options?.silentError) {
+            setCouponFeedback({
+              type: "error",
+              text: data.reason || `Mã "${code}" chưa đủ điều kiện áp dụng.`,
+            });
+          }
+          return false;
+        }
+
+        setAppliedCoupon(data.coupon.code);
+        setDiscount(Math.max(0, Number(data.discount) || 0));
+        setCouponInput(data.coupon.code);
+        writeSavedCouponCode(data.coupon.code);
+        setCouponFeedback({
+          type: "success",
+          text: formatCouponSuccessText(data.coupon),
+        });
+        return true;
+      } catch {
+        if (!options?.silentError) {
+          setCouponFeedback({
+            type: "error",
+            text: "Không thể kiểm tra mã giảm giá lúc này, vui lòng thử lại.",
+          });
+        }
+        return false;
+      }
+    },
+    [checkedSubTotal, clearCoupon, tourIdsKey]
+  );
+
+  // Restore cached coupon once hydration & loyalty settle
   useEffect(() => {
     if (!hydrated || (currentUser && !loyaltyLoaded)) return;
     if (didRestoreCouponRef.current) return;
@@ -75,40 +174,14 @@ export function useCartCouponAndLoyalty({
 
     const saved = readSavedCouponCode();
     if (!saved) return;
+    void validateCouponCode(saved, { silentError: true });
+  }, [hydrated, currentUser, loyaltyLoaded, validateCouponCode]);
 
-    const couponDef = findCouponDefinition(saved);
-    if (!couponDef || !couponDef.active) {
-      clearSavedCouponCode();
-      return;
-    }
-
-    const elig = evaluateCouponEligibility(couponDef, couponContext);
-    if (elig.eligible) {
-      setAppliedCoupon(couponDef.code);
-      setCouponInput(couponDef.code);
-      setCouponFeedback({
-        type: "success",
-        text: getCouponSuccessText(couponDef.code),
-      });
-    } else {
-      clearSavedCouponCode();
-    }
-  }, [hydrated, currentUser, loyaltyLoaded, couponContext]);
-
-  const appliedCouponDef = useMemo(
-    () => (appliedCoupon ? findCouponDefinition(appliedCoupon) : null),
-    [appliedCoupon]
-  );
-
-  const appliedCouponEligibility = useMemo(() => {
-    if (!appliedCouponDef) return null;
-    return evaluateCouponEligibility(appliedCouponDef, couponContext);
-  }, [appliedCouponDef, couponContext]);
-
-  const discount = useMemo(() => {
-    if (!appliedCoupon || !appliedCouponEligibility?.eligible) return 0;
-    return computePreviewDiscount(appliedCoupon, checkedSubTotal);
-  }, [appliedCoupon, appliedCouponEligibility, checkedSubTotal]);
+  // Re-validate applied coupon when subtotal, items, or auth changes
+  useEffect(() => {
+    if (!appliedCoupon || !hydrated) return;
+    void validateCouponCode(appliedCoupon);
+  }, [appliedCoupon, checkedSubTotal, currentUser?.id, tourIdsKey, hydrated, validateCouponCode]);
 
   const postCouponSubTotal = Math.max(0, checkedSubTotal - discount);
   const availablePoints = Math.max(
@@ -125,29 +198,6 @@ export function useCartCouponAndLoyalty({
   const pointsDiscount = effectiveRedeemPoints * POINT_VALUE_VND;
   const finalTotal = Math.max(0, postCouponSubTotal - pointsDiscount);
 
-  // Auto-clear an applied coupon if cart or auth state later makes it ineligible
-  useEffect(() => {
-    if (!hydrated || (currentUser && !loyaltyLoaded)) return;
-    if (!appliedCoupon) return;
-    if (!appliedCouponEligibility || !appliedCouponEligibility.eligible) {
-      const reasonText =
-        appliedCouponEligibility?.reason ||
-        `Mã ${appliedCoupon} không còn đủ điều kiện áp dụng.`;
-      setAppliedCoupon("");
-      clearSavedCouponCode();
-      setCouponFeedback({
-        type: "error",
-        text: reasonText,
-      });
-    }
-  }, [
-    hydrated,
-    currentUser,
-    loyaltyLoaded,
-    appliedCoupon,
-    appliedCouponEligibility,
-  ]);
-
   // Dynamically clamp redeemPointsInput whenever maxRedeemablePoints shrinks
   useEffect(() => {
     if (!currentUser || !usePoints) return;
@@ -160,77 +210,23 @@ export function useCartCouponAndLoyalty({
     });
   }, [currentUser, usePoints, maxRedeemablePoints]);
 
-  const clearCoupon = useCallback(() => {
-    setAppliedCoupon("");
-    setCouponInput("");
-    setCouponFeedback(null);
-    clearSavedCouponCode();
-  }, []);
-
-  const applyEligibleCoupon = useCallback(
-    (couponDef: CouponDefinition) => {
-      const elig = evaluateCouponEligibility(couponDef, couponContext);
-      if (!elig.eligible) {
-        setAppliedCoupon("");
-        clearSavedCouponCode();
-        setCouponFeedback({
-          type: "error",
-          text: elig.reason || `Mã ${couponDef.code} chưa đủ điều kiện áp dụng.`,
-        });
-        return;
-      }
-
-      setAppliedCoupon(couponDef.code);
-      setCouponInput(couponDef.code);
-      writeSavedCouponCode(couponDef.code);
-      setCouponFeedback({
-        type: "success",
-        text: getCouponSuccessText(couponDef.code),
-      });
-    },
-    [couponContext]
-  );
-
   const handleSelectCouponCard = useCallback(
     (couponDef: CouponDefinition) => {
       if (appliedCoupon === couponDef.code) {
         clearCoupon();
         return;
       }
-      applyEligibleCoupon(couponDef);
+      void validateCouponCode(couponDef.code);
     },
-    [appliedCoupon, applyEligibleCoupon, clearCoupon]
+    [appliedCoupon, clearCoupon, validateCouponCode]
   );
 
   const handleApplyCoupon = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      const code = couponInput.trim().toUpperCase();
-      if (!code) {
-        clearCoupon();
-        return;
-      }
-
-      const couponDef = findCouponDefinition(code);
-      if (!couponDef || !couponDef.active) {
-        setAppliedCoupon("");
-        clearSavedCouponCode();
-        const suggestedCodes = activeCouponList
-          .slice(0, 2)
-          .map((c) => c.code)
-          .join(" hoặc ");
-        setCouponFeedback({
-          type: "error",
-          text: suggestedCodes
-            ? `Mã "${code}" không hợp lệ. Thử dùng ${suggestedCodes}.`
-            : `Mã "${code}" không hợp lệ.`,
-        });
-        return;
-      }
-
-      applyEligibleCoupon(couponDef);
+      void validateCouponCode(couponInput);
     },
-    [activeCouponList, applyEligibleCoupon, clearCoupon, couponInput]
+    [couponInput, validateCouponCode]
   );
 
   const resetPointsRedemption = useCallback(() => {

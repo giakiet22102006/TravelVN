@@ -11,10 +11,7 @@ import {
   Plane,
   Sparkles,
 } from "lucide-react";
-import {
-  BankTransferInfoBox,
-  MomoInfoBox,
-} from "@/components/client/BankTransferInfoBox";
+import { BankTransferInfoBox } from "@/components/client/BankTransferInfoBox";
 import { formatCurrencyVND, formatDateVN } from "@/lib/format";
 import { OrderClaimBanner } from "./OrderClaimBanner";
 import {
@@ -239,7 +236,11 @@ export function OrderConfirmationView({
               />
             )}
             {order.paymentMethod === "MOMO" && (
-              <MomoInfoBox orderCode={order.code} />
+              <div className="mt-4 bg-status-warn-bg border border-status-warn-border rounded-[12px] p-4 text-[13px] text-status-warn">
+                Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng
+                liên hệ CSKH để chuyển sang Chuyển khoản VietQR hoặc tiền mặt
+                cho đơn <strong className="tabular-nums">{order.code}</strong>.
+              </div>
             )}
 
             {sandboxEnabled && order.paymentMethod !== "CASH" && (

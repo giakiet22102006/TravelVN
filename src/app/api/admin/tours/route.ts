@@ -116,6 +116,35 @@ function parseNonNegativeInt(value: unknown, fallback = 0): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
 }
 
+function parseClampedInt(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number
+): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function parseTourTags(raw: unknown): string[] {
+  const list = Array.isArray(raw)
+    ? raw.map((v) => String(v))
+    : typeof raw === "string"
+      ? raw.split(",")
+      : [];
+  const normalized = list.map((s) => s.trim()).filter(Boolean);
+  return Array.from(new Set(normalized)).slice(0, 20);
+}
+
+function parsePolicyList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((v) => String(v || "").trim())
+    .filter(Boolean)
+    .slice(0, 30);
+}
+
 export async function POST(req: NextRequest) {
   try {
     const auth = await requireAdmin("tour_create");
@@ -165,6 +194,17 @@ export async function POST(req: NextRequest) {
           description: String(s?.description || "").trim(),
         }))
       : [];
+    const durationDays = parseClampedInt(body.durationDays, 1, 60, 3);
+    const hotelStar = parseClampedInt(body.hotelStar, 1, 5, 4);
+    const singleRoomSurcharge = parseNonNegativeInt(
+      body.singleRoomSurcharge,
+      500000
+    );
+    const tags = parseTourTags(body.tags);
+    const inclusions = parsePolicyList(body.inclusions);
+    const exclusions = parsePolicyList(body.exclusions);
+    const pickupPoints = parsePolicyList(body.pickupPoints);
+    const visaNotes = body.visaNotes ? String(body.visaNotes).trim() : null;
 
     const created = await prisma.tour.create({
       data: {
@@ -193,6 +233,14 @@ export async function POST(req: NextRequest) {
           : null,
         information: body.information ? String(body.information) : null,
         schedules,
+        durationDays,
+        hotelStar,
+        singleRoomSurcharge,
+        tags,
+        inclusions,
+        exclusions,
+        pickupPoints,
+        visaNotes,
         createdById: admin.id,
         updatedById: admin.id,
       },

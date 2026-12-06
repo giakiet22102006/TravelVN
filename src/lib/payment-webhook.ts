@@ -65,11 +65,17 @@ export async function reconcileRedeemedPointsOnReopenTx(
 }
 
 export function getPaymentWebhookSecret(): string {
-  return (
-    process.env.PAYMENT_WEBHOOK_SECRET ||
-    process.env.JWT_SECRET ||
-    "dev-payment-webhook-secret"
-  );
+  const secret =
+    process.env.PAYMENT_WEBHOOK_SECRET || process.env.JWT_SECRET;
+  if (secret) {
+    return secret;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "PAYMENT_WEBHOOK_SECRET or JWT_SECRET must be configured in production"
+    );
+  }
+  return "dev-payment-webhook-secret";
 }
 
 export function signWebhookPayload(rawBody: string): string {

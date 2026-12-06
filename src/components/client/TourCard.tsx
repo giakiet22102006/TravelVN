@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Scale, Star, Zap } from "lucide-react";
+import { Heart, Star, Zap } from "lucide-react";
 import {
   calcDiscountPercent,
   formatCurrencyVND,
@@ -10,7 +10,6 @@ import {
 import type { TourDeparturePublic } from "@/types/ota";
 import { SmartImage } from "./SmartImage";
 import { useWishlist } from "./WishlistContext";
-import { useCompare } from "./CompareContext";
 
 export interface TourCardData {
   id: string;
@@ -47,13 +46,11 @@ export interface TourCardData {
 
 export function TourCard({ tour }: { tour: TourCardData }) {
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const { isInCompare, toggleTour } = useCompare();
 
   const discount = calcDiscountPercent(tour.priceAdult, tour.priceNewAdult);
   const displayPrice =
     tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
   const wishlisted = isWishlisted(tour.id);
-  const compared = isInCompare(tour.id);
 
   return (
     <article className="group relative bg-white rounded-[12px] shadow-[0_2px_10px_rgba(22,34,41,0.06)] hover:shadow-[0_10px_24px_rgba(22,34,41,0.11)] border border-border-subtle hover:border-client-border overflow-hidden flex flex-col transition-[border-color,box-shadow] duration-200 font-lexend-deca focus-within:ring-2 focus-within:ring-client-primary/30">
@@ -67,7 +64,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
           className="object-cover group-hover:scale-105 transition-transform duration-300"
         />
 
-        {/* Top-Right Wishlist & Compare Overlay Actions (siblings above stretched link) */}
+        {/* Top-Right Wishlist Overlay Action (sibling above stretched link) */}
         <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <button
             type="button"
@@ -85,24 +82,6 @@ export function TourCard({ tour }: { tour: TourCardData }) {
             }`}
           >
             <Heart className={`w-4 h-4 ${wishlisted ? "fill-white" : ""}`} />
-          </button>
-
-          <button
-            type="button"
-            aria-label={compared ? "Bỏ so sánh tour" : "Thêm vào so sánh tour"}
-            aria-pressed={compared}
-            title={compared ? "Đang so sánh" : "So sánh"}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleTour(tour);
-            }}
-            className={`w-8 h-8 rounded-full flex items-center justify-center shadow-[0_2px_8px_rgba(22,34,41,0.16)] transition-colors ${
-              compared
-                ? "bg-client-primary text-white"
-                : "bg-white/95 text-ink hover:text-client-primary hover:bg-white"
-            }`}
-          >
-            <Scale className="w-4 h-4" />
           </button>
         </div>
 

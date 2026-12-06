@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import type { MemberTier } from "@/types/ota";
 import { CartProvider } from "./CartContext";
 import { WishlistProvider } from "./WishlistContext";
-import { CompareProvider } from "./CompareContext";
 import {
   ClientHeader,
   type CategoryTreeItem,
@@ -14,10 +13,6 @@ import {
 import { ClientFooter } from "./ClientFooter";
 
 // Defer non-critical floating widgets out of the initial hydration bundle to keep TBT near 0ms.
-const CompareDrawer = dynamic(
-  () => import("./CompareDrawer").then((mod) => mod.CompareDrawer),
-  { ssr: false }
-);
 const AiTravelAssistant = dynamic(
   () => import("./AiTravelAssistant").then((mod) => mod.AiTravelAssistant),
   { ssr: false }
@@ -270,15 +265,12 @@ export function ClientLayoutShell({
     >
       <CartProvider>
         <WishlistProvider>
-          <CompareProvider>
-            <div className="min-h-screen flex flex-col bg-surface-page text-ink font-lexend-deca">
-              <ClientHeader categoryTree={categoryTree} websiteInfo={websiteInfo} />
-              <main className="flex-1">{children}</main>
-              <ClientFooter websiteInfo={websiteInfo} />
-              <CompareDrawer />
-              <AiTravelAssistant />
-            </div>
-          </CompareProvider>
+          <div className="min-h-screen flex flex-col bg-surface-page text-ink font-lexend-deca">
+            <ClientHeader categoryTree={categoryTree} websiteInfo={websiteInfo} />
+            <main className="flex-1">{children}</main>
+            <ClientFooter websiteInfo={websiteInfo} />
+            <AiTravelAssistant />
+          </div>
         </WishlistProvider>
       </CartProvider>
     </ClientMetaContext.Provider>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma, RecordStatus } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
@@ -45,7 +45,11 @@ export async function GET(req: NextRequest) {
     const [items, total] = await Promise.all([
       prisma.user.findMany({
         where,
-        select: USER_PUBLIC_SELECT,
+        select: {
+          ...USER_PUBLIC_SELECT,
+          loyaltyPoints: true,
+          lifetimePoints: true,
+        },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * limit,
         take: limit,
@@ -63,65 +67,17 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const auth = await requireAdmin("user_edit");
-    if (auth.error) return auth.error;
+export async function POST() {
+  const auth = await requireAdmin("user_edit");
+  if (auth.error) return auth.error;
 
-    const body = await req.json();
-    const fullName = String(body.fullName || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-
-    if (!fullName || !email) {
-      return NextResponse.json(
-        { message: "Họ tên và Email không được để trống" },
-        { status: 400 }
-      );
-    }
-
-    const status: RecordStatus =
-      body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
-
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing && !existing.deleted) {
-      return NextResponse.json(
-        { message: "Email người dùng đã tồn tại" },
-        { status: 409 }
-      );
-    }
-
-    const payload = {
-      fullName,
-      email,
-      phone: body.phone ? String(body.phone).trim() : null,
-      address: body.address ? String(body.address).trim() : null,
-      avatar: body.avatar ? String(body.avatar).trim() : null,
-      status,
-      deleted: false,
-    };
-
-    const item = existing
-      ? await prisma.user.update({
-          where: { id: existing.id },
-          data: payload,
-          select: USER_PUBLIC_SELECT,
-        })
-      : await prisma.user.create({
-          data: payload,
-          select: USER_PUBLIC_SELECT,
-        });
-
-    return NextResponse.json(
-      { message: "Tạo người dùng thành công!", item },
-      { status: 201 }
-    );
-  } catch (error) {
-    logger.error("POST /api/admin/users error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tạo người dùng" },
-      { status: 500 }
-    );
-  }
+  return NextResponse.json(
+    {
+      message:
+        "Không hỗ trợ tạo tài khoản khách hàng không mật khẩu từ trang quản trị. Khách hàng vui lòng tự đăng ký qua /register hoặc đăng nhập Google OAuth.",
+    },
+    { status: 405 }
+  );
 }
 
 export async function PATCH(req: NextRequest) {

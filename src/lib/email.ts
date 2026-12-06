@@ -1,9 +1,18 @@
 import {
   renderOrderConfirmationEmailHtml,
+  renderOrderStatusUpdateEmailHtml,
   renderPasswordResetOtpEmailHtml,
+  renderPostTripReviewInviteEmailHtml,
+  renderPreDepartureReminderEmailHtml,
   type OrderConfirmationEmailItem,
+  type OrderStatusEmailKind,
+  type OrderStatusUpdateTemplateInput,
+  type PostTripReviewInviteTemplateInput,
+  type PreDepartureReminderTemplateInput,
 } from "@/lib/email-templates";
 import { logger } from "@/lib/logger";
+
+export type { OrderStatusEmailKind };
 
 export interface SendOrderConfirmationEmailInput {
   to?: string | null;
@@ -26,6 +35,21 @@ export interface SendPasswordResetOtpEmailInput {
   otp: string;
   scope: "admin" | "client";
   expiresMinutes?: number;
+}
+
+export interface SendOrderStatusUpdateEmailInput
+  extends OrderStatusUpdateTemplateInput {
+  to?: string | null;
+}
+
+export interface SendPreDepartureReminderEmailInput
+  extends PreDepartureReminderTemplateInput {
+  to?: string | null;
+}
+
+export interface SendPostTripReviewInviteEmailInput
+  extends PostTripReviewInviteTemplateInput {
+  to?: string | null;
 }
 
 const DEFAULT_FROM_EMAIL = "VN.TRAVEL <onboarding@resend.dev>";
@@ -121,5 +145,62 @@ export async function sendPasswordResetOtpEmail(
     subject: `[VN.TRAVEL] Mã OTP khôi phục mật khẩu (${input.otp})`,
     html,
     kind: `password_reset_otp_${input.scope}`,
+  });
+}
+
+const ORDER_STATUS_SUBJECTS: Record<OrderStatusEmailKind, string> = {
+  APPROVED_PAID: "Xác nhận thanh toán đơn hàng",
+  CANCELLED: "Thông báo hủy đơn hàng",
+  REFUNDED: "Xác nhận đã hoàn tiền đơn hàng",
+};
+
+export async function sendOrderStatusUpdateEmail(
+  input: SendOrderStatusUpdateEmailInput
+): Promise<SendEmailResult> {
+  const to = input.to?.trim();
+  if (!to) {
+    return { sent: false, skipped: true };
+  }
+
+  const html = renderOrderStatusUpdateEmailHtml(input);
+  return sendResendEmail({
+    to,
+    subject: `[VN.TRAVEL] ${ORDER_STATUS_SUBJECTS[input.statusKind]} #${input.orderCode}`,
+    html,
+    kind: `order_status_${input.statusKind.toLowerCase()}`,
+  });
+}
+
+export async function sendPreDepartureReminderEmail(
+  input: SendPreDepartureReminderEmailInput
+): Promise<SendEmailResult> {
+  const to = input.to?.trim();
+  if (!to) {
+    return { sent: false, skipped: true };
+  }
+
+  const html = renderPreDepartureReminderEmailHtml(input);
+  return sendResendEmail({
+    to,
+    subject: `[VN.TRAVEL] Nhắc lịch khởi hành tour sắp tới — #${input.orderCode}`,
+    html,
+    kind: "pre_departure_reminder",
+  });
+}
+
+export async function sendPostTripReviewInviteEmail(
+  input: SendPostTripReviewInviteEmailInput
+): Promise<SendEmailResult> {
+  const to = input.to?.trim();
+  if (!to) {
+    return { sent: false, skipped: true };
+  }
+
+  const html = renderPostTripReviewInviteEmailHtml(input);
+  return sendResendEmail({
+    to,
+    subject: `[VN.TRAVEL] Chia sẻ cảm nhận chuyến đi ${input.tourName}`,
+    html,
+    kind: "post_trip_review_invite",
   });
 }

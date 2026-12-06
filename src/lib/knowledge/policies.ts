@@ -23,11 +23,10 @@ export const TRAVELVN_POLICIES: readonly PolicySection[] = [
     id: "payment",
     title: "Chính sách thanh toán & xác nhận đơn hàng",
     summary:
-      "VN.TRAVEL hỗ trợ 3 phương thức thanh toán linh hoạt và xác nhận trong 15–30 phút làm việc.",
+      "VN.TRAVEL hỗ trợ 2 phương thức thanh toán linh hoạt và xác nhận trong 15–30 phút làm việc.",
     rules: [
       "Tiền mặt (CASH): Thanh toán trực tiếp tại văn phòng VN.TRAVEL hoặc khi đi tour.",
-      "Ví điện tử MoMo (MOMO): Thanh toán trực tuyến qua MoMo.",
-      "Chuyển khoản ngân hàng (BANK_TRANSFER): Chuyển khoản theo thông tin hiển thị ở bước thanh toán.",
+      "Chuyển khoản ngân hàng (BANK_TRANSFER): Chuyển khoản VietQR 24/7 theo thông tin hiển thị ở bước thanh toán.",
       "Nhân viên tư vấn sẽ liên hệ xác nhận đơn đặt tour trong vòng 15–30 phút làm việc.",
     ],
   },
