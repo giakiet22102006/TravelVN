@@ -1,5 +1,9 @@
 import { Nunito_Sans } from "next/font/google";
 
+// Per-request CSP nonces in src/middleware.ts ('strict-dynamic') require dynamic SSR so
+// Next.js injects the nonce attribute onto hydration scripts for /admin/account/* routes.
+export const dynamic = "force-dynamic";
+
 const nunitoSans = Nunito_Sans({
   subsets: ["vietnamese", "latin"],
   display: "swap",
