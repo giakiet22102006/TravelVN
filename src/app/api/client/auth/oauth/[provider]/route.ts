@@ -86,6 +86,30 @@ export async function GET(
   return response;
 }
 
+async function parseSandboxOAuthBody(
+  req: NextRequest
+): Promise<{ body?: Record<string, unknown>; error?: NextResponse }> {
+  try {
+    const raw = await req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return {
+        error: NextResponse.json(
+          { message: "Dữ liệu đăng nhập Google không hợp lệ" },
+          { status: 400 }
+        ),
+      };
+    }
+    return { body: raw as Record<string, unknown> };
+  } catch {
+    return {
+      error: NextResponse.json(
+        { message: "Payload JSON không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ provider: string }> }
@@ -109,27 +133,14 @@ export async function POST(
       );
     }
 
-    let body: Record<string, unknown>;
-    try {
-      const raw = await req.json();
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        return NextResponse.json(
-          { message: "Dữ liệu đăng nhập Google không hợp lệ" },
-          { status: 400 }
-        );
-      }
-      body = raw as Record<string, unknown>;
-    } catch {
-      return NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseSandboxOAuthBody(req);
+    if (parsed.error || !parsed.body) return parsed.error!;
+    const body = parsed.body;
     const email = String(body.email || "").trim().toLowerCase();
     const fullName = String(body.fullName || "").trim();
     const avatar = body.avatar ? String(body.avatar).trim() : null;
     const providerId = String(body.providerId || `google-${email}`);
-    const emailVerified = body.emailVerified === false ? false : true;
+    const emailVerified = body.emailVerified !== false;
 
     const result = await upsertOAuthUser({
       email,

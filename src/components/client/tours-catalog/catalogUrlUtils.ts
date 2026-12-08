@@ -57,7 +57,7 @@ export function buildApiQueryString(u: ParsedUrlFilters): string {
   return apiParams.toString();
 }
 
-export function buildActiveFilterChips(
+function buildLocationAndScheduleChips(
   u: ParsedUrlFilters,
   categories: ClientCategoryFlatItem[],
   navigateWithParams: (overrides: CatalogQueryOverrides) => void
@@ -115,6 +115,16 @@ export function buildActiveFilterChips(
         navigateWithParams({ adult: null, child: null, baby: null, page: 1 }),
     });
   }
+
+  return chips;
+}
+
+function buildPricingAndAttributeChips(
+  u: ParsedUrlFilters,
+  navigateWithParams: (overrides: CatalogQueryOverrides) => void
+): CatalogFilterChip[] {
+  const chips: CatalogFilterChip[] = [];
+
   if (u.minPrice > SLIDER_MIN || u.maxPrice < SLIDER_MAX) {
     chips.push({
       id: "price",
@@ -183,4 +193,15 @@ export function buildActiveFilterChips(
   }
 
   return chips;
+}
+
+export function buildActiveFilterChips(
+  u: ParsedUrlFilters,
+  categories: ClientCategoryFlatItem[],
+  navigateWithParams: (overrides: CatalogQueryOverrides) => void
+): CatalogFilterChip[] {
+  return [
+    ...buildLocationAndScheduleChips(u, categories, navigateWithParams),
+    ...buildPricingAndAttributeChips(u, navigateWithParams),
+  ];
 }

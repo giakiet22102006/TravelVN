@@ -70,6 +70,29 @@ function parseMaxBudgetVND(normalizedQuery: string): number | null {
   return null;
 }
 
+const REGION_SCORE_RULES: Array<{
+  cues: string[];
+  predicate: (tour: AssistantTourContext) => boolean;
+  hit: number;
+  miss: number;
+}> = [
+  {
+    cues: ["mien bac", "tay bac", "dong bac"],
+    predicate: isNorthTour,
+    hit: 40,
+    miss: -55,
+  },
+  { cues: ["mien trung"], predicate: isCentralTour, hit: 40, miss: -55 },
+  { cues: ["mien nam"], predicate: isSouthTour, hit: 40, miss: -55 },
+  { cues: ["nuoc ngoai"], predicate: isForeignTour, hit: 30, miss: -35 },
+  {
+    cues: ["trong nuoc"],
+    predicate: (t) => !isForeignTour(t),
+    hit: 25,
+    miss: -35,
+  },
+];
+
 function scoreRegionAndTheme(
   tour: AssistantTourContext,
   normalizedQuery: string
@@ -82,24 +105,11 @@ function scoreRegionAndTheme(
   if (normalizedQuery.includes("nui")) {
     score += isMountainTour(tour) ? 35 : isBeachTour(tour) ? -50 : 0;
   }
-  if (
-    normalizedQuery.includes("mien bac") ||
-    normalizedQuery.includes("tay bac") ||
-    normalizedQuery.includes("dong bac")
-  ) {
-    score += isNorthTour(tour) ? 40 : -55;
-  }
-  if (normalizedQuery.includes("mien trung")) {
-    score += isCentralTour(tour) ? 40 : -55;
-  }
-  if (normalizedQuery.includes("mien nam")) {
-    score += isSouthTour(tour) ? 40 : -55;
-  }
-  if (normalizedQuery.includes("nuoc ngoai")) {
-    score += isForeignTour(tour) ? 30 : -35;
-  }
-  if (normalizedQuery.includes("trong nuoc")) {
-    score += !isForeignTour(tour) ? 25 : -35;
+
+  for (const rule of REGION_SCORE_RULES) {
+    if (rule.cues.some((cue) => normalizedQuery.includes(cue))) {
+      score += rule.predicate(tour) ? rule.hit : rule.miss;
+    }
   }
 
   return score;
@@ -172,7 +182,7 @@ function extractDepartureLocation(normalizedQuery: string): string | undefined {
 
 function extractDepartureMonth(normalizedQuery: string): string | undefined {
   const monthMatch = normalizedQuery.match(
-    /thang\s*(\d{1,2})(?:\s*[/\-]\s*(\d{4}))?/
+    /thang\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?/
   );
   if (!monthMatch) return undefined;
 
@@ -223,9 +233,9 @@ function extractThemeTag(
   return undefined;
 }
 
-export function extractVietnameseIntent(
-  normalizedQuery: string
-): ExtractedIntent {
+const GROUP_INTENT_CUES = ["gia dinh", "bao gia", "tong chi phi", "cap doi"];
+
+function parsePassengerIntent(normalizedQuery: string) {
   const adultMatch = normalizedQuery.match(
     /(\d+)\s*(?:nguoi lon|nl|ng lon|khach lon)\b/
   );
@@ -245,28 +255,38 @@ export function extractVietnameseIntent(
     adults = 2;
   }
 
-  const departureMonth = extractDepartureMonth(normalizedQuery);
-  const matchedDests = DESTINATION_CUES.filter((kw) =>
-    normalizedQuery.includes(kw)
+  const hasExplicitPax = Boolean(
+    adultMatch || childMatch || babyMatch || singleRoomMatch || totalPeopleMatch
   );
-
-  const hasGroupIntent =
-    Boolean(adultMatch) ||
-    Boolean(childMatch) ||
-    Boolean(babyMatch) ||
-    Boolean(singleRoomMatch) ||
-    Boolean(totalPeopleMatch) ||
-    normalizedQuery.includes("gia dinh") ||
-    normalizedQuery.includes("bao gia") ||
-    normalizedQuery.includes("tong chi phi") ||
-    normalizedQuery.includes("cap doi") ||
-    Boolean(departureMonth);
 
   return {
     adults,
     children: childMatch ? Number(childMatch[1]) : 0,
     babies: babyMatch ? Number(babyMatch[1]) : 0,
     singleRooms: singleRoomMatch ? Number(singleRoomMatch[1]) : 0,
+    hasExplicitPax,
+  };
+}
+
+export function extractVietnameseIntent(
+  normalizedQuery: string
+): ExtractedIntent {
+  const pax = parsePassengerIntent(normalizedQuery);
+  const departureMonth = extractDepartureMonth(normalizedQuery);
+  const matchedDests = DESTINATION_CUES.filter((kw) =>
+    normalizedQuery.includes(kw)
+  );
+
+  const hasGroupIntent =
+    pax.hasExplicitPax ||
+    Boolean(departureMonth) ||
+    GROUP_INTENT_CUES.some((cue) => normalizedQuery.includes(cue));
+
+  return {
+    adults: pax.adults,
+    children: pax.children,
+    babies: pax.babies,
+    singleRooms: pax.singleRooms,
     hasGroupIntent,
     maxBudgetVND: parseMaxBudgetVND(normalizedQuery),
     themeTag: extractThemeTag(normalizedQuery),

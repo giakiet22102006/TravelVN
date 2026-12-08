@@ -75,6 +75,42 @@ function parseOptionalText(
   return trimmed;
 }
 
+function parseValidatedBirthDate(raw: unknown): string {
+  const birthDate = typeof raw === "string" ? raw.trim() : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+    throw new TravelerApiError(
+      400,
+      "Ngày sinh phải đúng định dạng YYYY-MM-DD."
+    );
+  }
+
+  const [year, month, day] = birthDate.split("-").map(Number);
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+    throw new TravelerApiError(400, "Ngày sinh không hợp lệ.");
+  }
+
+  const utcCheck = new Date(Date.UTC(year, month - 1, day));
+  if (
+    utcCheck.getUTCFullYear() !== year ||
+    utcCheck.getUTCMonth() !== month - 1 ||
+    utcCheck.getUTCDate() !== day
+  ) {
+    throw new TravelerApiError(400, "Ngày sinh không tồn tại trên lịch.");
+  }
+
+  const todayVN = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date());
+  if (birthDate > todayVN) {
+    throw new TravelerApiError(
+      400,
+      "Ngày sinh không được lớn hơn ngày hiện tại."
+    );
+  }
+
+  return birthDate;
+}
+
 function parseAndValidateTravelerBody(body: unknown): ParsedTravelerInput {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw new TravelerApiError(400, "Dữ liệu hành khách không hợp lệ.");
@@ -117,39 +153,7 @@ function parseAndValidateTravelerBody(body: unknown): ParsedTravelerInput {
   }
   const defaultTier = tierRaw as SavedTravelerItem["defaultTier"];
 
-  const birthDate =
-    typeof record.birthDate === "string" ? record.birthDate.trim() : "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
-    throw new TravelerApiError(
-      400,
-      "Ngày sinh phải đúng định dạng YYYY-MM-DD."
-    );
-  }
-
-  const [year, month, day] = birthDate.split("-").map(Number);
-  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
-    throw new TravelerApiError(400, "Ngày sinh không hợp lệ.");
-  }
-
-  const utcCheck = new Date(Date.UTC(year, month - 1, day));
-  if (
-    utcCheck.getUTCFullYear() !== year ||
-    utcCheck.getUTCMonth() !== month - 1 ||
-    utcCheck.getUTCDate() !== day
-  ) {
-    throw new TravelerApiError(400, "Ngày sinh không tồn tại trên lịch.");
-  }
-
-  const todayVN = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).format(new Date());
-  if (birthDate > todayVN) {
-    throw new TravelerApiError(
-      400,
-      "Ngày sinh không được lớn hơn ngày hiện tại."
-    );
-  }
-
+  const birthDate = parseValidatedBirthDate(record.birthDate);
   const documentNumber = parseOptionalText(
     record.documentNumber,
     "Số CCCD / Hộ chiếu",

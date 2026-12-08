@@ -58,6 +58,46 @@ async function fetchGoogleProfile(code: string, redirectUri: string) {
   };
 }
 
+function redirectClearingOAuthState(
+  req: NextRequest,
+  targetPath: string
+): NextResponse {
+  const res = NextResponse.redirect(new URL(targetPath, req.nextUrl.origin));
+  res.cookies.set(
+    OAUTH_STATE_COOKIE,
+    "",
+    buildCookieOptions(0, isHttpsRequest(req))
+  );
+  return res;
+}
+
+function validateOAuthStateCookie(
+  rawStateCookie: string,
+  provider: string,
+  stateParam: string
+): { valid: boolean; nextPath: string } {
+  try {
+    const parsed = JSON.parse(rawStateCookie) as {
+      provider?: string;
+      state?: string;
+      next?: string;
+    };
+    if (
+      parsed.provider === provider &&
+      parsed.state &&
+      parsed.state === stateParam
+    ) {
+      return {
+        valid: true,
+        nextPath: sanitizeRedirectPath(parsed.next, "/account/orders"),
+      };
+    }
+    return { valid: false, nextPath: "/account/orders" };
+  } catch {
+    return { valid: false, nextPath: "/account/orders" };
+  }
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ provider: string }> }
@@ -72,51 +112,23 @@ export async function GET(
 
   const oauthError = req.nextUrl.searchParams.get("error");
   if (oauthError) {
-    const res = NextResponse.redirect(
-      new URL(`/login?error=${encodeURIComponent(oauthError)}`, origin)
+    return redirectClearingOAuthState(
+      req,
+      `/login?error=${encodeURIComponent(oauthError)}`
     );
-    res.cookies.set(
-      OAUTH_STATE_COOKIE,
-      "",
-      buildCookieOptions(0, isHttpsRequest(req))
-    );
-    return res;
   }
 
   const code = req.nextUrl.searchParams.get("code") || "";
   const stateParam = req.nextUrl.searchParams.get("state") || "";
   const rawStateCookie = req.cookies.get(OAUTH_STATE_COOKIE)?.value || "";
-
-  let nextPath = "/account/orders";
-  let stateValid = false;
-  try {
-    const parsed = JSON.parse(rawStateCookie) as {
-      provider?: string;
-      state?: string;
-      next?: string;
-    };
-    if (
-      parsed.provider === provider &&
-      parsed.state &&
-      parsed.state === stateParam
-    ) {
-      stateValid = true;
-      nextPath = sanitizeRedirectPath(parsed.next, "/account/orders");
-    }
-  } catch {
-    stateValid = false;
-  }
+  const { valid: stateValid, nextPath } = validateOAuthStateCookie(
+    rawStateCookie,
+    provider,
+    stateParam
+  );
 
   if (!code || !stateValid) {
-    const res = NextResponse.redirect(
-      new URL("/login?error=oauth_state", origin)
-    );
-    res.cookies.set(
-      OAUTH_STATE_COOKIE,
-      "",
-      buildCookieOptions(0, isHttpsRequest(req))
-    );
-    return res;
+    return redirectClearingOAuthState(req, "/login?error=oauth_state");
   }
 
   try {
@@ -124,15 +136,7 @@ export async function GET(
     const profile = await fetchGoogleProfile(code, redirectUri);
 
     if (profile.email_verified !== true) {
-      const res = NextResponse.redirect(
-        new URL("/login?error=unverified_email", origin)
-      );
-      res.cookies.set(
-        OAUTH_STATE_COOKIE,
-        "",
-        buildCookieOptions(0, isHttpsRequest(req))
-      );
-      return res;
+      return redirectClearingOAuthState(req, "/login?error=unverified_email");
     }
 
     const upserted = await upsertOAuthUser({
@@ -141,7 +145,7 @@ export async function GET(
       avatar: profile.avatar,
       provider: "GOOGLE",
       providerId: profile.providerId,
-      emailVerified: profile.email_verified === true,
+      emailVerified: true,
     });
 
     if (!upserted.user) {
@@ -149,23 +153,10 @@ export async function GET(
         upserted.errorCode === "account_locked"
           ? "account_locked"
           : encodeURIComponent(upserted.error || "oauth_failed");
-      const res = NextResponse.redirect(
-        new URL(`/login?error=${errorKey}`, origin)
-      );
-      res.cookies.set(
-        OAUTH_STATE_COOKIE,
-        "",
-        buildCookieOptions(0, isHttpsRequest(req))
-      );
-      return res;
+      return redirectClearingOAuthState(req, `/login?error=${errorKey}`);
     }
 
-    const response = NextResponse.redirect(new URL(nextPath, origin));
-    response.cookies.set(
-      OAUTH_STATE_COOKIE,
-      "",
-      buildCookieOptions(0, isHttpsRequest(req))
-    );
+    const response = redirectClearingOAuthState(req, nextPath);
     return await attachClientSessionCookie(
       response,
       upserted.user,
@@ -175,14 +166,6 @@ export async function GET(
     );
   } catch (error) {
     logger.error("Google OAuth callback error:", error);
-    const res = NextResponse.redirect(
-      new URL("/login?error=oauth_failed", origin)
-    );
-    res.cookies.set(
-      OAUTH_STATE_COOKIE,
-      "",
-      buildCookieOptions(0, isHttpsRequest(req))
-    );
-    return res;
+    return redirectClearingOAuthState(req, "/login?error=oauth_failed");
   }
 }

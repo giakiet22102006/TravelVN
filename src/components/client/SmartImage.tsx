@@ -73,6 +73,38 @@ function getCdnLoader(url: string): ImageLoader | undefined {
   return undefined;
 }
 
+function SmartImageFallback({
+  alt,
+  fill,
+  width,
+  height,
+  className,
+}: {
+  alt: string;
+  fill: boolean;
+  width?: number;
+  height?: number;
+  className: string;
+}) {
+  const fixedSize = !fill && width && height ? { width, height } : undefined;
+  return (
+    <div
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
+      aria-hidden={!alt || undefined}
+      style={fixedSize}
+      className={`${
+        fill ? "absolute inset-0" : ""
+      } flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-client-soft via-surface-muted to-client-border/60 text-client-primary select-none ${className}`}
+    >
+      <Compass className="w-6 h-6 opacity-75" />
+      <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">
+        VN.TRAVEL
+      </span>
+    </div>
+  );
+}
+
 /**
  * Wrapper around `next/image` that automatically upgrades Unsplash/Cloudinary URLs for HiDPI
  * clarity while safely handling arbitrary external URLs (`unoptimized` fallback) so Admin-uploaded
@@ -101,20 +133,13 @@ export function SmartImage({
 
   if (hasError || !finalSrc) {
     return (
-      <div
-        role={alt ? "img" : undefined}
-        aria-label={alt || undefined}
-        aria-hidden={!alt || undefined}
-        style={!fill && width && height ? { width, height } : undefined}
-        className={`${
-          fill ? "absolute inset-0" : ""
-        } flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-client-soft via-surface-muted to-client-border/60 text-client-primary select-none ${className}`}
-      >
-        <Compass className="w-6 h-6 opacity-75" />
-        <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">
-          VN.TRAVEL
-        </span>
-      </div>
+      <SmartImageFallback
+        alt={alt}
+        fill={fill}
+        width={width}
+        height={height}
+        className={className}
+      />
     );
   }
 

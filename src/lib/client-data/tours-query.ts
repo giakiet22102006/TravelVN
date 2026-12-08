@@ -20,29 +20,78 @@ import {
   serializeTourDates,
 } from "@/lib/client-data/types";
 
+const POST_FILTER_SORT_MODES = new Set([
+  "deal",
+  "price-asc",
+  "price-desc",
+  "rating-desc",
+  "departure-asc",
+]);
+
+function needsPostFiltering(q: NormalizedToursQuery): boolean {
+  const hasScheduleOrPax =
+    Boolean(q.departureLocation) ||
+    Boolean(q.departureDateRaw) ||
+    Boolean(q.departureMonth) ||
+    q.adult > 0 ||
+    q.child > 0 ||
+    q.baby > 0;
+  return (
+    q.dealOnly ||
+    POST_FILTER_SORT_MODES.has(q.sort) ||
+    Boolean(q.keyword || q.destination || q.vehicle) ||
+    q.tags.length > 0 ||
+    hasScheduleOrPax
+  );
+}
+
+function toPositiveInt(value: number | undefined, fallback = 0): number {
+  return value && value > 0 ? Math.floor(value) : fallback;
+}
+
+function trimOrEmpty(value: string | undefined): string {
+  return value?.trim() || "";
+}
+
+function normalizeToursQueryInput(
+  input: ClientToursQueryInput,
+  categoryIds: string[] | null,
+  page: number,
+  limit: number
+): NormalizedToursQuery {
+  return {
+    categoryIds,
+    keyword: trimOrEmpty(input.keyword),
+    destination: trimOrEmpty(input.destination),
+    departureLocation: trimOrEmpty(input.departureLocation),
+    departureDateRaw: trimOrEmpty(input.departureDate),
+    departureMonth: trimOrEmpty(input.departureMonth),
+    adult: toPositiveInt(input.adult),
+    child: toPositiveInt(input.child),
+    baby: toPositiveInt(input.baby),
+    priceRange: trimOrEmpty(input.priceRange),
+    minPrice: toPositiveInt(input.minPrice),
+    maxPrice: toPositiveInt(input.maxPrice),
+    durationBucket: trimOrEmpty(input.durationBucket),
+    vehicle: trimOrEmpty(input.vehicle),
+    hotelStar: toPositiveInt(input.hotelStar),
+    tags: Array.isArray(input.tags)
+      ? input.tags.map((t) => t.trim().toUpperCase()).filter(Boolean)
+      : [],
+    dealOnly: Boolean(input.dealOnly),
+    sort: trimOrEmpty(input.sort),
+    page,
+    limit,
+  };
+}
+
 const executeToursQueryCached = unstable_cache(
   async (serializedParams: string) => {
     const q = JSON.parse(serializedParams) as NormalizedToursQuery;
     const where = buildToursWhere(q);
     const hasTextFilter = Boolean(q.keyword || q.destination);
-    const hasPostFilters =
-      q.dealOnly ||
-      q.sort === "deal" ||
-      q.sort === "price-asc" ||
-      q.sort === "price-desc" ||
-      q.sort === "rating-desc" ||
-      q.sort === "departure-asc" ||
-      hasTextFilter ||
-      Boolean(q.departureLocation) ||
-      Boolean(q.departureDateRaw) ||
-      Boolean(q.departureMonth) ||
-      q.adult > 0 ||
-      q.child > 0 ||
-      q.baby > 0 ||
-      Boolean(q.vehicle) ||
-      q.tags.length > 0;
 
-    if (hasPostFilters) {
+    if (needsPostFiltering(q)) {
       const allMatching = await prisma.tour.findMany({
         where,
         select: { ...CLIENT_TOUR_SELECT, information: hasTextFilter },
@@ -89,15 +138,9 @@ const executeToursQueryCached = unstable_cache(
 );
 
 export const queryClientTours = cache(async (input: ClientToursQueryInput) => {
-  const categorySlug = input.categorySlug?.trim() || "";
-  const page = Math.max(
-    1,
-    input.page && input.page > 0 ? Math.floor(input.page) : 1
-  );
-  const limit = Math.min(
-    50,
-    Math.max(1, input.limit && input.limit > 0 ? Math.floor(input.limit) : 9)
-  );
+  const categorySlug = trimOrEmpty(input.categorySlug);
+  const page = Math.max(1, toPositiveInt(input.page, 1));
+  const limit = Math.min(50, Math.max(1, toPositiveInt(input.limit, 9)));
 
   let categoryInfo: CategoryFlatItem | null = null;
   let categoryIds: string[] | null = null;
@@ -117,34 +160,7 @@ export const queryClientTours = cache(async (input: ClientToursQueryInput) => {
     }
   }
 
-  const normalized: NormalizedToursQuery = {
-    categoryIds,
-    keyword: input.keyword?.trim() || "",
-    destination: input.destination?.trim() || "",
-    departureLocation: input.departureLocation?.trim() || "",
-    departureDateRaw: input.departureDate?.trim() || "",
-    departureMonth: input.departureMonth?.trim() || "",
-    adult: input.adult && input.adult > 0 ? Math.floor(input.adult) : 0,
-    child: input.child && input.child > 0 ? Math.floor(input.child) : 0,
-    baby: input.baby && input.baby > 0 ? Math.floor(input.baby) : 0,
-    priceRange: input.priceRange?.trim() || "",
-    minPrice:
-      input.minPrice && input.minPrice > 0 ? Math.floor(input.minPrice) : 0,
-    maxPrice:
-      input.maxPrice && input.maxPrice > 0 ? Math.floor(input.maxPrice) : 0,
-    durationBucket: input.durationBucket?.trim() || "",
-    vehicle: input.vehicle?.trim() || "",
-    hotelStar:
-      input.hotelStar && input.hotelStar > 0 ? Math.floor(input.hotelStar) : 0,
-    tags: Array.isArray(input.tags)
-      ? input.tags.map((t) => t.trim().toUpperCase()).filter(Boolean)
-      : [],
-    dealOnly: Boolean(input.dealOnly),
-    sort: input.sort?.trim() || "",
-    page,
-    limit,
-  };
-
+  const normalized = normalizeToursQueryInput(input, categoryIds, page, limit);
   const result = await executeToursQueryCached(JSON.stringify(normalized));
   return { ...result, categoryInfo };
 });

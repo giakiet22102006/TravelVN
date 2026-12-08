@@ -23,6 +23,8 @@ export default tseslint.config(
 
       // Clean-code guardrails
       "no-empty": "error",
+      "no-var": "error",
+      eqeqeq: ["warn", "smart"],
       "max-depth": ["warn", 3],
       "no-console": "warn",
       "@typescript-eslint/no-unused-vars": [

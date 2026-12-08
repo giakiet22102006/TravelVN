@@ -37,6 +37,91 @@ export async function GET(
   }
 }
 
+async function buildNewsPatchData(
+  body: Record<string, unknown>,
+  existingTitle: string,
+  id: string,
+  adminId: string
+): Promise<{ data?: Record<string, unknown>; error?: NextResponse }> {
+  const data: Record<string, unknown> = { updatedById: adminId };
+
+  if (typeof body.title === "string") {
+    const nextTitle = body.title.trim();
+    if (!nextTitle) {
+      return {
+        error: NextResponse.json(
+          { message: "Tiêu đề không được để trống" },
+          { status: 400 }
+        ),
+      };
+    }
+    data.title = nextTitle;
+    if (nextTitle !== existingTitle) {
+      data.slug = await generateUniqueNewsSlug(nextTitle, id);
+    }
+  }
+
+  if (typeof body.category === "string") {
+    data.category = body.category.trim() || "Cẩm nang du lịch";
+  }
+  if (typeof body.excerpt === "string") {
+    const nextExcerpt = body.excerpt.trim();
+    if (!nextExcerpt) {
+      return {
+        error: NextResponse.json(
+          { message: "Mô tả ngắn không được để trống" },
+          { status: 400 }
+        ),
+      };
+    }
+    data.excerpt = nextExcerpt;
+  }
+  if (typeof body.content === "string") {
+    const nextContent = body.content.trim();
+    if (!nextContent) {
+      return {
+        error: NextResponse.json(
+          { message: "Nội dung không được để trống" },
+          { status: 400 }
+        ),
+      };
+    }
+    data.content = nextContent;
+  }
+
+  applyNewsMetaPatch(body, data);
+  return { data };
+}
+
+function applyNewsMetaPatch(
+  body: Record<string, unknown>,
+  data: Record<string, unknown>
+) {
+  if ("avatar" in body) {
+    data.avatar = body.avatar ? String(body.avatar).trim() : null;
+  }
+  if ("featured" in body) {
+    data.featured = Boolean(body.featured);
+  }
+  if ("relatedDestination" in body) {
+    data.relatedDestination = body.relatedDestination
+      ? String(body.relatedDestination).trim()
+      : null;
+  }
+  if ("position" in body) {
+    data.position = Math.max(1, Math.floor(Number(body.position || 1) || 1));
+  }
+  if (body.status === "ACTIVE" || body.status === "INACTIVE") {
+    data.status = body.status as RecordStatus;
+  }
+  if (body.publishedAt) {
+    const dt = new Date(String(body.publishedAt));
+    if (!Number.isNaN(dt.getTime())) {
+      data.publishedAt = dt;
+    }
+  }
+}
+
 export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -57,75 +142,13 @@ export async function PATCH(
       );
     }
 
-    const body = await req.json();
-    const data: Record<string, unknown> = {
-      updatedById: admin.id,
-    };
-
-    if (typeof body.title === "string") {
-      const nextTitle = body.title.trim();
-      if (!nextTitle) {
-        return NextResponse.json(
-          { message: "Tiêu đề không được để trống" },
-          { status: 400 }
-        );
-      }
-      data.title = nextTitle;
-      if (nextTitle !== existing.title) {
-        data.slug = await generateUniqueNewsSlug(nextTitle, id);
-      }
-    }
-
-    if (typeof body.category === "string") {
-      data.category = body.category.trim() || "Cẩm nang du lịch";
-    }
-    if (typeof body.excerpt === "string") {
-      const nextExcerpt = body.excerpt.trim();
-      if (!nextExcerpt) {
-        return NextResponse.json(
-          { message: "Mô tả ngắn không được để trống" },
-          { status: 400 }
-        );
-      }
-      data.excerpt = nextExcerpt;
-    }
-    if (typeof body.content === "string") {
-      const nextContent = body.content.trim();
-      if (!nextContent) {
-        return NextResponse.json(
-          { message: "Nội dung không được để trống" },
-          { status: 400 }
-        );
-      }
-      data.content = nextContent;
-    }
-    if ("avatar" in body) {
-      data.avatar = body.avatar ? String(body.avatar).trim() : null;
-    }
-    if ("featured" in body) {
-      data.featured = Boolean(body.featured);
-    }
-    if ("relatedDestination" in body) {
-      data.relatedDestination = body.relatedDestination
-        ? String(body.relatedDestination).trim()
-        : null;
-    }
-    if ("position" in body) {
-      data.position = Math.max(1, Math.floor(Number(body.position || 1) || 1));
-    }
-    if (body.status === "ACTIVE" || body.status === "INACTIVE") {
-      data.status = body.status as RecordStatus;
-    }
-    if (body.publishedAt) {
-      const dt = new Date(String(body.publishedAt));
-      if (!Number.isNaN(dt.getTime())) {
-        data.publishedAt = dt;
-      }
-    }
+    const body = (await req.json()) as Record<string, unknown>;
+    const built = await buildNewsPatchData(body, existing.title, id, admin.id);
+    if (built.error || !built.data) return built.error!;
 
     const updated = await prisma.newsArticle.update({
       where: { id },
-      data,
+      data: built.data,
     });
 
     revalidateClientNewsCache();

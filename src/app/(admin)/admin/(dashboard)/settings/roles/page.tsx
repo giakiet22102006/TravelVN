@@ -22,6 +22,21 @@ interface RoleRow {
   _count?: { accounts: number };
 }
 
+type RoleDeleteConfirmState =
+  | { kind: "one"; id: string; name: string }
+  | { kind: "bulk"; count: number }
+  | null;
+
+function getRoleDeleteDescription(confirmState: RoleDeleteConfirmState): string {
+  if (confirmState?.kind === "one") {
+    return `Bạn có chắc muốn xóa nhóm quyền "${confirmState.name}"?`;
+  }
+  if (confirmState?.kind === "bulk") {
+    return `Bạn có chắc muốn xóa ${confirmState.count} nhóm quyền đã chọn?`;
+  }
+  return "";
+}
+
 export default function AdminRolesPage() {
   const { hasPermission } = useAdminPermissions();
   const canView = hasPermission("role_view");
@@ -406,13 +421,7 @@ export default function AdminRolesPage() {
       <ConfirmModal
         open={Boolean(confirmState)}
         title="Xác nhận xóa nhóm quyền"
-        description={
-          confirmState?.kind === "one"
-            ? `Bạn có chắc muốn xóa nhóm quyền "${confirmState.name}"?`
-            : confirmState?.kind === "bulk"
-              ? `Bạn có chắc muốn xóa ${confirmState.count} nhóm quyền đã chọn?`
-              : ""
-        }
+        description={getRoleDeleteDescription(confirmState)}
         confirmLabel="Xóa nhóm quyền"
         loading={confirmLoading}
         onConfirm={executeConfirm}

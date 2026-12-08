@@ -10,28 +10,50 @@ import { SocialOAuthButtons } from "@/components/client/SocialOAuthButtons";
 const DUMMY_ORIGIN = "http://localhost";
 const SENTINEL_ORIGIN = "http://sentinel.invalid";
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function isUnsafePathString(value: string): boolean {
+  return (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.startsWith("/\\") ||
+    value.includes("\\") ||
+    hasAsciiControlChar(value)
+  );
+}
+
+function isAllowedUrlForOrigin(
+  parsed: URL,
+  expectedOrigin: string,
+  expectedHost: string
+): boolean {
+  return (
+    parsed.origin === expectedOrigin &&
+    parsed.host === expectedHost &&
+    parsed.username === "" &&
+    parsed.password === "" &&
+    parsed.pathname.startsWith("/") &&
+    !parsed.pathname.startsWith("//") &&
+    !parsed.pathname.startsWith("/\\")
+  );
+}
+
 function sanitizeNextPath(raw: string | null | undefined): string | null {
   const rawNext = (raw || "").trim();
-  if (
-    !rawNext.startsWith("/") ||
-    rawNext.startsWith("//") ||
-    rawNext.startsWith("/\\") ||
-    rawNext.includes("\\") ||
-    /[\u0000-\u001f\u007f]/.test(rawNext)
-  ) {
+  if (isUnsafePathString(rawNext)) {
     return null;
   }
 
   try {
     const parsed = new URL(rawNext, DUMMY_ORIGIN);
     if (
-      parsed.origin !== DUMMY_ORIGIN ||
-      parsed.host !== "localhost" ||
-      parsed.username !== "" ||
-      parsed.password !== "" ||
-      !parsed.pathname.startsWith("/") ||
-      parsed.pathname.startsWith("//") ||
-      parsed.pathname.startsWith("/\\") ||
+      !isAllowedUrlForOrigin(parsed, DUMMY_ORIGIN, "localhost") ||
       /%5c/i.test(parsed.pathname)
     ) {
       return null;
@@ -39,11 +61,7 @@ function sanitizeNextPath(raw: string | null | undefined): string | null {
 
     const candidate = `${parsed.pathname}${parsed.search}${parsed.hash}`;
     if (
-      !candidate.startsWith("/") ||
-      candidate.startsWith("//") ||
-      candidate.startsWith("/\\") ||
-      candidate.includes("\\") ||
-      /[\u0000-\u001f\u007f]/.test(candidate) ||
+      isUnsafePathString(candidate) ||
       /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(candidate)
     ) {
       return null;
@@ -51,13 +69,7 @@ function sanitizeNextPath(raw: string | null | undefined): string | null {
 
     const reparsed = new URL(candidate, SENTINEL_ORIGIN);
     if (
-      reparsed.origin !== SENTINEL_ORIGIN ||
-      reparsed.host !== "sentinel.invalid" ||
-      reparsed.username !== "" ||
-      reparsed.password !== "" ||
-      !reparsed.pathname.startsWith("/") ||
-      reparsed.pathname.startsWith("//") ||
-      reparsed.pathname.startsWith("/\\")
+      !isAllowedUrlForOrigin(reparsed, SENTINEL_ORIGIN, "sentinel.invalid")
     ) {
       return null;
     }

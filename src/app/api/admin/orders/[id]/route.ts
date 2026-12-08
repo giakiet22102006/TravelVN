@@ -104,6 +104,399 @@ export async function GET(
   }
 }
 
+interface ParsedOrderUpdateInput {
+  cancelRequestAction: "APPROVE" | "REJECT" | null;
+  fullName: string;
+  phone: string;
+  email: string | null | undefined;
+  note: string | null;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  nextStatus: OrderStatus;
+  nextRefundStatus: RefundStatus | undefined;
+}
+
+function pickEnumValue<T extends string>(
+  values: readonly T[],
+  raw: unknown,
+  fallback: T
+): T {
+  return values.includes(raw as T) ? (raw as T) : fallback;
+}
+
+async function parseOrderUpdateInput(
+  req: NextRequest
+): Promise<
+  | { ok: true; data: ParsedOrderUpdateInput }
+  | { ok: false; response: NextResponse }
+> {
+  let body: Record<string, unknown>;
+  try {
+    const raw = await req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { message: "Dữ liệu cập nhật đơn hàng không hợp lệ" },
+          { status: 400 }
+        ),
+      };
+    }
+    body = raw as Record<string, unknown>;
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Payload JSON không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const cancelRequestAction =
+    body.cancelRequestAction === "APPROVE" ||
+    body.cancelRequestAction === "REJECT"
+      ? body.cancelRequestAction
+      : null;
+
+  const fullName = String(body.fullName || "").trim();
+  const phone = String(body.phone || "").trim();
+  const email =
+    body.email !== undefined
+      ? body.email
+        ? String(body.email).trim()
+        : null
+      : undefined;
+  const note = body.note ? String(body.note).trim() : null;
+
+  if (!cancelRequestAction && !fullName) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Tên khách hàng không được để trống" },
+        { status: 400 }
+      ),
+    };
+  }
+  if (!cancelRequestAction && !phone) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Số điện thoại không được để trống" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const nextRefundStatus = Object.values(RefundStatus).includes(
+    body.refundStatus as RefundStatus
+  )
+    ? (body.refundStatus as RefundStatus)
+    : undefined;
+
+  return {
+    ok: true,
+    data: {
+      cancelRequestAction,
+      fullName,
+      phone,
+      email,
+      note,
+      paymentMethod: pickEnumValue(
+        Object.values(PaymentMethod),
+        body.paymentMethod,
+        PaymentMethod.CASH
+      ),
+      paymentStatus: pickEnumValue(
+        Object.values(PaymentStatus),
+        body.paymentStatus,
+        PaymentStatus.UNPAID
+      ),
+      nextStatus: pickEnumValue(
+        Object.values(OrderStatus),
+        body.status,
+        OrderStatus.INITIAL
+      ),
+      nextRefundStatus,
+    },
+  };
+}
+
+type OrderWithItems = NonNullable<
+  Awaited<
+    ReturnType<
+      typeof prisma.order.findFirst<{
+        include: { items: true };
+      }>
+    >
+  >
+>;
+
+async function approveCancelRequestTx(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  existing: OrderWithItems,
+  adminId: string
+) {
+  if (existing.cancelRequestStatus !== CancelRequestStatus.REQUESTED) {
+    throw new OrderUpdateError(
+      "Đơn hàng không có yêu cầu hủy đang chờ duyệt.",
+      409
+    );
+  }
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const restorableItems = existing.items.filter(
+    (it) => !it.departureDate || it.departureDate >= startOfToday
+  );
+
+  if (existing.status !== OrderStatus.CANCELLED && restorableItems.length > 0) {
+    await restoreOrderInventory(tx, restorableItems);
+  }
+  await revokeEarnedPointsOnRefundTx(tx, existing.id);
+  await refundRedeemedPointsIfAnyTx(
+    tx,
+    existing.id,
+    "Hoàn điểm do duyệt yêu cầu hủy tour"
+  );
+  if (existing.paymentStatus === PaymentStatus.UNPAID) {
+    await releaseCouponUsageTx(tx, existing.couponCode);
+  }
+
+  const isPaid = existing.paymentStatus === PaymentStatus.PAID;
+  const savedOrder = await tx.order.update({
+    where: { id: existing.id },
+    data: {
+      status: OrderStatus.CANCELLED,
+      cancelReason: "CUSTOMER_CANCEL_APPROVED",
+      cancelRequestStatus: CancelRequestStatus.APPROVED,
+      refundStatus: isPaid ? RefundStatus.REFUNDED : existing.refundStatus,
+      updatedById: adminId,
+    },
+    include: {
+      items: true,
+      updatedBy: { select: { id: true, fullName: true } },
+    },
+  });
+
+  const emailKind: OrderStatusEmailKind = isPaid ? "REFUNDED" : "CANCELLED";
+  return {
+    item: savedOrder,
+    emailKind,
+    message: isPaid
+      ? "Đã chấp nhận yêu cầu hủy và đánh dấu đã hoàn tiền!"
+      : "Đã chấp nhận yêu cầu hủy đơn hàng!",
+  };
+}
+
+async function rejectCancelRequestTx(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  existing: OrderWithItems,
+  adminId: string
+) {
+  if (existing.cancelRequestStatus !== CancelRequestStatus.REQUESTED) {
+    throw new OrderUpdateError(
+      "Đơn hàng không có yêu cầu hủy đang chờ duyệt.",
+      409
+    );
+  }
+
+  const resetRefund =
+    existing.refundStatus === RefundStatus.REFUND_REQUIRED &&
+    existing.status !== OrderStatus.CANCELLED
+      ? RefundStatus.NONE
+      : existing.refundStatus;
+
+  const savedOrder = await tx.order.update({
+    where: { id: existing.id },
+    data: {
+      cancelRequestStatus: CancelRequestStatus.REJECTED,
+      refundStatus: resetRefund,
+      updatedById: adminId,
+    },
+    include: {
+      items: true,
+      updatedBy: { select: { id: true, fullName: true } },
+    },
+  });
+
+  return {
+    item: savedOrder,
+    emailKind: null as OrderStatusEmailKind | null,
+    message: "Đã từ chối yêu cầu hủy đơn hàng.",
+  };
+}
+
+async function syncInventoryOnOrderTransitionTx(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  existing: OrderWithItems,
+  nextStatus: OrderStatus
+) {
+  if (existing.status !== "CANCELLED" && nextStatus === "CANCELLED") {
+    await restoreOrderInventory(tx, existing.items);
+    await refundRedeemedPointsIfAnyTx(
+      tx,
+      existing.id,
+      "Hoàn điểm do Admin hủy đơn"
+    );
+    if (existing.paymentStatus === PaymentStatus.UNPAID) {
+      await releaseCouponUsageTx(tx, existing.couponCode);
+    }
+    return;
+  }
+
+  if (existing.status !== "CANCELLED" || nextStatus === "CANCELLED") {
+    return;
+  }
+
+  for (const item of existing.items) {
+    if (!item.tourId) continue;
+    const ok = await reserveOrderItemStock(tx, {
+      tourId: item.tourId,
+      departureId: item.departureId,
+      quantityAdult: item.quantityAdult,
+      quantityChild: item.quantityChild,
+      quantityBaby: item.quantityBaby,
+    });
+    if (!ok) {
+      throw new OrderUpdateError(
+        `Tour "${item.name}" không còn đủ chỗ trống để kích hoạt lại đơn hàng`,
+        409
+      );
+    }
+  }
+
+  const reconcile = await reconcileRedeemedPointsOnReopenTx(tx, {
+    id: existing.id,
+    userId: existing.userId,
+    pointsRedeemed: existing.pointsRedeemed,
+  });
+  if (reconcile.insufficient) {
+    throw new OrderUpdateError(
+      "Khách hàng không còn đủ điểm thưởng để kích hoạt lại đơn hàng đã hoàn điểm.",
+      409
+    );
+  }
+}
+
+function buildOrderTransitionPatches(
+  existing: OrderWithItems,
+  nextStatus: OrderStatus,
+  paymentStatus: PaymentStatus
+) {
+  const cancelReasonUpdate =
+    existing.status !== "CANCELLED" && nextStatus === "CANCELLED"
+      ? { cancelReason: "ADMIN_CANCELLED" }
+      : existing.status === "CANCELLED" && nextStatus !== "CANCELLED"
+        ? { cancelReason: null }
+        : {};
+
+  const paidAtUpdate =
+    existing.paymentStatus !== PaymentStatus.PAID &&
+    paymentStatus === PaymentStatus.PAID
+      ? { paidAt: existing.paidAt ?? new Date() }
+      : {};
+
+  return { ...cancelReasonUpdate, ...paidAtUpdate };
+}
+
+async function applyStandardOrderUpdateTx(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  existing: OrderWithItems,
+  input: ParsedOrderUpdateInput,
+  adminId: string
+) {
+  const {
+    fullName,
+    phone,
+    email,
+    note,
+    paymentMethod,
+    paymentStatus,
+    nextStatus,
+    nextRefundStatus,
+  } = input;
+
+  if (
+    existing.paymentStatus === PaymentStatus.PAID &&
+    paymentStatus === PaymentStatus.UNPAID &&
+    (nextStatus === OrderStatus.CANCELLED || Boolean(existing.paymentRef))
+  ) {
+    throw new OrderUpdateError(
+      "Đơn hàng đã được thanh toán trước đó. Vui lòng tải lại trang trước khi cập nhật hoặc hoàn tiền.",
+      409
+    );
+  }
+
+  await syncInventoryOnOrderTransitionTx(tx, existing, nextStatus);
+
+  const transitionPatches = buildOrderTransitionPatches(
+    existing,
+    nextStatus,
+    paymentStatus
+  );
+
+  const savedOrder = await tx.order.update({
+    where: { id: existing.id },
+    data: {
+      fullName,
+      phone,
+      ...(email !== undefined ? { email } : {}),
+      note,
+      paymentMethod,
+      paymentStatus,
+      ...(nextRefundStatus !== undefined
+        ? { refundStatus: nextRefundStatus }
+        : {}),
+      status: nextStatus,
+      ...transitionPatches,
+      updatedById: adminId,
+    },
+    include: {
+      items: true,
+      updatedBy: { select: { id: true, fullName: true } },
+    },
+  });
+
+  const effectiveRefundStatus = nextRefundStatus ?? existing.refundStatus;
+  const emailKind = detectStatusEmailKind(
+    {
+      status: existing.status,
+      paymentStatus: existing.paymentStatus,
+      refundStatus: existing.refundStatus,
+    },
+    {
+      status: nextStatus,
+      paymentStatus,
+      refundStatus: effectiveRefundStatus,
+    }
+  );
+
+  if (
+    effectiveRefundStatus === RefundStatus.REFUNDED ||
+    nextStatus === OrderStatus.CANCELLED ||
+    paymentStatus === PaymentStatus.UNPAID
+  ) {
+    await revokeEarnedPointsOnRefundTx(tx, existing.id);
+    return { item: savedOrder, emailKind };
+  }
+
+  if (
+    nextStatus === OrderStatus.APPROVED &&
+    paymentStatus === PaymentStatus.PAID
+  ) {
+    const award = await awardOrderPointsIfEligibleTx(tx, existing.id);
+    if (award.awarded) {
+      return {
+        item: { ...savedOrder, pointsEarned: award.points },
+        emailKind,
+      };
+    }
+  }
+
+  return { item: savedOrder, emailKind };
+}
+
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -114,74 +507,9 @@ export async function PUT(
     const { admin } = auth;
 
     const { id } = await params;
-    let body: Record<string, unknown>;
-    try {
-      const raw = await req.json();
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        return NextResponse.json(
-          { message: "Dữ liệu cập nhật đơn hàng không hợp lệ" },
-          { status: 400 }
-        );
-      }
-      body = raw as Record<string, unknown>;
-    } catch {
-      return NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      );
-    }
-
-    const cancelRequestAction =
-      body.cancelRequestAction === "APPROVE" ||
-      body.cancelRequestAction === "REJECT"
-        ? body.cancelRequestAction
-        : null;
-
-    const fullName = String(body.fullName || "").trim();
-    const phone = String(body.phone || "").trim();
-    const email =
-      body.email !== undefined
-        ? body.email
-          ? String(body.email).trim()
-          : null
-        : undefined;
-    const note = body.note ? String(body.note).trim() : null;
-
-    if (!cancelRequestAction) {
-      if (!fullName) {
-        return NextResponse.json(
-          { message: "Tên khách hàng không được để trống" },
-          { status: 400 }
-        );
-      }
-      if (!phone) {
-        return NextResponse.json(
-          { message: "Số điện thoại không được để trống" },
-          { status: 400 }
-        );
-      }
-    }
-
-    const paymentMethod = Object.values(PaymentMethod).includes(
-      body.paymentMethod as PaymentMethod
-    )
-      ? (body.paymentMethod as PaymentMethod)
-      : PaymentMethod.CASH;
-    const paymentStatus = Object.values(PaymentStatus).includes(
-      body.paymentStatus as PaymentStatus
-    )
-      ? (body.paymentStatus as PaymentStatus)
-      : PaymentStatus.UNPAID;
-    const nextStatus = Object.values(OrderStatus).includes(
-      body.status as OrderStatus
-    )
-      ? (body.status as OrderStatus)
-      : OrderStatus.INITIAL;
-    const nextRefundStatus = Object.values(RefundStatus).includes(
-      body.refundStatus as RefundStatus
-    )
-      ? (body.refundStatus as RefundStatus)
-      : undefined;
+    const parsedInput = await parseOrderUpdateInput(req);
+    if (!parsedInput.ok) return parsedInput.response;
+    const { cancelRequestAction } = parsedInput.data;
 
     const txResult = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "id" = ${id} FOR UPDATE`;
@@ -196,229 +524,14 @@ export async function PUT(
       }
 
       if (cancelRequestAction === "APPROVE") {
-        if (existing.cancelRequestStatus !== CancelRequestStatus.REQUESTED) {
-          throw new OrderUpdateError(
-            "Đơn hàng không có yêu cầu hủy đang chờ duyệt.",
-            409
-          );
-        }
-
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0);
-        const restorableItems = existing.items.filter(
-          (it) => !it.departureDate || it.departureDate >= startOfToday
-        );
-
-        if (existing.status !== OrderStatus.CANCELLED && restorableItems.length > 0) {
-          await restoreOrderInventory(tx, restorableItems);
-        }
-        await revokeEarnedPointsOnRefundTx(tx, existing.id);
-        await refundRedeemedPointsIfAnyTx(
-          tx,
-          existing.id,
-          "Hoàn điểm do duyệt yêu cầu hủy tour"
-        );
-        if (existing.paymentStatus === PaymentStatus.UNPAID) {
-          await releaseCouponUsageTx(tx, existing.couponCode);
-        }
-
-        const nextRefund =
-          existing.paymentStatus === PaymentStatus.PAID
-            ? RefundStatus.REFUNDED
-            : existing.refundStatus;
-
-        const savedOrder = await tx.order.update({
-          where: { id },
-          data: {
-            status: OrderStatus.CANCELLED,
-            cancelReason: "CUSTOMER_CANCEL_APPROVED",
-            cancelRequestStatus: CancelRequestStatus.APPROVED,
-            refundStatus: nextRefund,
-            updatedById: admin.id,
-          },
-          include: {
-            items: true,
-            updatedBy: { select: { id: true, fullName: true } },
-          },
-        });
-
-        const emailKind: OrderStatusEmailKind =
-          existing.paymentStatus === PaymentStatus.PAID
-            ? "REFUNDED"
-            : "CANCELLED";
-        return {
-          item: savedOrder,
-          emailKind,
-          message:
-            existing.paymentStatus === PaymentStatus.PAID
-              ? "Đã chấp nhận yêu cầu hủy và đánh dấu đã hoàn tiền!"
-              : "Đã chấp nhận yêu cầu hủy đơn hàng!",
-        };
+        return approveCancelRequestTx(tx, existing, admin.id);
       }
 
       if (cancelRequestAction === "REJECT") {
-        if (existing.cancelRequestStatus !== CancelRequestStatus.REQUESTED) {
-          throw new OrderUpdateError(
-            "Đơn hàng không có yêu cầu hủy đang chờ duyệt.",
-            409
-          );
-        }
-
-        const resetRefund =
-          existing.refundStatus === RefundStatus.REFUND_REQUIRED &&
-          existing.status !== OrderStatus.CANCELLED
-            ? RefundStatus.NONE
-            : existing.refundStatus;
-
-        const savedOrder = await tx.order.update({
-          where: { id },
-          data: {
-            cancelRequestStatus: CancelRequestStatus.REJECTED,
-            refundStatus: resetRefund,
-            updatedById: admin.id,
-          },
-          include: {
-            items: true,
-            updatedBy: { select: { id: true, fullName: true } },
-          },
-        });
-
-        return {
-          item: savedOrder,
-          emailKind: null,
-          message: "Đã từ chối yêu cầu hủy đơn hàng.",
-        };
+        return rejectCancelRequestTx(tx, existing, admin.id);
       }
 
-      if (
-        existing.paymentStatus === PaymentStatus.PAID &&
-        paymentStatus === PaymentStatus.UNPAID &&
-        (nextStatus === OrderStatus.CANCELLED || Boolean(existing.paymentRef))
-      ) {
-        throw new OrderUpdateError(
-          "Đơn hàng đã được thanh toán trước đó. Vui lòng tải lại trang trước khi cập nhật hoặc hoàn tiền.",
-          409
-        );
-      }
-
-      // Restore tour/departure inventory atomically when cancelling a non-cancelled order
-      if (existing.status !== "CANCELLED" && nextStatus === "CANCELLED") {
-        await restoreOrderInventory(tx, existing.items);
-        await refundRedeemedPointsIfAnyTx(
-          tx,
-          existing.id,
-          "Hoàn điểm do Admin hủy đơn"
-        );
-        if (existing.paymentStatus === PaymentStatus.UNPAID) {
-          await releaseCouponUsageTx(tx, existing.couponCode);
-        }
-      }
-
-      // Re-reserve tour/departure inventory if restoring a cancelled order back to active processing
-      if (existing.status === "CANCELLED" && nextStatus !== "CANCELLED") {
-        for (const item of existing.items) {
-          if (!item.tourId) continue;
-          const ok = await reserveOrderItemStock(tx, {
-            tourId: item.tourId,
-            departureId: item.departureId,
-            quantityAdult: item.quantityAdult,
-            quantityChild: item.quantityChild,
-            quantityBaby: item.quantityBaby,
-          });
-          if (!ok) {
-            throw new OrderUpdateError(
-              `Tour "${item.name}" không còn đủ chỗ trống để kích hoạt lại đơn hàng`,
-              409
-            );
-          }
-        }
-
-        const reconcile = await reconcileRedeemedPointsOnReopenTx(tx, {
-          id: existing.id,
-          userId: existing.userId,
-          pointsRedeemed: existing.pointsRedeemed,
-        });
-        if (reconcile.insufficient) {
-          throw new OrderUpdateError(
-            "Khách hàng không còn đủ điểm thưởng để kích hoạt lại đơn hàng đã hoàn điểm.",
-            409
-          );
-        }
-      }
-
-      const cancelReasonUpdate =
-        existing.status !== "CANCELLED" && nextStatus === "CANCELLED"
-          ? { cancelReason: "ADMIN_CANCELLED" }
-          : existing.status === "CANCELLED" && nextStatus !== "CANCELLED"
-            ? { cancelReason: null }
-            : {};
-
-      const paidAtUpdate =
-        existing.paymentStatus !== PaymentStatus.PAID &&
-        paymentStatus === PaymentStatus.PAID
-          ? { paidAt: existing.paidAt ?? new Date() }
-          : {};
-
-      const savedOrder = await tx.order.update({
-        where: { id },
-        data: {
-          fullName,
-          phone,
-          ...(email !== undefined ? { email } : {}),
-          note,
-          paymentMethod,
-          paymentStatus,
-          ...(nextRefundStatus !== undefined
-            ? { refundStatus: nextRefundStatus }
-            : {}),
-          status: nextStatus,
-          ...cancelReasonUpdate,
-          ...paidAtUpdate,
-          updatedById: admin.id,
-        },
-        include: {
-          items: true,
-          updatedBy: { select: { id: true, fullName: true } },
-        },
-      });
-
-      const effectiveRefundStatus = nextRefundStatus ?? existing.refundStatus;
-      const emailKind = detectStatusEmailKind(
-        {
-          status: existing.status,
-          paymentStatus: existing.paymentStatus,
-          refundStatus: existing.refundStatus,
-        },
-        {
-          status: nextStatus,
-          paymentStatus,
-          refundStatus: effectiveRefundStatus,
-        }
-      );
-
-      if (
-        effectiveRefundStatus === RefundStatus.REFUNDED ||
-        nextStatus === OrderStatus.CANCELLED ||
-        paymentStatus === PaymentStatus.UNPAID
-      ) {
-        await revokeEarnedPointsOnRefundTx(tx, existing.id);
-        return { item: savedOrder, emailKind };
-      }
-
-      if (
-        nextStatus === OrderStatus.APPROVED &&
-        paymentStatus === PaymentStatus.PAID
-      ) {
-        const award = await awardOrderPointsIfEligibleTx(tx, existing.id);
-        if (award.awarded) {
-          return {
-            item: { ...savedOrder, pointsEarned: award.points },
-            emailKind,
-          };
-        }
-      }
-
-      return { item: savedOrder, emailKind };
+      return applyStandardOrderUpdateTx(tx, existing, parsedInput.data, admin.id);
     });
 
     const updated = txResult.item;

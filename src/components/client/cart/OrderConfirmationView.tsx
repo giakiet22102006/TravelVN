@@ -40,6 +40,173 @@ interface OrderConfirmationViewProps {
   onSubmitQuickRegister: (e: React.FormEvent) => void;
 }
 
+function getConfirmationHeaderCopy(
+  isPaid: boolean,
+  isCancelled: boolean,
+  refundStatus: string | null | undefined
+) {
+  if (isPaid && !isCancelled) {
+    return {
+      iconClass: "bg-status-success-bg text-status-success",
+      title: "Thanh Toán & Xác Nhận Thành Công!",
+      subtitle:
+        "Hệ thống đã ghi nhận thanh toán và xuất e-Voucher điện tử cho hành trình của bạn.",
+      badgeClass:
+        "bg-status-success-bg border-status-success-border text-status-success",
+      badgeText: "Đã thanh toán",
+    };
+  }
+  if (isCancelled) {
+    return {
+      iconClass: "bg-status-danger-bg text-status-danger",
+      title: "Đơn Hàng Đã Hủy / Hết Thời Gian Giữ Chỗ",
+      subtitle:
+        refundStatus === "REFUND_REQUIRED"
+          ? "Thanh toán đến sau khi hết hạn giữ chỗ. Bộ phận CSKH VN.TRAVEL đã tiếp nhận yêu cầu hoàn tiền cho bạn."
+          : "Thời gian giữ chỗ 15 phút đã kết thúc và số chỗ đã được hoàn trả.",
+      badgeClass:
+        "bg-status-danger-bg border-status-danger-border text-status-danger",
+      badgeText: "Đã hủy",
+    };
+  }
+  return {
+    iconClass: "bg-client-soft text-client-primary",
+    title: "Đặt Tour Thành Công!",
+    subtitle:
+      "Cảm ơn bạn đã đặt tour tại VN.TRAVEL. Vui lòng hoàn tất thanh toán để kích hoạt e-Voucher tự động.",
+    badgeClass:
+      "bg-status-warn-bg border-status-warn-border text-status-warn",
+    badgeText: "Chờ thanh toán",
+  };
+}
+
+function PendingPaymentInstructions({
+  order,
+  sandboxEnabled,
+  simulatingSandbox,
+  sandboxNotice,
+  onSimulateSandboxPayment,
+}: {
+  order: CreatedOrderResponse;
+  sandboxEnabled: boolean;
+  simulatingSandbox: boolean;
+  sandboxNotice: string | null;
+  onSimulateSandboxPayment: () => void;
+}) {
+  return (
+    <>
+      {order.paymentMethod === "BANK_TRANSFER" && (
+        <BankTransferInfoBox orderCode={order.code} amount={order.total} />
+      )}
+      {order.paymentMethod === "MOMO" && (
+        <div className="mt-4 bg-status-warn-bg border border-status-warn-border rounded-[12px] p-4 text-[13px] text-status-warn">
+          Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng liên hệ
+          CSKH để chuyển sang Chuyển khoản VietQR hoặc tiền mặt cho đơn{" "}
+          <strong className="tabular-nums">{order.code}</strong>.
+        </div>
+      )}
+
+      {sandboxEnabled && order.paymentMethod !== "CASH" && (
+        <div className="mt-4 rounded-[12px] border border-client-border bg-surface-page p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-[13px] text-ink">
+            <p className="font-bold text-client-primary flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4" />
+              <span>Chế độ kiểm thử thanh toán (Sandbox Webhook)</span>
+            </p>
+            <p className="text-ink-muted text-[12px] mt-0.5">
+              Bấm nút bên cạnh để giả lập ngân hàng gửi Webhook ký HMAC xác nhận
+              thanh toán ngay lập tức.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={simulatingSandbox}
+            onClick={onSimulateSandboxPayment}
+            className="shrink-0 px-4 py-2.5 rounded-[8px] bg-client-accent hover:bg-client-accent-hover disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+          >
+            {simulatingSandbox && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>Mô phỏng thanh toán thành công</span>
+          </button>
+        </div>
+      )}
+
+      {sandboxNotice && (
+        <p className="mt-2 text-[12px] text-status-danger font-medium">
+          {sandboxNotice}
+        </p>
+      )}
+    </>
+  );
+}
+
+function OrderSummaryDetailsGrid({ order }: { order: CreatedOrderResponse }) {
+  return (
+    <div className="py-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-[14px] border-b border-subtle">
+      <div>
+        <span className="text-ink-muted">Khách hàng:</span>{" "}
+        <strong className="text-ink">{order.fullName}</strong>
+      </div>
+      <div>
+        <span className="text-ink-muted">Số điện thoại:</span>{" "}
+        <strong className="text-ink tabular-nums">{order.phone}</strong>
+      </div>
+      {order.email && (
+        <div>
+          <span className="text-ink-muted">Email nhận e-Voucher:</span>{" "}
+          <strong className="text-ink">{order.email}</strong>
+        </div>
+      )}
+      <div>
+        <span className="text-ink-muted">Phương thức thanh toán:</span>{" "}
+        <strong className="text-ink">
+          {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+        </strong>
+      </div>
+      {(order.discount ?? 0) > 0 && (
+        <div>
+          <span className="text-ink-muted">
+            Giảm giá{order.couponCode ? ` (${order.couponCode})` : ""}:
+          </span>{" "}
+          <strong className="text-client-accent tabular-nums">
+            -{formatCurrencyVND(order.discount)}
+          </strong>
+        </div>
+      )}
+      {(order.pointsDiscount ?? 0) > 0 && (
+        <div>
+          <span className="text-ink-muted">Giảm từ điểm thưởng:</span>{" "}
+          <strong className="text-client-accent tabular-nums">
+            -{formatCurrencyVND(order.pointsDiscount!)}
+            {(order.pointsRedeemed ?? 0) > 0
+              ? ` (${order.pointsRedeemed!.toLocaleString("vi-VN")} điểm)`
+              : ""}
+          </strong>
+        </div>
+      )}
+      {(order.pointsEarned ?? 0) > 0 && (
+        <div>
+          <span className="text-ink-muted">Điểm thưởng nhận được:</span>{" "}
+          <strong className="text-status-success tabular-nums">
+            +{order.pointsEarned!.toLocaleString("vi-VN")} điểm
+          </strong>
+        </div>
+      )}
+      <div>
+        <span className="text-ink-muted">Tổng thanh toán:</span>{" "}
+        <strong className="text-client-accent text-[16px] tabular-nums">
+          {formatCurrencyVND(order.total)}
+        </strong>
+      </div>
+      {order.note && (
+        <div className="sm:col-span-2">
+          <span className="text-ink-muted">Ghi chú:</span>{" "}
+          <span className="text-ink">{order.note}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function OrderConfirmationView({
   order,
   fallbackEmail,
@@ -62,6 +229,11 @@ export function OrderConfirmationView({
   const isCancelled = order.status === "CANCELLED";
   const isAwaitingOnline =
     order.status === "INITIAL" && !isPaid && order.paymentMethod !== "CASH";
+  const headerCopy = getConfirmationHeaderCopy(
+    isPaid,
+    isCancelled,
+    order.refundStatus
+  );
 
   const voucherHref = `/orders/${encodeURIComponent(
     order.code
@@ -75,13 +247,7 @@ export function OrderConfirmationView({
       >
         <div className="flex flex-col items-center text-center pb-6 border-b border-subtle">
           <div
-            className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${
-              isCancelled
-                ? "bg-status-danger-bg text-status-danger"
-                : isPaid
-                  ? "bg-status-success-bg text-status-success"
-                  : "bg-client-soft text-client-primary"
-            }`}
+            className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${headerCopy.iconClass}`}
           >
             {isCancelled ? (
               <AlertCircle className="w-9 h-9" />
@@ -91,20 +257,10 @@ export function OrderConfirmationView({
           </div>
 
           <h1 className="text-[24px] sm:text-[28px] font-bold text-ink">
-            {isPaid && !isCancelled
-              ? "Thanh Toán & Xác Nhận Thành Công!"
-              : isCancelled
-                ? "Đơn Hàng Đã Hủy / Hết Thời Gian Giữ Chỗ"
-                : "Đặt Tour Thành Công!"}
+            {headerCopy.title}
           </h1>
           <p className="text-[14px] text-ink-muted mt-1.5 max-w-[540px]">
-            {isPaid && !isCancelled
-              ? "Hệ thống đã ghi nhận thanh toán và xuất e-Voucher điện tử cho hành trình của bạn."
-              : isCancelled
-                ? order.refundStatus === "REFUND_REQUIRED"
-                  ? "Thanh toán đến sau khi hết hạn giữ chỗ. Bộ phận CSKH VN.TRAVEL đã tiếp nhận yêu cầu hoàn tiền cho bạn."
-                  : "Thời gian giữ chỗ 15 phút đã kết thúc và số chỗ đã được hoàn trả."
-                : "Cảm ơn bạn đã đặt tour tại VN.TRAVEL. Vui lòng hoàn tất thanh toán để kích hoạt e-Voucher tự động."}
+            {headerCopy.subtitle}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
@@ -114,19 +270,9 @@ export function OrderConfirmationView({
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-[13px] font-semibold ${
-                isPaid
-                  ? "bg-status-success-bg border-status-success-border text-status-success"
-                  : isCancelled
-                    ? "bg-status-danger-bg border-status-danger-border text-status-danger"
-                    : "bg-status-warn-bg border-status-warn-border text-status-warn"
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-[13px] font-semibold ${headerCopy.badgeClass}`}
             >
-              {isPaid
-                ? "Đã thanh toán"
-                : isCancelled
-                  ? "Đã hủy"
-                  : "Chờ thanh toán"}
+              {headerCopy.badgeText}
             </span>
 
             {order.refundStatus === "REFUND_REQUIRED" && (
@@ -149,69 +295,7 @@ export function OrderConfirmationView({
           )}
         </div>
 
-        <div className="py-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-[14px] border-b border-subtle">
-          <div>
-            <span className="text-ink-muted">Khách hàng:</span>{" "}
-            <strong className="text-ink">{order.fullName}</strong>
-          </div>
-          <div>
-            <span className="text-ink-muted">Số điện thoại:</span>{" "}
-            <strong className="text-ink tabular-nums">{order.phone}</strong>
-          </div>
-          {order.email && (
-            <div>
-              <span className="text-ink-muted">Email nhận e-Voucher:</span>{" "}
-              <strong className="text-ink">{order.email}</strong>
-            </div>
-          )}
-          <div>
-            <span className="text-ink-muted">Phương thức thanh toán:</span>{" "}
-            <strong className="text-ink">
-              {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-            </strong>
-          </div>
-          {(order.discount ?? 0) > 0 && (
-            <div>
-              <span className="text-ink-muted">
-                Giảm giá{order.couponCode ? ` (${order.couponCode})` : ""}:
-              </span>{" "}
-              <strong className="text-client-accent tabular-nums">
-                -{formatCurrencyVND(order.discount)}
-              </strong>
-            </div>
-          )}
-          {(order.pointsDiscount ?? 0) > 0 && (
-            <div>
-              <span className="text-ink-muted">Giảm từ điểm thưởng:</span>{" "}
-              <strong className="text-client-accent tabular-nums">
-                -{formatCurrencyVND(order.pointsDiscount!)}
-                {(order.pointsRedeemed ?? 0) > 0
-                  ? ` (${order.pointsRedeemed!.toLocaleString("vi-VN")} điểm)`
-                  : ""}
-              </strong>
-            </div>
-          )}
-          {(order.pointsEarned ?? 0) > 0 && (
-            <div>
-              <span className="text-ink-muted">Điểm thưởng nhận được:</span>{" "}
-              <strong className="text-status-success tabular-nums">
-                +{order.pointsEarned!.toLocaleString("vi-VN")} điểm
-              </strong>
-            </div>
-          )}
-          <div>
-            <span className="text-ink-muted">Tổng thanh toán:</span>{" "}
-            <strong className="text-client-accent text-[16px] tabular-nums">
-              {formatCurrencyVND(order.total)}
-            </strong>
-          </div>
-          {order.note && (
-            <div className="sm:col-span-2">
-              <span className="text-ink-muted">Ghi chú:</span>{" "}
-              <span className="text-ink">{order.note}</span>
-            </div>
-          )}
-        </div>
+        <OrderSummaryDetailsGrid order={order} />
 
         <OrderClaimBanner
           orderCode={order.code}
@@ -228,53 +312,13 @@ export function OrderConfirmationView({
         />
 
         {!isPaid && !isCancelled && (
-          <>
-            {order.paymentMethod === "BANK_TRANSFER" && (
-              <BankTransferInfoBox
-                orderCode={order.code}
-                amount={order.total}
-              />
-            )}
-            {order.paymentMethod === "MOMO" && (
-              <div className="mt-4 bg-status-warn-bg border border-status-warn-border rounded-[12px] p-4 text-[13px] text-status-warn">
-                Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng
-                liên hệ CSKH để chuyển sang Chuyển khoản VietQR hoặc tiền mặt
-                cho đơn <strong className="tabular-nums">{order.code}</strong>.
-              </div>
-            )}
-
-            {sandboxEnabled && order.paymentMethod !== "CASH" && (
-              <div className="mt-4 rounded-[12px] border border-client-border bg-surface-page p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-[13px] text-ink">
-                  <p className="font-bold text-client-primary flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4" />
-                    <span>Chế độ kiểm thử thanh toán (Sandbox Webhook)</span>
-                  </p>
-                  <p className="text-ink-muted text-[12px] mt-0.5">
-                    Bấm nút bên cạnh để giả lập ngân hàng gửi Webhook ký HMAC
-                    xác nhận thanh toán ngay lập tức.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={simulatingSandbox}
-                  onClick={onSimulateSandboxPayment}
-                  className="shrink-0 px-4 py-2.5 rounded-[8px] bg-client-accent hover:bg-client-accent-hover disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  {simulatingSandbox && (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  )}
-                  <span>Mô phỏng thanh toán thành công</span>
-                </button>
-              </div>
-            )}
-
-            {sandboxNotice && (
-              <p className="mt-2 text-[12px] text-status-danger font-medium">
-                {sandboxNotice}
-              </p>
-            )}
-          </>
+          <PendingPaymentInstructions
+            order={order}
+            sandboxEnabled={sandboxEnabled}
+            simulatingSandbox={simulatingSandbox}
+            sandboxNotice={sandboxNotice}
+            onSimulateSandboxPayment={onSimulateSandboxPayment}
+          />
         )}
 
         <div className="mt-6 space-y-2.5">

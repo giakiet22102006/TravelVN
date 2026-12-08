@@ -52,6 +52,17 @@ function writeGuestWishlistIds(ids: string[]) {
   }
 }
 
+async function fetchGuestWishlistTours(
+  guestIds: string[]
+): Promise<TourCardData[] | null> {
+  const res = await fetch(
+    `/api/client/tours/suggest?ids=${encodeURIComponent(guestIds.join(","))}`
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  return Array.isArray(data.tours) ? data.tours : null;
+}
+
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const { currentUser } = useClientMeta();
   const [tourIds, setTourIds] = useState<string[]>([]);
@@ -70,14 +81,9 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       }
       setLoading(true);
       try {
-        const res = await fetch(
-          `/api/client/tours/suggest?ids=${encodeURIComponent(guestIds.join(","))}`
-        );
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.tours)) {
-            setTours(data.tours);
-          }
+        const fetchedTours = await fetchGuestWishlistTours(guestIds);
+        if (fetchedTours) {
+          setTours(fetchedTours);
         }
       } catch {
         // Ignore transient network failures

@@ -27,20 +27,31 @@ interface AdminAccountFormProps {
   initialData?: AdminAccountFormData;
 }
 
+function getInitialAccountFormValues(initialData?: AdminAccountFormData) {
+  return {
+    fullName: initialData?.fullName || "",
+    email: initialData?.email || "",
+    phone: initialData?.phone || "",
+    roleId: initialData?.roleId || "",
+    positionCompany: initialData?.positionCompany || "",
+    status: (initialData?.status || "ACTIVE") as "INITIAL" | "ACTIVE" | "INACTIVE",
+    avatar: initialData?.avatar || "",
+  };
+}
+
 export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
   const router = useRouter();
-  const [fullName, setFullName] = useState(initialData?.fullName || "");
-  const [email, setEmail] = useState(initialData?.email || "");
-  const [phone, setPhone] = useState(initialData?.phone || "");
-  const [roleId, setRoleId] = useState(initialData?.roleId || "");
-  const [positionCompany, setPositionCompany] = useState(
-    initialData?.positionCompany || ""
-  );
+  const defaults = getInitialAccountFormValues(initialData);
+  const [fullName, setFullName] = useState(defaults.fullName);
+  const [email, setEmail] = useState(defaults.email);
+  const [phone, setPhone] = useState(defaults.phone);
+  const [roleId, setRoleId] = useState(defaults.roleId);
+  const [positionCompany, setPositionCompany] = useState(defaults.positionCompany);
   const [status, setStatus] = useState<"INITIAL" | "ACTIVE" | "INACTIVE">(
-    initialData?.status || "ACTIVE"
+    defaults.status
   );
   const [password, setPassword] = useState("");
-  const [avatar, setAvatar] = useState(initialData?.avatar || "");
+  const [avatar, setAvatar] = useState(defaults.avatar);
 
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [submitting, setSubmitting] = useState(false);

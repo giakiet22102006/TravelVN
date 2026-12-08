@@ -42,6 +42,34 @@ export async function GET() {
   }
 }
 
+async function mergeWishlistTourIds(userId: string, rawIds: unknown[]) {
+  const candidateIds: string[] = Array.from(
+    new Set(
+      rawIds
+        .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+        .map((x) => x.trim())
+    )
+  ).slice(0, 50);
+
+  if (candidateIds.length === 0) return;
+
+  const validTours = await prisma.tour.findMany({
+    where: {
+      id: { in: candidateIds },
+      deleted: false,
+      status: RecordStatus.ACTIVE,
+    },
+    select: { id: true },
+  });
+
+  if (validTours.length === 0) return;
+
+  await prisma.wishlistItem.createMany({
+    data: validTours.map((t) => ({ userId, tourId: t.id })),
+    skipDuplicates: true,
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser();
@@ -61,35 +89,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (Array.isArray(body.mergeTourIds)) {
-      const candidateIds: string[] = Array.from(
-        new Set(
-          (body.mergeTourIds as unknown[])
-            .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
-            .map((x) => x.trim())
-        )
-      ).slice(0, 50);
-
-      if (candidateIds.length > 0) {
-        const validTours = await prisma.tour.findMany({
-          where: {
-            id: { in: candidateIds },
-            deleted: false,
-            status: RecordStatus.ACTIVE,
-          },
-          select: { id: true },
-        });
-
-        if (validTours.length > 0) {
-          await prisma.wishlistItem.createMany({
-            data: validTours.map((t) => ({
-              userId: user.id,
-              tourId: t.id,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      }
-
+      await mergeWishlistTourIds(user.id, body.mergeTourIds as unknown[]);
       const payload = await loadUserWishlist(user.id);
       return NextResponse.json({ action: "merged", ...payload });
     }

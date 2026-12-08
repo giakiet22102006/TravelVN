@@ -1,6 +1,25 @@
 export const DEFAULT_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=82";
 
+function enhanceCloudinaryUrl(parsed: URL, targetWidth: number): string {
+  const marker = "/upload/";
+  const idx = parsed.pathname.indexOf(marker);
+  if (idx === -1) return parsed.toString();
+
+  const afterUpload = parsed.pathname.slice(idx + marker.length);
+  // Only inject default quality/format flags when no transformation segment exists yet
+  const firstSeg = afterUpload.split("/")[0] || "";
+  const hasTransforms =
+    firstSeg.includes(",") || /^(w_|h_|q_|f_|c_|dpr_)/.test(firstSeg);
+  if (hasTransforms) return parsed.toString();
+
+  parsed.pathname =
+    parsed.pathname.slice(0, idx + marker.length) +
+    `f_auto,q_auto:good,w_${targetWidth}/` +
+    afterUpload;
+  return parsed.toString();
+}
+
 /**
  * Enhances external CDN image URLs (Unsplash & Cloudinary) so seeded or Admin-pasted URLs
  * load crisp high-DPI WebP/AVIF imagery straight from regional CDN edges without heavy payloads.
@@ -32,23 +51,7 @@ export function enhanceImageUrl(
     }
 
     if (parsed.hostname === "res.cloudinary.com") {
-      const marker = "/upload/";
-      const idx = parsed.pathname.indexOf(marker);
-      if (idx !== -1) {
-        const afterUpload = parsed.pathname.slice(idx + marker.length);
-        // Only inject default quality/format flags when no transformation segment exists yet
-        const firstSeg = afterUpload.split("/")[0] || "";
-        const hasTransforms =
-          firstSeg.includes(",") ||
-          /^(w_|h_|q_|f_|c_|dpr_)/.test(firstSeg);
-        if (!hasTransforms) {
-          parsed.pathname =
-            parsed.pathname.slice(0, idx + marker.length) +
-            `f_auto,q_auto:good,w_${targetWidth}/` +
-            afterUpload;
-          return parsed.toString();
-        }
-      }
+      return enhanceCloudinaryUrl(parsed, targetWidth);
     }
 
     return parsed.toString();

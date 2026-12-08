@@ -7,50 +7,43 @@ export interface SafeImageType {
   ext: string;
 }
 
+const PNG_MAGIC_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+
+function isJpegBuffer(buffer: Buffer): boolean {
+  return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+}
+
+function isPngBuffer(buffer: Buffer): boolean {
+  return (
+    buffer.length >= PNG_MAGIC_BYTES.length &&
+    PNG_MAGIC_BYTES.every((byte, idx) => buffer[idx] === byte)
+  );
+}
+
+function isGifBuffer(buffer: Buffer): boolean {
+  if (buffer.length < 6) return false;
+  const header6 = buffer.subarray(0, 6).toString("ascii");
+  return header6 === "GIF87a" || header6 === "GIF89a";
+}
+
+function isWebpBuffer(buffer: Buffer): boolean {
+  return (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  );
+}
+
 /**
  * Inspects file magic bytes to allow only genuine raster images (JPEG, PNG, GIF, WebP)
  * and block polyglots, SVG/HTML/XML XSS payloads, or spoofed Content-Type headers.
  */
 export function detectSafeImageType(buffer: Buffer): SafeImageType | null {
   if (buffer.length < 3) return null;
-
-  // JPEG: FF D8 FF
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { mime: "image/jpeg", ext: ".jpg" };
-  }
-
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { mime: "image/png", ext: ".png" };
-  }
-
-  // GIF: GIF87a or GIF89a
-  if (buffer.length >= 6) {
-    const header6 = buffer.subarray(0, 6).toString("ascii");
-    if (header6 === "GIF87a" || header6 === "GIF89a") {
-      return { mime: "image/gif", ext: ".gif" };
-    }
-  }
-
-  // WebP: RIFF....WEBP
-  if (
-    buffer.length >= 12 &&
-    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buffer.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return { mime: "image/webp", ext: ".webp" };
-  }
-
+  if (isJpegBuffer(buffer)) return { mime: "image/jpeg", ext: ".jpg" };
+  if (isPngBuffer(buffer)) return { mime: "image/png", ext: ".png" };
+  if (isGifBuffer(buffer)) return { mime: "image/gif", ext: ".gif" };
+  if (isWebpBuffer(buffer)) return { mime: "image/webp", ext: ".webp" };
   return null;
 }
 

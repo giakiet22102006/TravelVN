@@ -48,31 +48,55 @@ export function isOAuthSandboxEnabled(
 const OAUTH_DUMMY_ORIGIN = "http://localhost";
 const OAUTH_SENTINEL_ORIGIN = "http://sentinel.invalid";
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isUnsafeRelativePath(value: string): boolean {
+  return (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.startsWith("/\\") ||
+    value.includes("\\") ||
+    hasAsciiControlChar(value)
+  );
+}
+
+function isValidParsedOriginPath(
+  parsed: URL,
+  expectedOrigin: string,
+  expectedHost: string
+): boolean {
+  return (
+    parsed.origin === expectedOrigin &&
+    parsed.host === expectedHost &&
+    parsed.username === "" &&
+    parsed.password === "" &&
+    parsed.pathname.startsWith("/") &&
+    !parsed.pathname.startsWith("//") &&
+    !parsed.pathname.startsWith("/\\")
+  );
+}
+
 export function sanitizeRedirectPath(
   raw: string | null | undefined,
   fallback = "/"
 ): string {
   const rawNext = (raw || "").trim();
-  if (
-    !rawNext.startsWith("/") ||
-    rawNext.startsWith("//") ||
-    rawNext.startsWith("/\\") ||
-    rawNext.includes("\\") ||
-    /[\u0000-\u001f\u007f]/.test(rawNext)
-  ) {
+  if (isUnsafeRelativePath(rawNext)) {
     return fallback;
   }
 
   try {
     const parsed = new URL(rawNext, OAUTH_DUMMY_ORIGIN);
     if (
-      parsed.origin !== OAUTH_DUMMY_ORIGIN ||
-      parsed.host !== "localhost" ||
-      parsed.username !== "" ||
-      parsed.password !== "" ||
-      !parsed.pathname.startsWith("/") ||
-      parsed.pathname.startsWith("//") ||
-      parsed.pathname.startsWith("/\\") ||
+      !isValidParsedOriginPath(parsed, OAUTH_DUMMY_ORIGIN, "localhost") ||
       /%5c/i.test(parsed.pathname)
     ) {
       return fallback;
@@ -80,11 +104,7 @@ export function sanitizeRedirectPath(
 
     const candidate = `${parsed.pathname}${parsed.search}${parsed.hash}`;
     if (
-      !candidate.startsWith("/") ||
-      candidate.startsWith("//") ||
-      candidate.startsWith("/\\") ||
-      candidate.includes("\\") ||
-      /[\u0000-\u001f\u007f]/.test(candidate) ||
+      isUnsafeRelativePath(candidate) ||
       /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(candidate)
     ) {
       return fallback;
@@ -92,13 +112,11 @@ export function sanitizeRedirectPath(
 
     const reparsed = new URL(candidate, OAUTH_SENTINEL_ORIGIN);
     if (
-      reparsed.origin !== OAUTH_SENTINEL_ORIGIN ||
-      reparsed.host !== "sentinel.invalid" ||
-      reparsed.username !== "" ||
-      reparsed.password !== "" ||
-      !reparsed.pathname.startsWith("/") ||
-      reparsed.pathname.startsWith("//") ||
-      reparsed.pathname.startsWith("/\\")
+      !isValidParsedOriginPath(
+        reparsed,
+        OAUTH_SENTINEL_ORIGIN,
+        "sentinel.invalid"
+      )
     ) {
       return fallback;
     }

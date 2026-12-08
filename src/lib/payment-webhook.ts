@@ -143,54 +143,213 @@ async function upsertWebhookLog(
   });
 }
 
+interface WebhookEmailTarget {
+  to: string | null;
+  orderCode: string;
+  fullName: string;
+  phone: string;
+  total: number;
+  paymentStatus: string;
+  items: Array<{
+    name: string;
+    departureLocation: string;
+    departureDate: Date | null;
+    quantityAdult: number;
+    quantityChild: number;
+    quantityBaby: number;
+  }>;
+}
+
+interface WebhookTxResult {
+  status: number;
+  body: Record<string, unknown>;
+  shouldRevalidate: boolean;
+  emailTarget?: WebhookEmailTarget;
+}
+
+function parseWebhookJson(rawBody: string): Record<string, unknown> | null {
+  try {
+    const raw = JSON.parse(rawBody);
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      return raw as Record<string, unknown>;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function logInvalidSignatureAttempt(
+  parsed: Record<string, unknown> | null
+): Promise<void> {
+  if (!parsed || typeof parsed.eventId !== "string" || !parsed.eventId.trim()) {
+    return;
+  }
+  const eventId = parsed.eventId.trim();
+  const orderCode =
+    typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
+  const rawAmt = Number(parsed.amount);
+  const amount = Number.isFinite(rawAmt) && rawAmt > 0 ? Math.floor(rawAmt) : 0;
+  const provider =
+    typeof parsed.provider === "string" && parsed.provider.trim()
+      ? parsed.provider.trim()
+      : "SEPAY_VIETQR";
+
+  try {
+    await prisma.paymentWebhookLog.create({
+      data: {
+        provider,
+        eventId,
+        orderCode,
+        amount,
+        signatureValid: false,
+        outcome: "INVALID_SIGNATURE",
+        payload: parsed as Prisma.InputJsonValue,
+      },
+    });
+  } catch {
+    // Ignore duplicate eventId or log failures on invalid signature attempts
+  }
+}
+
+function parseWebhookFields(parsed: Record<string, unknown>) {
+  const eventId =
+    typeof parsed.eventId === "string" ? parsed.eventId.trim() : "";
+  const orderCode =
+    typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
+  const rawAmount = Number(parsed.amount);
+  const provider =
+    typeof parsed.provider === "string" && parsed.provider.trim()
+      ? parsed.provider.trim()
+      : "SEPAY_VIETQR";
+
+  if (!eventId || !orderCode || !Number.isFinite(rawAmount) || rawAmount <= 0) {
+    return null;
+  }
+
+  return {
+    eventId,
+    orderCode,
+    amount: Math.floor(rawAmount),
+    provider,
+    payloadJson: parsed as Prisma.InputJsonValue,
+  };
+}
+
+async function recordLatePaidRefundRequired(params: {
+  provider: string;
+  eventId: string;
+  orderCode: string;
+  amount: number;
+  payloadJson: Prisma.InputJsonValue;
+}): Promise<WebhookTxResult> {
+  const { provider, eventId, orderCode, amount, payloadJson } = params;
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "code" = ${orderCode} AND "deleted" = false FOR UPDATE`;
+
+    const order = await tx.order.findFirst({
+      where: { code: orderCode, deleted: false },
+    });
+
+    if (!order) {
+      await upsertWebhookLog(tx, {
+        provider,
+        eventId,
+        orderCode,
+        amount,
+        signatureValid: true,
+        outcome: "ORDER_NOT_FOUND",
+        payload: payloadJson,
+      });
+      return {
+        status: 404,
+        body: {
+          ok: false,
+          outcome: "ORDER_NOT_FOUND",
+          message: "Không tìm thấy đơn hàng",
+        },
+        shouldRevalidate: false,
+      };
+    }
+
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      await upsertWebhookLog(tx, {
+        provider,
+        eventId,
+        orderCode,
+        amount,
+        signatureValid: true,
+        outcome: "ALREADY_PAID",
+        payload: payloadJson,
+      });
+      return {
+        status: 200,
+        body: { ok: true, duplicate: true, outcome: "ALREADY_PAID" },
+        shouldRevalidate: false,
+      };
+    }
+
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: OrderStatus.CANCELLED,
+        paymentStatus: PaymentStatus.PAID,
+        refundStatus: RefundStatus.REFUND_REQUIRED,
+        paidAt: new Date(),
+        paymentRef: eventId,
+      },
+    });
+
+    await upsertWebhookLog(tx, {
+      provider,
+      eventId,
+      orderCode,
+      amount,
+      signatureValid: true,
+      outcome: "LATE_PAID_REFUND_REQUIRED",
+      payload: payloadJson,
+    });
+
+    return {
+      status: 200,
+      body: { ok: true, outcome: "LATE_PAID_REFUND_REQUIRED", orderCode },
+      shouldRevalidate: true,
+    };
+  });
+}
+
+async function sendWebhookConfirmationEmail(
+  emailTarget: WebhookEmailTarget
+): Promise<void> {
+  if (!emailTarget.to) return;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const voucherUrl = `${baseUrl}/orders/${encodeURIComponent(
+    emailTarget.orderCode
+  )}/voucher?phone=${encodeURIComponent(emailTarget.phone)}`;
+
+  try {
+    await sendOrderConfirmationEmail({
+      to: emailTarget.to,
+      orderCode: emailTarget.orderCode,
+      fullName: emailTarget.fullName,
+      total: emailTarget.total,
+      paymentStatus: emailTarget.paymentStatus,
+      voucherUrl,
+      items: emailTarget.items,
+    });
+  } catch {
+    // Email failure must never fail webhook processing
+  }
+}
+
 export async function processSignedPaymentWebhook(
   rawBody: string,
   signatureHeader: string
 ): Promise<WebhookProcessResult> {
-  let parsed: Record<string, unknown> | null = null;
-  try {
-    const raw = JSON.parse(rawBody);
-    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-      parsed = raw as Record<string, unknown>;
-    }
-  } catch {
-    parsed = null;
-  }
+  const parsed = parseWebhookJson(rawBody);
 
   if (!verifyWebhookSignature(rawBody, signatureHeader)) {
-    if (
-      parsed &&
-      typeof parsed.eventId === "string" &&
-      parsed.eventId.trim()
-    ) {
-      const eventId = parsed.eventId.trim();
-      const orderCode =
-        typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
-      const rawAmt = Number(parsed.amount);
-      const amount =
-        Number.isFinite(rawAmt) && rawAmt > 0 ? Math.floor(rawAmt) : 0;
-      const provider =
-        typeof parsed.provider === "string" && parsed.provider.trim()
-          ? parsed.provider.trim()
-          : "SEPAY_VIETQR";
-
-      try {
-        await prisma.paymentWebhookLog.create({
-          data: {
-            provider,
-            eventId,
-            orderCode,
-            amount,
-            signatureValid: false,
-            outcome: "INVALID_SIGNATURE",
-            payload: parsed as Prisma.InputJsonValue,
-          },
-        });
-      } catch {
-        // Ignore duplicate eventId or log failures on invalid signature attempts
-      }
-    }
-
+    await logInvalidSignatureAttempt(parsed);
     return {
       status: 401,
       body: { message: "Chữ ký webhook không hợp lệ" },
@@ -204,17 +363,8 @@ export async function processSignedPaymentWebhook(
     };
   }
 
-  const eventId =
-    typeof parsed.eventId === "string" ? parsed.eventId.trim() : "";
-  const orderCode =
-    typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
-  const rawAmount = Number(parsed.amount);
-  const provider =
-    typeof parsed.provider === "string" && parsed.provider.trim()
-      ? parsed.provider.trim()
-      : "SEPAY_VIETQR";
-
-  if (!eventId || !orderCode || !Number.isFinite(rawAmount) || rawAmount <= 0) {
+  const fields = parseWebhookFields(parsed);
+  if (!fields) {
     return {
       status: 400,
       body: {
@@ -223,8 +373,7 @@ export async function processSignedPaymentWebhook(
     };
   }
 
-  const amount = Math.floor(rawAmount);
-  const payloadJson = parsed as Prisma.InputJsonValue;
+  const { eventId, orderCode, amount, provider, payloadJson } = fields;
 
   const existing = await prisma.paymentWebhookLog.findUnique({
     where: { eventId },
@@ -236,27 +385,7 @@ export async function processSignedPaymentWebhook(
     };
   }
 
-  let txResult: {
-    status: number;
-    body: Record<string, unknown>;
-    shouldRevalidate: boolean;
-    emailTarget?: {
-      to: string | null;
-      orderCode: string;
-      fullName: string;
-      phone: string;
-      total: number;
-      paymentStatus: string;
-      items: Array<{
-        name: string;
-        departureLocation: string;
-        departureDate: Date | null;
-        quantityAdult: number;
-        quantityChild: number;
-        quantityBaby: number;
-      }>;
-    };
-  };
+  let txResult: WebhookTxResult;
 
   try {
     txResult = await prisma.$transaction(async (tx) => {
@@ -439,103 +568,15 @@ export async function processSignedPaymentWebhook(
     }
 
     // Re-reservation rolled back cleanly; record PAID + REFUND_REQUIRED on cancelled order
-    txResult = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "code" = ${orderCode} AND "deleted" = false FOR UPDATE`;
-
-      const order = await tx.order.findFirst({
-        where: { code: orderCode, deleted: false },
-      });
-
-      if (!order) {
-        await upsertWebhookLog(tx, {
-          provider,
-          eventId,
-          orderCode,
-          amount,
-          signatureValid: true,
-          outcome: "ORDER_NOT_FOUND",
-          payload: payloadJson,
-        });
-        return {
-          status: 404,
-          body: {
-            ok: false,
-            outcome: "ORDER_NOT_FOUND",
-            message: "Không tìm thấy đơn hàng",
-          },
-          shouldRevalidate: false,
-        };
-      }
-
-      if (order.paymentStatus === PaymentStatus.PAID) {
-        await upsertWebhookLog(tx, {
-          provider,
-          eventId,
-          orderCode,
-          amount,
-          signatureValid: true,
-          outcome: "ALREADY_PAID",
-          payload: payloadJson,
-        });
-        return {
-          status: 200,
-          body: { ok: true, duplicate: true, outcome: "ALREADY_PAID" },
-          shouldRevalidate: false,
-        };
-      }
-
-      await tx.order.update({
-        where: { id: order.id },
-        data: {
-          status: OrderStatus.CANCELLED,
-          paymentStatus: PaymentStatus.PAID,
-          refundStatus: RefundStatus.REFUND_REQUIRED,
-          paidAt: new Date(),
-          paymentRef: eventId,
-        },
-      });
-
-      await upsertWebhookLog(tx, {
-        provider,
-        eventId,
-        orderCode,
-        amount,
-        signatureValid: true,
-        outcome: "LATE_PAID_REFUND_REQUIRED",
-        payload: payloadJson,
-      });
-
-      return {
-        status: 200,
-        body: { ok: true, outcome: "LATE_PAID_REFUND_REQUIRED", orderCode },
-        shouldRevalidate: true,
-      };
-    });
+    txResult = await recordLatePaidRefundRequired(fields);
   }
 
   if (txResult.shouldRevalidate) {
     revalidateClientToursCache();
   }
 
-  if (txResult.emailTarget?.to) {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const voucherUrl = `${baseUrl}/orders/${encodeURIComponent(
-      txResult.emailTarget.orderCode
-    )}/voucher?phone=${encodeURIComponent(txResult.emailTarget.phone)}`;
-
-    try {
-      await sendOrderConfirmationEmail({
-        to: txResult.emailTarget.to,
-        orderCode: txResult.emailTarget.orderCode,
-        fullName: txResult.emailTarget.fullName,
-        total: txResult.emailTarget.total,
-        paymentStatus: txResult.emailTarget.paymentStatus,
-        voucherUrl,
-        items: txResult.emailTarget.items,
-      });
-    } catch {
-      // Email failure must never fail webhook processing
-    }
+  if (txResult.emailTarget) {
+    await sendWebhookConfirmationEmail(txResult.emailTarget);
   }
 
   return { status: txResult.status, body: txResult.body };

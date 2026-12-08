@@ -28,6 +28,36 @@ const NEWS_CATEGORIES = [
   "Kinh nghiệm săn tour",
 ];
 
+function getInitialNewsFormValues(initialData?: NewsFormData) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!initialData) {
+    return {
+      title: "",
+      category: "Cẩm nang du lịch",
+      excerpt: "",
+      content: "",
+      avatar: "",
+      featured: false,
+      relatedDestination: "",
+      position: 1,
+      status: "ACTIVE" as "ACTIVE" | "INACTIVE",
+      publishedAt: today,
+    };
+  }
+  return {
+    title: initialData.title || "",
+    category: initialData.category || "Cẩm nang du lịch",
+    excerpt: initialData.excerpt || "",
+    content: initialData.content || "",
+    avatar: initialData.avatar || "",
+    featured: Boolean(initialData.featured),
+    relatedDestination: initialData.relatedDestination || "",
+    position: initialData.position || 1,
+    status: (initialData.status || "ACTIVE") as "ACTIVE" | "INACTIVE",
+    publishedAt: initialData.publishedAt || today,
+  };
+}
+
 export function NewsForm({
   mode,
   initialData,
@@ -36,24 +66,19 @@ export function NewsForm({
   initialData?: NewsFormData;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState(initialData?.title || "");
-  const [category, setCategory] = useState(
-    initialData?.category || "Cẩm nang du lịch"
-  );
-  const [excerpt, setExcerpt] = useState(initialData?.excerpt || "");
-  const [content, setContent] = useState(initialData?.content || "");
-  const [avatar, setAvatar] = useState(initialData?.avatar || "");
-  const [featured, setFeatured] = useState(Boolean(initialData?.featured));
+  const defaults = getInitialNewsFormValues(initialData);
+  const [title, setTitle] = useState(defaults.title);
+  const [category, setCategory] = useState(defaults.category);
+  const [excerpt, setExcerpt] = useState(defaults.excerpt);
+  const [content, setContent] = useState(defaults.content);
+  const [avatar, setAvatar] = useState(defaults.avatar);
+  const [featured, setFeatured] = useState(defaults.featured);
   const [relatedDestination, setRelatedDestination] = useState(
-    initialData?.relatedDestination || ""
+    defaults.relatedDestination
   );
-  const [position, setPosition] = useState<number>(initialData?.position || 1);
-  const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(
-    initialData?.status || "ACTIVE"
-  );
-  const [publishedAt, setPublishedAt] = useState(
-    initialData?.publishedAt || new Date().toISOString().slice(0, 10)
-  );
+  const [position, setPosition] = useState<number>(defaults.position);
+  const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(defaults.status);
+  const [publishedAt, setPublishedAt] = useState(defaults.publishedAt);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");

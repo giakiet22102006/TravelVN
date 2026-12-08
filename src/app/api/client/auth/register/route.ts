@@ -17,6 +17,117 @@ import {
 } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
+interface ValidatedRegisterInput {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  claimToken: string;
+  parsedClaim: ReturnType<typeof verifyOrderClaimToken>;
+}
+
+async function parseRegisterJsonObject(
+  req: NextRequest
+): Promise<{ body?: Record<string, unknown>; response?: NextResponse }> {
+  try {
+    const raw = await req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return {
+        response: NextResponse.json(
+          { message: "Dữ liệu đăng ký không hợp lệ" },
+          { status: 400 }
+        ),
+      };
+    }
+    return { body: raw as Record<string, unknown> };
+  } catch {
+    return {
+      response: NextResponse.json(
+        { message: "Payload JSON không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+}
+
+async function parseAndValidateRegisterInput(
+  req: NextRequest
+): Promise<
+  { ok: true; data: ValidatedRegisterInput } | { ok: false; response: NextResponse }
+> {
+  const parsedJson = await parseRegisterJsonObject(req);
+  if (parsedJson.response || !parsedJson.body) {
+    return { ok: false, response: parsedJson.response! };
+  }
+  const body = parsedJson.body;
+
+  const fullName = String(body.fullName || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const phone = String(body.phone || "").trim();
+  const password = String(body.password || "");
+  const claimToken =
+    typeof body.claimToken === "string" ? body.claimToken.trim() : "";
+
+  if (!fullName) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Vui lòng nhập họ và tên" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Email không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  if (phone && !/^(\+84|0)[0-9]{8,10}$/.test(phone.replace(/[\s.-]/g, ""))) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Số điện thoại không hợp lệ (ví dụ: 0912345678)" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  if (password.length < 6) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Mật khẩu phải có ít nhất 6 ký tự" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const parsedClaim = claimToken ? verifyOrderClaimToken(claimToken) : null;
+  if (claimToken && !parsedClaim) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          message: "Liên kết lưu đơn hàng không hợp lệ hoặc đã hết hạn.",
+          code: "INVALID_TOKEN",
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    data: { fullName, email, phone, password, claimToken, parsedClaim },
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
@@ -32,70 +143,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let body: Record<string, unknown>;
-    try {
-      const raw = await req.json();
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        return NextResponse.json(
-          { message: "Dữ liệu đăng ký không hợp lệ" },
-          { status: 400 }
-        );
-      }
-      body = raw as Record<string, unknown>;
-    } catch {
-      return NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      );
-    }
-    const fullName = String(body.fullName || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const phone = String(body.phone || "").trim();
-    const password = String(body.password || "");
-    const claimToken =
-      typeof body.claimToken === "string" ? body.claimToken.trim() : "";
-
-    if (!fullName) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập họ và tên" },
-        { status: 400 }
-      );
-    }
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json(
-        { message: "Email không hợp lệ" },
-        { status: 400 }
-      );
-    }
-
-    if (phone) {
-      const normalizedPhone = phone.replace(/[\s.-]/g, "");
-      if (!/^(\+84|0)[0-9]{8,10}$/.test(normalizedPhone)) {
-        return NextResponse.json(
-          { message: "Số điện thoại không hợp lệ (ví dụ: 0912345678)" },
-          { status: 400 }
-        );
-      }
-    }
-
-    if (password.length < 6) {
-      return NextResponse.json(
-        { message: "Mật khẩu phải có ít nhất 6 ký tự" },
-        { status: 400 }
-      );
-    }
-
-    const parsedClaim = claimToken ? verifyOrderClaimToken(claimToken) : null;
-    if (claimToken && !parsedClaim) {
-      return NextResponse.json(
-        {
-          message: "Liên kết lưu đơn hàng không hợp lệ hoặc đã hết hạn.",
-          code: "INVALID_TOKEN",
-        },
-        { status: 400 }
-      );
-    }
+    const validated = await parseAndValidateRegisterInput(req);
+    if (!validated.ok) return validated.response;
+    const { fullName, email, phone, password, claimToken, parsedClaim } =
+      validated.data;
 
     const existing = await prisma.user.findUnique({
       where: { email },
