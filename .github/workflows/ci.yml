@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD Pipeline
 
 on:
   push:
@@ -6,18 +6,29 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  build-and-typecheck:
+  lint-typecheck-coverage:
+    name: "1. Lint, Audit, Typecheck & V8 Coverage"
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
@@ -26,24 +37,323 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
-      - name: Security dependency audit
-        # Advisory high findings exist in transitive postcss (next@15.5.x -> upgrade requires breaking next@16)
+      - name: Production dependency security audit (fail-hard on high/critical)
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
 
       - name: TypeScript typecheck
         run: npx tsc --noEmit
 
-      - name: ESLint clean-code check
-        run: npm run lint
+      - name: ESLint clean-code gate
+        run: npm run lint:ci
 
-      - name: Unit tests
+      - name: Unit, security & route-guard tests with V8 coverage gate
         env:
-          JWT_SECRET: ci-test-placeholder-secret-at-least-32-chars
-        run: npm test
+          JWT_SECRET: ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90
+          ADMIN_JWT_SECRET: ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1
+        run: npm run test:coverage
 
-      - name: Production Next.js build
+      - name: Upload coverage report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-coverage
+          path: coverage/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  api-e2e-postgres:
+    name: "2. 5-Tier API & Concurrency E2E (PostgreSQL 16)"
+    runs-on: ubuntu-latest
+    needs: [lint-typecheck-coverage]
+
+    services:
+      postgres:
+        image: postgres:16-alpine
         env:
-          DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/travelvn
-          JWT_SECRET: ci-build-placeholder-secret-at-least-32-chars
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: travelvn_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d travelvn_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/travelvn_ci?schema=public
+      JWT_SECRET: ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90
+      ADMIN_JWT_SECRET: ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1
+      PAYMENT_WEBHOOK_SECRET: ci-ephemeral-webhook-key-11223344556677889900aabbccddeeff
+      CRON_SECRET: ci-ephemeral-cron-key-ffeeddccbbaa00998877665544332211
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply Prisma migrations & seed database
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+
+      - name: Build production Next.js bundle
         run: npm run build
+
+      - name: Start server & run 5-tier API E2E suite
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3000 > server-api-e2e.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3000/api/health | grep -q '"db":"connected"'; then
+              echo "Server ready on attempt $i"
+              break
+            fi
+            if ! kill -0 $SERVER_PID 2>/dev/null; then
+              echo "Server exited prematurely:"
+              cat server-api-e2e.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:3000/api/health | grep -q '"db":"connected"'
+          npm run test:e2e:api -- --base-url=http://127.0.0.1:3000
+
+      - name: Dump server logs on failure
+        if: failure()
+        run: tail -n 200 server-api-e2e.log || true
+
+  playwright-e2e:
+    name: "3. Playwright Browser E2E (Desktop + Mobile)"
+    runs-on: ubuntu-latest
+    needs: [lint-typecheck-coverage]
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: travelvn_pw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d travelvn_pw"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/travelvn_pw?schema=public
+      JWT_SECRET: ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90
+      ADMIN_JWT_SECRET: ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1
+      PAYMENT_WEBHOOK_SECRET: ci-ephemeral-webhook-key-11223344556677889900aabbccddeeff
+      CRON_SECRET: ci-ephemeral-cron-key-ffeeddccbbaa00998877665544332211
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      E2E_BASE_URL: http://127.0.0.1:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright Chromium binaries
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium & OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Apply Prisma migrations & seed database
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+
+      - name: Build production Next.js bundle
+        run: npm run build
+
+      - name: Start server & execute Playwright specs
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3000 > server-pw-e2e.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3000/api/health | grep -q '"db":"connected"'; then
+              echo "Server ready on attempt $i"
+              break
+            fi
+            if ! kill -0 $SERVER_PID 2>/dev/null; then
+              echo "Server exited prematurely:"
+              cat server-pw-e2e.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:3000/api/health | grep -q '"db":"connected"'
+          npm run test:e2e:browser
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: |
+            test-results/
+            playwright-report/
+            server-pw-e2e.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  docker-smoke:
+    name: "4. Docker Multi-Stage Build, Health & SIGTERM Smoke"
+    runs-on: ubuntu-latest
+    needs: [lint-typecheck-coverage]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build production Docker image (travelvn:ci)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: travelvn:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run container smoke test (Postgres + migrate + health probes + graceful SIGTERM)
+        run: |
+          docker network create ci-net
+
+          docker run -d --name ci-pg --network ci-net \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_DB=travelvn_docker \
+            postgres:16-alpine
+
+          for i in $(seq 1 20); do
+            if docker exec ci-pg pg_isready -U postgres -d travelvn_docker >/dev/null 2>&1; then
+              echo "PostgreSQL container ready"
+              break
+            fi
+            sleep 1
+          done
+
+          docker run --rm --network ci-net \
+            -v "${{ github.workspace }}/prisma:/app/prisma:ro" \
+            -w /app \
+            -e DATABASE_URL="postgresql://postgres:postgres@ci-pg:5432/travelvn_docker?schema=public" \
+            node:22-alpine \
+            npx --yes prisma@6.19.3 migrate deploy
+
+          docker run -d --name ci-app --network ci-net \
+            -p 3000:3000 \
+            -e DATABASE_URL="postgresql://postgres:postgres@ci-pg:5432/travelvn_docker?schema=public" \
+            -e JWT_SECRET="ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90" \
+            -e ADMIN_JWT_SECRET="ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1" \
+            -e PAYMENT_WEBHOOK_SECRET="ci-ephemeral-webhook-key-11223344556677889900aabbccddeeff" \
+            -e CRON_SECRET="ci-ephemeral-cron-key-ffeeddccbbaa00998877665544332211" \
+            -e NEXT_PUBLIC_APP_URL="http://127.0.0.1:3000" \
+            travelvn:ci
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/healthz >/dev/null 2>&1; then
+              echo "Container /api/healthz responded on attempt $i"
+              break
+            fi
+            sleep 1
+          done
+
+          echo "--- /api/healthz ---"
+          curl -fsS http://127.0.0.1:3000/api/healthz | grep -q '"status":"ok"'
+          echo "--- /api/health ---"
+          curl -fsS http://127.0.0.1:3000/api/health | grep -q '"db":"connected"'
+
+          echo "--- Verifying graceful SIGTERM shutdown (exit code 0) ---"
+          docker stop -t 10 ci-app
+          EXIT_CODE=$(docker inspect ci-app --format '{{.State.ExitCode}}')
+          echo "Container exit code after SIGTERM: ${EXIT_CODE}"
+          if [ "${EXIT_CODE}" != "0" ]; then
+            docker logs ci-app
+            exit 1
+          fi
+
+      - name: Cleanup Docker smoke containers & network
+        if: always()
+        run: |
+          docker logs ci-app 2>/dev/null | tail -n 100 || true
+          docker rm -f ci-app ci-pg 2>/dev/null || true
+          docker network rm ci-net 2>/dev/null || true
+
+  deploy:
+    name: "5. Production Deploy (Vercel) & Post-Deploy Health Verification"
+    runs-on: ubuntu-latest
+    needs:
+      - lint-typecheck-coverage
+      - api-e2e-postgres
+      - playwright-e2e
+      - docker-smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to Vercel & verify production health probes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "${VERCEL_TOKEN}" ] || [ -z "${VERCEL_ORG_ID}" ] || [ -z "${VERCEL_PROJECT_ID}" ]; then
+            echo "::notice title=Deploy skipped::VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID secrets are not configured yet. Configure them in repository Settings > Secrets to enable automated production deployment."
+            exit 0
+          fi
+
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
+          vercel build --prod --token="${VERCEL_TOKEN}"
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token="${VERCEL_TOKEN}")
+          echo "Deployed production URL: ${DEPLOY_URL}"
+
+          for i in $(seq 1 15); do
+            if curl -fsS "${DEPLOY_URL}/api/healthz" | grep -q '"status":"ok"' && \
+               curl -fsS "${DEPLOY_URL}/api/health" | grep -q '"db":"connected"'; then
+              echo "Post-deploy health verification passed on attempt $i"
+              exit 0
+            fi
+            sleep 4
+          done
+
+          echo "::error::Post-deploy health verification failed for ${DEPLOY_URL}"
+          exit 1

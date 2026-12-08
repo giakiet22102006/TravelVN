@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { calculateCancellationPenalty } from "@/lib/cancellation-policy";
 import {
