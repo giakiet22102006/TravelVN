@@ -61,7 +61,6 @@ export function AccountSidebar() {
         <div className="pb-4 border-b border-subtle space-y-3">
           <div className="flex items-center gap-3">
             {currentUser.avatar && !avatarError ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={enhanceImageUrl(currentUser.avatar, 200, 90)}
                 alt={currentUser.fullName}

@@ -231,7 +231,6 @@ export function SocialOAuthButtons({
                     onClick={() => submitSandboxLogin(acc)}
                     className="w-full flex items-center gap-3 p-3 rounded-[10px] border border-subtle hover:border-client-border hover:bg-client-soft text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 disabled:opacity-60"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={acc.avatar}
                       alt={acc.fullName}

@@ -451,7 +451,6 @@ export default function AdminCategoriesPage() {
                   <td className="py-3.5 px-4">
                     <div className="w-14 h-14 mx-auto rounded-lg overflow-hidden bg-[#F5F6FA] border border-[#E0E0E0] flex items-center justify-center">
                       {item.avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.avatar}
                           alt={item.name}

@@ -52,7 +52,6 @@ export function BankTransferInfoBox({
 
         {showQr && orderCode && amount && (
           <div className="shrink-0 bg-white border border-client-border rounded-[10px] p-2.5 self-start sm:self-center shadow-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={buildVietQrUrl(orderCode, amount)}
               alt={`Mã VietQR thanh toán đơn ${orderCode}`}
