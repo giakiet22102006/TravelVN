@@ -23,6 +23,7 @@ import {
   type OrderStatusEmailKind,
 } from "@/lib/email";
 import { buildVoucherVerificationUrl } from "@/lib/qr";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 function detectStatusEmailKind(
@@ -423,6 +424,31 @@ export async function PUT(
     const updated = txResult.item;
     revalidateClientToursCache();
 
+    const auditAction =
+      cancelRequestAction === "APPROVE"
+        ? "ORDER_CANCEL_REQUEST_APPROVED"
+        : cancelRequestAction === "REJECT"
+          ? "ORDER_CANCEL_REQUEST_REJECTED"
+          : "ORDER_UPDATED";
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: auditAction,
+      targetType: "Order",
+      targetId: updated.id,
+      meta: {
+        orderCode: updated.code,
+        status: updated.status,
+        paymentStatus: updated.paymentStatus,
+        refundStatus: updated.refundStatus,
+        cancelRequestStatus: updated.cancelRequestStatus,
+      },
+      req,
+    });
+
     if (txResult.emailKind && updated.email?.trim()) {
       await sendOrderStatusUpdateEmail({
         to: updated.email,
@@ -464,7 +490,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -512,6 +538,18 @@ export async function DELETE(
     });
 
     revalidateClientToursCache();
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ORDER_DELETED",
+      targetType: "Order",
+      targetId: id,
+      req,
+    });
 
     return NextResponse.json({ message: "Xóa đơn hàng thành công!" });
   } catch (error) {

@@ -16,7 +16,7 @@ import {
   verifyOtpConstantTime,
 } from "@/lib/otp";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const otp = String(body.otp || "").trim();
 
     const ip = getClientIp(req);
-    const rl = checkRateLimit(
+    const rl = await checkRateLimitAsync(
       `client-otp:${ip}:${email || "unknown"}`,
       5,
       5 * 60 * 1000

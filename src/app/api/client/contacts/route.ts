@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ContactType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -130,7 +130,11 @@ async function handleInquiry(type: ContactType, body: Record<string, unknown>) {
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const limit = checkRateLimit(`client:contacts:${ip}`, 6, 10 * 60 * 1000);
+    const limit = await checkRateLimitAsync(
+      `client:contacts:${ip}`,
+      6,
+      10 * 60 * 1000
+    );
     if (!limit.allowed) {
       return rateLimitExceededResponse(
         limit.retryAfterSec,

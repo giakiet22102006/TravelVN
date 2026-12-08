@@ -6,6 +6,7 @@ import {
   requireAdmin,
 } from "@/lib/auth";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 const VALID_PERMISSIONS = new Set(ALL_PERMISSION_KEYS);
@@ -110,6 +111,12 @@ export async function PUT(
       }
     }
 
+    const prevPerms = extractPermissionStrings(existing.permissions).sort();
+    const nextPerms = [...requestedPermissions].sort();
+    const permissionsChanged =
+      prevPerms.length !== nextPerms.length ||
+      prevPerms.some((p, idx) => p !== nextPerms[idx]);
+
     const item = await prisma.role.update({
       where: { id },
       data: {
@@ -118,6 +125,30 @@ export async function PUT(
         permissions: requestedPermissions,
         updatedById: admin.id,
       },
+    });
+
+    if (permissionsChanged) {
+      await prisma.adminAccount.updateMany({
+        where: { roleId: id, id: { not: admin.id }, deleted: false },
+        data: { tokenVersion: { increment: 1 } },
+      });
+    }
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ROLE_UPDATED",
+      targetType: "Role",
+      targetId: item.id,
+      meta: {
+        name: item.name,
+        permissionsChanged,
+        permissionCount: requestedPermissions.length,
+      },
+      req,
     });
 
     return NextResponse.json({
@@ -134,7 +165,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -173,6 +204,18 @@ export async function DELETE(
     await prisma.role.update({
       where: { id },
       data: { deleted: true, updatedById: admin.id },
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ROLE_DELETED",
+      targetType: "Role",
+      targetId: id,
+      req,
     });
 
     return NextResponse.json({ message: "Xóa nhóm quyền thành công!" });

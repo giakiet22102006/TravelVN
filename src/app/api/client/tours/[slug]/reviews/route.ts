@@ -8,7 +8,10 @@ import {
   hasUserBookedTour,
   syncTourReviewStatsAndSummary,
 } from "@/lib/review-service";
-import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rate-limit";
+import {
+  checkRateLimitAsync,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -223,7 +226,7 @@ export async function POST(
       );
     }
 
-    const rateCheck = checkRateLimit(
+    const rateCheck = await checkRateLimitAsync(
       `client:review:${user.id}`,
       5,
       10 * 60 * 1000

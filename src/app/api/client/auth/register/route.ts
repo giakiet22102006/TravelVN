@@ -11,7 +11,7 @@ import {
   verifyOrderClaimToken,
 } from "@/lib/order-claim";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -20,7 +20,11 @@ import { logger } from "@/lib/logger";
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`client-register:${ip}`, 5, 10 * 60 * 1000);
+    const rl = await checkRateLimitAsync(
+      `client-register:${ip}`,
+      5,
+      10 * 60 * 1000
+    );
     if (!rl.allowed) {
       return rateLimitExceededResponse(
         rl.retryAfterSec,
@@ -110,43 +114,47 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashPassword(password);
 
-    const { user, claimResult } = await prisma.$transaction(async (tx) => {
-      const created = await tx.user.create({
-        data: {
-          fullName,
-          email,
-          phone: phone || parsedClaim?.phone || null,
-          password: passwordHash,
-          provider: "CREDENTIALS",
-          status: RecordStatus.ACTIVE,
-        },
-        select: { id: true },
-      });
-
-      await grantWelcomeBonusTx(tx, created.id);
-
-      let claimed: Awaited<ReturnType<typeof claimSingleGuestOrderTx>> | null =
-        null;
-      if (claimToken) {
-        claimed = await claimSingleGuestOrderTx(tx, {
-          userId: created.id,
-          claimToken,
+    const { user, tokenVersion, claimResult } = await prisma.$transaction(
+      async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            fullName,
+            email,
+            phone: phone || parsedClaim?.phone || null,
+            password: passwordHash,
+            provider: "CREDENTIALS",
+            status: RecordStatus.ACTIVE,
+          },
+          select: { id: true },
         });
+
+        await grantWelcomeBonusTx(tx, created.id);
+
+        let claimed: Awaited<ReturnType<typeof claimSingleGuestOrderTx>> | null =
+          null;
+        if (claimToken) {
+          claimed = await claimSingleGuestOrderTx(tx, {
+            userId: created.id,
+            claimToken,
+          });
+        }
+
+        const freshUser = await tx.user.findUniqueOrThrow({
+          where: { id: created.id },
+          select: {
+            ...CLIENT_USER_SELECT,
+            password: true,
+            tokenVersion: true,
+          },
+        });
+
+        return {
+          user: toClientUserPublic(freshUser, { hasPassword: true }),
+          tokenVersion: freshUser.tokenVersion,
+          claimResult: claimed,
+        };
       }
-
-      const freshUser = await tx.user.findUniqueOrThrow({
-        where: { id: created.id },
-        select: {
-          ...CLIENT_USER_SELECT,
-          password: true,
-        },
-      });
-
-      return {
-        user: toClientUserPublic(freshUser, { hasPassword: true }),
-        claimResult: claimed,
-      };
-    });
+    );
 
     const response = NextResponse.json(
       {
@@ -164,7 +172,13 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-    return await attachClientSessionCookie(response, user, req, passwordHash);
+    return await attachClientSessionCookie(
+      response,
+      user,
+      req,
+      passwordHash,
+      tokenVersion
+    );
   } catch (error) {
     if (error instanceof OrderClaimError) {
       return NextResponse.json(

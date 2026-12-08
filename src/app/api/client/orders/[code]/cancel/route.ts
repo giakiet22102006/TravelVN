@@ -10,7 +10,7 @@ import { refundRedeemedPointsIfAnyTx } from "@/lib/loyalty";
 import { releaseCouponUsageTx } from "@/lib/coupons-service";
 import { sendOrderStatusUpdateEmail } from "@/lib/email";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -41,7 +41,11 @@ export async function POST(
 ) {
   try {
     const ip = getClientIp(req);
-    const limit = checkRateLimit(`client:order-cancel:${ip}`, 6, 5 * 60 * 1000);
+    const limit = await checkRateLimitAsync(
+      `client:order-cancel:${ip}`,
+      6,
+      5 * 60 * 1000
+    );
     if (!limit.allowed) {
       return rateLimitExceededResponse(
         limit.retryAfterSec,

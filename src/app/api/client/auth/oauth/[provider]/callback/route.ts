@@ -170,7 +170,8 @@ export async function GET(
       response,
       upserted.user,
       req,
-      upserted.passwordHash
+      upserted.passwordHash,
+      upserted.tokenVersion
     );
   } catch (error) {
     logger.error("Google OAuth callback error:", error);

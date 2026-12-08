@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { CouponDiscountType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 const VALID_TIERS = new Set(["BRONZE", "SILVER", "GOLD"]);
@@ -151,6 +152,24 @@ export async function PUT(
       },
     });
 
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "COUPON_UPDATED",
+      targetType: "Coupon",
+      targetId: item.id,
+      meta: {
+        code: item.code,
+        discountType: item.discountType,
+        value: item.value,
+        active: item.active,
+      },
+      req,
+    });
+
     return NextResponse.json({
       message: `Cập nhật mã ${item.code} thành công!`,
       item,
@@ -193,6 +212,19 @@ export async function PATCH(
       data: { active: nextActive, updatedById: auth.admin.id },
     });
 
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "COUPON_TOGGLED",
+      targetType: "Coupon",
+      targetId: item.id,
+      meta: { code: item.code, active: nextActive },
+      req,
+    });
+
     return NextResponse.json({
       message: nextActive
         ? `Đã kích hoạt mã ${item.code}!`
@@ -209,7 +241,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -231,6 +263,19 @@ export async function DELETE(
     await prisma.coupon.update({
       where: { id },
       data: { deleted: true, active: false, updatedById: auth.admin.id },
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "COUPON_DELETED",
+      targetType: "Coupon",
+      targetId: id,
+      meta: { code: existing.code },
+      req,
     });
 
     return NextResponse.json({

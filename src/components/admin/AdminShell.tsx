@@ -18,6 +18,7 @@ import {
   Menu,
   Newspaper,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Star,
   TicketPercent,
@@ -149,6 +150,17 @@ const SECONDARY_NAV = [
     requiredPermissions: ["order_view", "setting_view"],
   },
   {
+    href: "/admin/settings/audit-logs",
+    label: "Nhật ký kiểm toán",
+    icon: ShieldCheck,
+    requiredPermissions: [
+      "role_view",
+      "admin_view",
+      "role-view",
+      "account-admin-view",
+    ],
+  },
+  {
     href: "/admin/profile",
     label: "Thông tin cá nhân",
     icon: UserCircle,
@@ -278,7 +290,8 @@ export function AdminShell({ admin, children }: AdminShellProps) {
   function isActive(href: string) {
     if (
       href === "/admin/settings" &&
-      pathname.startsWith("/admin/settings/webhooks")
+      (pathname.startsWith("/admin/settings/webhooks") ||
+        pathname.startsWith("/admin/settings/audit-logs"))
     ) {
       return false;
     }

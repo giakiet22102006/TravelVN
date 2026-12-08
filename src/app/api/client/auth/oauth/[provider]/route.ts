@@ -158,7 +158,8 @@ export async function POST(
       response,
       result.user,
       req,
-      result.passwordHash
+      result.passwordHash,
+      result.tokenVersion
     );
   } catch (error) {
     logger.error("POST /api/client/auth/oauth/[provider] error:", error);

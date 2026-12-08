@@ -9,7 +9,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     const rememberPassword = Boolean(body.rememberPassword);
 
     const ip = getClientIp(req);
-    const rl = checkRateLimit(
+    const rl = await checkRateLimitAsync(
       `admin-login:${ip}:${email || "unknown"}`,
       10,
       5 * 60 * 1000
@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
         email: account.email,
         roleId: account.roleId,
         pwdSig,
+        tv: account.tokenVersion,
       },
       rememberPassword ? "30d" : "1d"
     );

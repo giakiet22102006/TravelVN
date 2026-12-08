@@ -2,15 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/client-auth";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
 import { detectSafeImageType, StorageService } from "@/lib/storage";
+import {
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_LABEL,
+} from "@/lib/upload-limits";
 import { logger } from "@/lib/logger";
 
-const ADMIN_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
-const CLIENT_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const UPLOAD_RATE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const ADMIN_UPLOAD_LIMIT = 60;
 const CLIENT_UPLOAD_LIMIT = 20;
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
 
     const isAdmin = Boolean(admin);
     const actorKey = isAdmin ? `admin:${admin!.id}` : `user:${user!.id}`;
-    const rl = checkRateLimit(
+    const rl = await checkRateLimitAsync(
       `upload:${actorKey}:${getClientIp(req)}`,
       isAdmin ? ADMIN_UPLOAD_LIMIT : CLIENT_UPLOAD_LIMIT,
       UPLOAD_RATE_WINDOW_MS
@@ -50,13 +52,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const maxBytes = isAdmin
-      ? ADMIN_MAX_FILE_SIZE_BYTES
-      : CLIENT_MAX_FILE_SIZE_BYTES;
-    const maxLabel = isAdmin ? "10MB" : "5MB";
-    if (file.size <= 0 || file.size > maxBytes) {
+    if (file.size <= 0 || file.size > MAX_IMAGE_UPLOAD_BYTES) {
       return NextResponse.json(
-        { message: `Dung lượng ảnh phải lớn hơn 0 và tối đa ${maxLabel}` },
+        {
+          message: `Dung lượng ảnh phải lớn hơn 0 và tối đa ${MAX_IMAGE_UPLOAD_LABEL}`,
+        },
         { status: 400 }
       );
     }

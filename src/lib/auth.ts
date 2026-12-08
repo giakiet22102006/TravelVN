@@ -11,7 +11,7 @@ import {
 export * from "./jwt";
 
 export async function hashPassword(plain: string): Promise<string> {
-  return bcrypt.hash(plain, 10);
+  return bcrypt.hash(plain, 12);
 }
 
 export async function verifyPassword(
@@ -45,6 +45,7 @@ export async function getCurrentAdmin() {
       status: true,
       roleId: true,
       password: true,
+      tokenVersion: true,
       role: {
         select: {
           id: true,
@@ -57,6 +58,10 @@ export async function getCurrentAdmin() {
 
   if (!account) return null;
 
+  if (payload.tv !== undefined && payload.tv !== account.tokenVersion) {
+    return null;
+  }
+
   if (
     payload.pwdSig &&
     payload.pwdSig !== (await computePasswordSig(account.password))
@@ -64,7 +69,7 @@ export async function getCurrentAdmin() {
     return null;
   }
 
-  const { password: _pw, ...publicAccount } = account;
+  const { password: _pw, tokenVersion: _tv, ...publicAccount } = account;
   return publicAccount;
 }
 

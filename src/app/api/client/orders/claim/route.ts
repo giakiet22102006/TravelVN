@@ -16,7 +16,7 @@ import {
   verifyOrderClaimToken,
 } from "@/lib/order-claim";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     if (mode === "quick-register") {
       const ip = getClientIp(req);
-      const rl = checkRateLimit(
+      const rl = await checkRateLimitAsync(
         `order-claim-quick:${ip}`,
         10,
         10 * 60 * 1000
@@ -94,8 +94,8 @@ export async function POST(req: NextRequest) {
 
       const passwordHash = await hashPassword(password);
 
-      const { user, claimResult, welcomeBonus } = await prisma.$transaction(
-        async (tx) => {
+      const { user, tokenVersion, claimResult, welcomeBonus } =
+        await prisma.$transaction(async (tx) => {
           const targetOrder = await tx.order.findFirst({
             where: { id: parsed.orderId, deleted: false },
             select: {
@@ -173,16 +173,17 @@ export async function POST(req: NextRequest) {
             select: {
               ...CLIENT_USER_SELECT,
               password: true,
+              tokenVersion: true,
             },
           });
 
           return {
             user: toClientUserPublic(freshUser, { hasPassword: true }),
+            tokenVersion: freshUser.tokenVersion,
             claimResult: claimed,
             welcomeBonus: welcome.points,
           };
-        }
-      );
+        });
 
       const response = NextResponse.json(
         {
@@ -197,7 +198,13 @@ export async function POST(req: NextRequest) {
         },
         { status: 201 }
       );
-      return await attachClientSessionCookie(response, user, req, passwordHash);
+      return await attachClientSessionCookie(
+        response,
+        user,
+        req,
+        passwordHash,
+        tokenVersion
+      );
     }
 
     if (mode === "link") {
@@ -224,7 +231,7 @@ export async function POST(req: NextRequest) {
         }
 
         const ip = getClientIp(req);
-        const userRl = checkRateLimit(
+        const userRl = await checkRateLimitAsync(
           `claim-order-user:${currentUser.id}`,
           5,
           10 * 60 * 1000
@@ -236,7 +243,7 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const ipRl = checkRateLimit(
+        const ipRl = await checkRateLimitAsync(
           `claim-order-ip:${ip}`,
           20,
           10 * 60 * 1000

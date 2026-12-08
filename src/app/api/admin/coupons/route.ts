@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { CouponDiscountType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 const VALID_TIERS = new Set(["BRONZE", "SILVER", "GOLD"]);
@@ -200,6 +201,24 @@ export async function POST(req: NextRequest) {
             updatedById: auth.admin.id,
           },
         });
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "COUPON_CREATED",
+      targetType: "Coupon",
+      targetId: item.id,
+      meta: {
+        code: item.code,
+        discountType: item.discountType,
+        value: item.value,
+        active: item.active,
+      },
+      req,
+    });
 
     return NextResponse.json(
       { message: `Tạo mã giảm giá ${item.code} thành công!`, item },

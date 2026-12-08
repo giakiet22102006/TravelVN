@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_LABEL,
+} from "./upload-limits";
+
 const MAX_DIMENSION_PX = 2048;
 const OPTIMIZE_THRESHOLD_BYTES = 1.5 * 1024 * 1024;
 
@@ -79,6 +84,13 @@ export async function uploadImageFile(
   rawFile: File
 ): Promise<{ ok: boolean; url?: string; message?: string }> {
   const prepared = await prepareCrispUploadFile(rawFile);
+  if (prepared.size <= 0 || prepared.size > MAX_IMAGE_UPLOAD_BYTES) {
+    return {
+      ok: false,
+      message: `Dung lượng ảnh phải lớn hơn 0 và tối đa ${MAX_IMAGE_UPLOAD_LABEL}`,
+    };
+  }
+
   const formData = new FormData();
   formData.append("file", prepared);
 

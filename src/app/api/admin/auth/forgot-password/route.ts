@@ -9,7 +9,7 @@ import {
   packOtpRecord,
 } from "@/lib/otp";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const email = String(body.email || "").trim().toLowerCase();
 
     const ip = getClientIp(req);
-    const rl = checkRateLimit(
+    const rl = await checkRateLimitAsync(
       `admin-forgot:${ip}:${email || "unknown"}`,
       3,
       5 * 60 * 1000

@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -25,6 +26,18 @@ export async function POST(
     });
 
     revalidateClientToursCache();
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "TOUR_RESTORED",
+      targetType: "Tour",
+      targetId: id,
+      req,
+    });
 
     return NextResponse.json({ message: "Khôi phục tour thành công!" });
   } catch (error) {

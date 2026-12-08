@@ -94,10 +94,15 @@ export async function getCurrentUser(): Promise<ClientUserPublic | null> {
       select: {
         ...CLIENT_USER_SELECT,
         password: true,
+        tokenVersion: true,
       },
     });
 
     if (!user) return null;
+
+    if (payload.tv !== undefined && payload.tv !== user.tokenVersion) {
+      return null;
+    }
 
     if (
       payload.pwdSig &&

@@ -113,7 +113,8 @@ export async function attachClientSessionCookie(
   res: NextResponse,
   user: ClientUserPublic,
   req: NextRequest,
-  passwordHash?: string | null
+  passwordHash?: string | null,
+  tokenVersion?: number
 ) {
   const pwdSig = await computePasswordSig(passwordHash);
   const token = await signClientToken(
@@ -121,6 +122,7 @@ export async function attachClientSessionCookie(
       sub: user.id,
       email: user.email,
       pwdSig,
+      ...(tokenVersion !== undefined ? { tv: tokenVersion } : {}),
     },
     "30d"
   );
@@ -142,6 +144,7 @@ export async function upsertOAuthUser(input: {
 }): Promise<{
   user?: ClientUserPublic & { memberTier: MemberTier };
   passwordHash?: string | null;
+  tokenVersion?: number;
   isNewUser?: boolean;
   claimedOrderCount?: number;
   pointsAwarded?: number;
@@ -231,12 +234,14 @@ export async function upsertOAuthUser(input: {
           select: {
             ...CLIENT_USER_SELECT,
             password: true,
+            tokenVersion: true,
           },
         });
 
         return {
           user: toClientUserPublic(freshUser),
           passwordHash: freshUser.password,
+          tokenVersion: freshUser.tokenVersion,
           isNewUser,
           claimedOrderCount,
           pointsAwarded,

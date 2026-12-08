@@ -10,6 +10,7 @@ import {
   signAdminToken,
   verifyPassword,
 } from "@/lib/auth";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 export async function PUT(req: NextRequest) {
@@ -63,12 +64,26 @@ export async function PUT(req: NextRequest) {
     }
 
     const hashedPassword = await hashPassword(newPassword);
-    await prisma.adminAccount.update({
+    const updated = await prisma.adminAccount.update({
       where: { id: admin.id },
       data: {
         password: hashedPassword,
+        tokenVersion: { increment: 1 },
         updatedById: admin.id,
       },
+      select: { tokenVersion: true },
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ADMIN_PASSWORD_CHANGED",
+      targetType: "AdminAccount",
+      targetId: admin.id,
+      req,
     });
 
     const pwdSig = await computePasswordSig(hashedPassword);
@@ -77,6 +92,7 @@ export async function PUT(req: NextRequest) {
       email: admin.email,
       roleId: admin.roleId,
       pwdSig,
+      tv: updated.tokenVersion,
     });
 
     const response = NextResponse.json({ message: "Đổi mật khẩu thành công!" });
