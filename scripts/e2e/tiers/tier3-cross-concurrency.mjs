@@ -185,7 +185,7 @@ export const tier3Cases = [
           fixture: eph,
           email,
           phone,
-          paymentMethod: "MOMO",
+          paymentMethod: "BANK_TRANSFER",
           redeemPoints: 60,
         }),
         tracker
@@ -657,7 +657,7 @@ export const tier3Cases = [
           fixture: eph,
           email,
           phone,
-          paymentMethod: "MOMO",
+          paymentMethod: "BANK_TRANSFER",
           redeemPoints: 50,
         }),
         tracker

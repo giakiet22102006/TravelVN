@@ -17,13 +17,16 @@ test.describe("Admin Portal Auth, RBAC Screens & X-Robots-Tag", () => {
     expect(unauthRes.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 
     const loginPageRes = await page.goto("/admin/account/login", {
-      waitUntil: "domcontentloaded",
+      waitUntil: "networkidle",
     });
     expect(loginPageRes?.status()).toBe(200);
     expect(loginPageRes?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 
-    await page.locator('input[type="email"]').fill(DEMO_ADMIN_EMAIL);
-    await page.locator('input[type="password"]').fill(DEMO_ADMIN_PASSWORD);
+    const emailInput = page.locator('input[type="email"]');
+    const passInput = page.locator('input[type="password"]');
+    await emailInput.fill(DEMO_ADMIN_EMAIL);
+    await passInput.fill(DEMO_ADMIN_PASSWORD);
+    await expect(emailInput).toHaveValue(DEMO_ADMIN_EMAIL);
 
     const [authRes] = await Promise.all([
       page.waitForResponse(
@@ -31,7 +34,7 @@ test.describe("Admin Portal Auth, RBAC Screens & X-Robots-Tag", () => {
           res.url().includes("/api/admin/auth/login") &&
           res.request().method() === "POST"
       ),
-      page.getByRole("button", { name: /Đăng Nhập/i }).click(),
+      page.getByRole("button", { name: "Đăng Nhập", exact: true }).click(),
     ]);
     expect(authRes.status()).toBe(200);
 

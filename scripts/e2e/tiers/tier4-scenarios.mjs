@@ -223,7 +223,7 @@ export const tier4Scenarios = [
         fixture: fixtures.midTier,
         email: victimEmail,
         phone: victimPhone,
-        paymentMethod: "MOMO",
+        paymentMethod: "BANK_TRANSFER",
       });
 
       // 1. Normal register with same email must NOT auto-claim
@@ -252,7 +252,7 @@ export const tier4Scenarios = [
       });
       assert.equal(goodClaim.status, 200);
 
-      // 3. Place 2nd MOMO order redeeming 100 pts, backdate expiresAt -> cron refunds 100 pts + restores stock
+      // 3. Place 2nd BANK_TRANSFER order redeeming 100 pts, backdate expiresAt -> cron refunds 100 pts + restores stock
       const eph = await tracker.createEphemeralTour({
         priceNewAdult: 5_000_000,
         stockAdult: 3,
@@ -262,7 +262,7 @@ export const tier4Scenarios = [
           fixture: eph,
           email,
           phone,
-          paymentMethod: "MOMO",
+          paymentMethod: "BANK_TRANSFER",
           redeemPoints: 100,
         }),
         tracker

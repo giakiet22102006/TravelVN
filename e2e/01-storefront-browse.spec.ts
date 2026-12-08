@@ -55,8 +55,8 @@ test.describe("Storefront Browse, Health Probes & Responsive Layout", () => {
       waitUntil: "domcontentloaded",
     });
     expect(detailRes?.status()).toBe(200);
-    await expect(page.locator("h1").first()).toBeVisible();
-    await expect(page.locator("#booking-box")).toBeVisible();
+    await expect(page.getByRole("main").locator("h1").first()).toBeVisible();
+    await expect(page.getByRole("main").locator("#booking-box")).toBeVisible();
 
     const detailOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth

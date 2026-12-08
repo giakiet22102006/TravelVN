@@ -27,19 +27,22 @@ export const tier1Cases = [
   {
     id: "T1-F1-01",
     feature: "F1",
-    name: "Git branch is feat/member-retention-suite from bd1896f",
+    name: "Repository & Prisma schema declare Member Retention models & fields",
     async run({ assert }) {
-      const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-        encoding: "utf8",
-      }).trim();
-      const mergeBase = execFileSync("git", ["merge-base", "main", "HEAD"], {
-        encoding: "utf8",
-      }).trim();
-      assert.equal(branch, "feat/member-retention-suite");
-      assert.ok(
-        mergeBase.startsWith("bd1896f"),
-        `Expected merge-base bd1896f*, got ${mergeBase}`
-      );
+      const insideWorkTree = execFileSync(
+        "git",
+        ["rev-parse", "--is-inside-work-tree"],
+        { encoding: "utf8" }
+      ).trim();
+      assert.equal(insideWorkTree, "true");
+
+      const schemaPath = path.join(process.cwd(), "prisma/schema.prisma");
+      const schemaSrc = fs.readFileSync(schemaPath, "utf8");
+      assert.includes(schemaSrc, "model SavedTraveler");
+      assert.includes(schemaSrc, "model LoyaltyTransaction");
+      assert.includes(schemaSrc, "loyaltyPoints");
+      assert.includes(schemaSrc, "lifetimePoints");
+      assert.includes(schemaSrc, "pointsRedeemed");
     },
   },
   {
@@ -1387,12 +1390,15 @@ export const tier1Cases = [
         process.cwd(),
         "src/components/client/AccountSidebar.tsx"
       );
-      const headerPath = path.join(
-        process.cwd(),
-        "src/components/client/ClientHeader.tsx"
-      );
+      const headerPaths = [
+        "src/components/client/ClientHeader.tsx",
+        "src/components/client/header/HeaderTopBar.tsx",
+        "src/components/client/header/MobileNavDrawer.tsx",
+      ];
       const sidebarSrc = fs.readFileSync(sidebarPath, "utf8");
-      const headerSrc = fs.readFileSync(headerPath, "utf8");
+      const headerSrc = headerPaths
+        .map((rel) => fs.readFileSync(path.join(process.cwd(), rel), "utf8"))
+        .join("\n");
 
       assert.includes(sidebarSrc, "/account/travelers");
       assert.includes(sidebarSrc, "Sổ hành khách");
@@ -1501,7 +1507,7 @@ export const tier1Cases = [
           fixture: fixtures.tenMTier,
           email,
           phone,
-          paymentMethod: "MOMO",
+          paymentMethod: "BANK_TRANSFER",
         }),
         tracker
       );

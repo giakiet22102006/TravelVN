@@ -8,12 +8,16 @@ test.describe("Member Retention Suite (Client Auth & Account Pages)", () => {
     page,
   }) => {
     const loginRes = await page.goto("/login", {
-      waitUntil: "domcontentloaded",
+      waitUntil: "networkidle",
     });
     expect(loginRes?.status()).toBe(200);
 
-    await page.locator("#login-email").fill(DEMO_CLIENT_EMAIL);
-    await page.locator("#login-password").fill(DEMO_CLIENT_PASSWORD);
+    const main = page.getByRole("main");
+    const emailInput = main.locator("#login-email");
+    const passwordInput = main.locator("#login-password");
+    await emailInput.fill(DEMO_CLIENT_EMAIL);
+    await passwordInput.fill(DEMO_CLIENT_PASSWORD);
+    await expect(emailInput).toHaveValue(DEMO_CLIENT_EMAIL);
 
     const [loginApiRes] = await Promise.all([
       page.waitForResponse(
@@ -21,7 +25,7 @@ test.describe("Member Retention Suite (Client Auth & Account Pages)", () => {
           res.url().includes("/api/client/auth/login") &&
           res.request().method() === "POST"
       ),
-      page.getByRole("button", { name: /Đăng Nhập/i }).click(),
+      main.getByRole("button", { name: "Đăng Nhập", exact: true }).click(),
     ]);
     expect(loginApiRes.status()).toBe(200);
 
@@ -38,7 +42,7 @@ test.describe("Member Retention Suite (Client Auth & Account Pages)", () => {
       const res = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(res?.status()).toBe(200);
       await expect(page).not.toHaveURL(/\/login/);
-      await expect(page.locator("main")).toBeVisible();
+      await expect(page.getByRole("main")).toBeVisible();
     }
   });
 });

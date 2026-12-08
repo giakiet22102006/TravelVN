@@ -14,8 +14,8 @@ test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => 
     const href = await firstTourLink.getAttribute("href");
     expect(href).toBeTruthy();
 
-    await page.goto(href!, { waitUntil: "domcontentloaded" });
-    const bookingBox = page.locator("#booking-box");
+    await page.goto(href!, { waitUntil: "networkidle" });
+    const bookingBox = page.getByRole("main").locator("#booking-box");
     await expect(bookingBox).toBeVisible();
 
     const bookBtn = bookingBox.getByRole("button", {
@@ -25,7 +25,9 @@ test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => 
     await bookBtn.click();
 
     await expect(page).toHaveURL(/\/checkout/);
-    await expect(page.locator("h1")).toContainText(/Chuyến Đi/i);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /Chuyến Đi/i
+    );
   });
 
   test("renders /orders/lookup and enforces CSRF + security response headers", async ({
@@ -33,7 +35,7 @@ test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => 
     request,
   }) => {
     const lookupRes = await page.goto("/orders/lookup", {
-      waitUntil: "domcontentloaded",
+      waitUntil: "networkidle",
     });
     expect(lookupRes?.status()).toBe(200);
 
@@ -42,7 +44,9 @@ test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => 
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["x-content-type-options"]).toBe("nosniff");
 
-    await expect(page.locator("h1")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Tra Cứu Đơn Hàng/i })
+    ).toBeVisible();
 
     // Verify CSRF middleware rejects cross-site state-changing API requests
     const csrfBlocked = await request.post("/api/client/orders", {
