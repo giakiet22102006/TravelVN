@@ -35,22 +35,7 @@ function parseOptionalDate(raw: unknown, fieldLabel: string): Date | null | { er
   return parsed;
 }
 
-function parseCouponBody(
-  body: Record<string, unknown>
-): { data?: ParsedCouponPayload; error?: string } {
-  const code = String(body.code || "").trim().toUpperCase();
-  const title = String(body.title || "").trim();
-  const description = String(body.description || "").trim();
-
-  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
-    return {
-      error: "Mã giảm giá phải dài 3–32 ký tự (chỉ gồm chữ in hoa, số, - hoặc _)",
-    };
-  }
-  if (!title) {
-    return { error: "Tiêu đề khuyến mãi là bắt buộc" };
-  }
-
+function parseCouponDiscountFields(body: Record<string, unknown>) {
   const discountType: CouponDiscountType =
     body.discountType === CouponDiscountType.PERCENT
       ? CouponDiscountType.PERCENT
@@ -74,9 +59,17 @@ function parseCouponBody(
     return { error: "Giá trị đơn tối thiểu phải lớn hơn hoặc bằng 0" };
   }
 
+  return { discountType, value, maxDiscountVND, minOrderVND };
+}
+
+function parseCouponUsageAndDates(body: Record<string, unknown>) {
   const rawLimit = body.usageLimit;
   let usageLimit: number | null = null;
-  if (rawLimit !== null && rawLimit !== undefined && String(rawLimit).trim() !== "") {
+  if (
+    rawLimit !== null &&
+    rawLimit !== undefined &&
+    String(rawLimit).trim() !== ""
+  ) {
     const parsedLimit = Math.floor(Number(rawLimit));
     if (!Number.isFinite(parsedLimit) || parsedLimit < 1) {
       return { error: "Giới hạn lượt dùng phải >= 1 hoặc để trống" };
@@ -92,6 +85,31 @@ function parseCouponBody(
     return { error: "Ngày hết hạn phải sau ngày bắt đầu" };
   }
 
+  return { usageLimit, startsAt, expiresAt };
+}
+
+function parseCouponBody(
+  body: Record<string, unknown>
+): { data?: ParsedCouponPayload; error?: string } {
+  const code = String(body.code || "").trim().toUpperCase();
+  const title = String(body.title || "").trim();
+  const description = String(body.description || "").trim();
+
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+    return {
+      error: "Mã giảm giá phải dài 3–32 ký tự (chỉ gồm chữ in hoa, số, - hoặc _)",
+    };
+  }
+  if (!title) {
+    return { error: "Tiêu đề khuyến mãi là bắt buộc" };
+  }
+
+  const discount = parseCouponDiscountFields(body);
+  if ("error" in discount) return { error: discount.error };
+
+  const schedule = parseCouponUsageAndDates(body);
+  if ("error" in schedule) return { error: schedule.error };
+
   const rawTier = body.minTier ? String(body.minTier).trim().toUpperCase() : "";
   const minTier = rawTier && VALID_TIERS.has(rawTier) ? rawTier : null;
 
@@ -100,16 +118,11 @@ function parseCouponBody(
       code,
       title,
       description,
-      discountType,
-      value,
-      maxDiscountVND,
-      minOrderVND,
+      ...discount,
       memberOnly: Boolean(body.memberOnly),
       minTier,
       allowPaidOrderBypass: Boolean(body.allowPaidOrderBypass),
-      usageLimit,
-      startsAt,
-      expiresAt,
+      ...schedule,
       active: body.active !== false,
     },
   };

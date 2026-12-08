@@ -130,6 +130,121 @@ function getStockBucketKey(item: {
   return item.departureId ? `dep:${item.departureId}` : `tour:${item.tourId}`;
 }
 
+function pushUniqueNotice(
+  seen: Set<string>,
+  notices: string[],
+  key: string,
+  message: string
+) {
+  if (!seen.has(key)) {
+    seen.add(key);
+    notices.push(message);
+  }
+}
+
+function resolveNextDepMeta(
+  item: CartItem,
+  depLive: CartValidatedDeparture | undefined
+) {
+  return {
+    departureCode: depLive ? depLive.code : item.departureCode ?? null,
+    airline: depLive ? depLive.airline : item.airline ?? null,
+    flightOut: depLive ? depLive.flightOut : item.flightOut ?? null,
+    flightBack: depLive ? depLive.flightBack : item.flightBack ?? null,
+    departureDate: depLive ? depLive.departureDate : item.departureDate,
+    departureLocation: depLive
+      ? depLive.departureLocation
+      : item.departureLocation,
+  };
+}
+
+function hasCartMetaChanged(
+  item: CartItem,
+  live: CartValidatedTour | CartValidatedDeparture,
+  depMeta: ReturnType<typeof resolveNextDepMeta>
+): boolean {
+  const coreChanged =
+    live.slug !== item.slug ||
+    live.name !== item.name ||
+    (live.avatar ?? null) !== item.avatar ||
+    live.stockAdult !== item.stockAdult ||
+    live.stockChild !== item.stockChild ||
+    live.stockBaby !== item.stockBaby ||
+    item.active === false;
+
+  if (coreChanged) return true;
+
+  return (
+    depMeta.departureCode !== (item.departureCode ?? null) ||
+    depMeta.airline !== (item.airline ?? null) ||
+    depMeta.flightOut !== (item.flightOut ?? null) ||
+    depMeta.flightBack !== (item.flightBack ?? null) ||
+    depMeta.departureDate !== item.departureDate ||
+    depMeta.departureLocation !== item.departureLocation
+  );
+}
+
+function buildValidatedIdMap<T extends { id: string }>(raw: unknown): Map<string, T> {
+  const map = new Map<string, T>();
+  if (!Array.isArray(raw)) return map;
+  for (const entry of raw as T[]) {
+    if (entry && typeof entry.id === "string") {
+      map.set(entry.id, entry);
+    }
+  }
+  return map;
+}
+
+function allocateBucketStock(
+  item: CartItem,
+  live: CartValidatedTour | CartValidatedDeparture,
+  bucketKey: string,
+  remainingByBucket: Map<string, { adult: number; child: number; baby: number }>
+) {
+  let rem = remainingByBucket.get(bucketKey);
+  if (!rem) {
+    rem = {
+      adult: Math.max(0, live.stockAdult),
+      child: Math.max(0, live.stockChild),
+      baby: Math.max(0, live.stockBaby),
+    };
+    remainingByBucket.set(bucketKey, rem);
+  }
+
+  const nextAdult = clamp(item.quantityAdult, 0, rem.adult);
+  const nextChild = clamp(item.quantityChild, 0, rem.child);
+  const nextBaby = clamp(item.quantityBaby, 0, rem.baby);
+  rem.adult -= nextAdult;
+  rem.child -= nextChild;
+  rem.baby -= nextBaby;
+
+  const liveSurcharge =
+    live.singleRoomSurcharge ?? item.singleRoomSurcharge ?? 0;
+  const nextSingleRoom = clamp(item.singleRoomCount ?? 0, 0, nextAdult);
+
+  const priceChanged =
+    live.priceNewAdult !== item.priceNewAdult ||
+    live.priceNewChild !== item.priceNewChild ||
+    live.priceNewBaby !== item.priceNewBaby ||
+    liveSurcharge !== (item.singleRoomSurcharge ?? 0);
+
+  const qtyAdjusted =
+    nextAdult !== item.quantityAdult ||
+    nextChild !== item.quantityChild ||
+    nextBaby !== item.quantityBaby ||
+    nextSingleRoom !== (item.singleRoomCount ?? 0);
+
+  return {
+    nextAdult,
+    nextChild,
+    nextBaby,
+    liveSurcharge,
+    nextSingleRoom,
+    priceChanged,
+    qtyAdjusted,
+  };
+}
+
 function reconcileCartItems(
   prev: CartItem[],
   tourMap: Map<string, CartValidatedTour>,
@@ -149,20 +264,16 @@ function reconcileCartItems(
       ? departureMap.get(item.departureId)
       : undefined;
     const tourLive = tourMap.get(item.tourId);
-
     const live = depLive ?? (item.departureId ? undefined : tourLive);
 
     if (!live || !live.active) {
-      if (item.active !== false || item.checked) {
-        changed = true;
-      }
-      const key = `inactive:${getStockBucketKey(item)}`;
-      if (!seenNoticeKeys.has(key)) {
-        seenNoticeKeys.add(key);
-        notices.push(
-          `Tour "${item.name}" hiện đã ngừng nhận đặt hoặc tạm ẩn nên đã được bỏ chọn.`
-        );
-      }
+      if (item.active !== false || item.checked) changed = true;
+      pushUniqueNotice(
+        seenNoticeKeys,
+        notices,
+        `inactive:${getStockBucketKey(item)}`,
+        `Tour "${item.name}" hiện đã ngừng nhận đặt hoặc tạm ẩn nên đã được bỏ chọn.`
+      );
       return {
         ...item,
         active: false,
@@ -174,87 +285,46 @@ function reconcileCartItems(
     }
 
     const bucketKey = getStockBucketKey(item);
-    let rem = remainingByBucket.get(bucketKey);
-    if (!rem) {
-      rem = {
-        adult: Math.max(0, live.stockAdult),
-        child: Math.max(0, live.stockChild),
-        baby: Math.max(0, live.stockBaby),
-      };
-      remainingByBucket.set(bucketKey, rem);
-    }
+    const alloc = allocateBucketStock(item, live, bucketKey, remainingByBucket);
 
-    const nextAdult = clamp(item.quantityAdult, 0, rem.adult);
-    const nextChild = clamp(item.quantityChild, 0, rem.child);
-    const nextBaby = clamp(item.quantityBaby, 0, rem.baby);
-    rem.adult -= nextAdult;
-    rem.child -= nextChild;
-    rem.baby -= nextBaby;
-
-    const liveSurcharge = live.singleRoomSurcharge ?? item.singleRoomSurcharge ?? 0;
-    const nextSingleRoom = clamp(item.singleRoomCount ?? 0, 0, nextAdult);
-
-    const priceChanged =
-      live.priceNewAdult !== item.priceNewAdult ||
-      live.priceNewChild !== item.priceNewChild ||
-      live.priceNewBaby !== item.priceNewBaby ||
-      liveSurcharge !== (item.singleRoomSurcharge ?? 0);
-
-    const qtyAdjusted =
-      nextAdult !== item.quantityAdult ||
-      nextChild !== item.quantityChild ||
-      nextBaby !== item.quantityBaby ||
-      nextSingleRoom !== (item.singleRoomCount ?? 0);
-
-    if (priceChanged) {
+    if (alloc.priceChanged) {
       changed = true;
-      const key = `price:${bucketKey}`;
-      if (!seenNoticeKeys.has(key)) {
-        seenNoticeKeys.add(key);
-        notices.push(
-          `Giá tour "${live.name}" vừa được cập nhật theo bảng giá mới nhất.`
-        );
-      }
+      pushUniqueNotice(
+        seenNoticeKeys,
+        notices,
+        `price:${bucketKey}`,
+        `Giá tour "${live.name}" vừa được cập nhật theo bảng giá mới nhất.`
+      );
     }
 
-    if (qtyAdjusted) {
+    if (alloc.qtyAdjusted) {
       changed = true;
-      const key = `stock:${bucketKey}`;
-      if (!seenNoticeKeys.has(key)) {
-        seenNoticeKeys.add(key);
-        notices.push(
-          `Số chỗ còn lại của tour "${live.name}" đã thay đổi, số lượng hành khách trong giỏ đã được tự động điều chỉnh.`
-        );
-      }
+      pushUniqueNotice(
+        seenNoticeKeys,
+        notices,
+        `stock:${bucketKey}`,
+        `Số chỗ còn lại của tour "${live.name}" đã thay đổi, số lượng hành khách trong giỏ đã được tự động điều chỉnh.`
+      );
     }
 
-    const nextDepartureCode = depLive ? depLive.code : item.departureCode ?? null;
-    const nextAirline = depLive ? depLive.airline : item.airline ?? null;
-    const nextFlightOut = depLive ? depLive.flightOut : item.flightOut ?? null;
-    const nextFlightBack = depLive ? depLive.flightBack : item.flightBack ?? null;
-    const nextDepartureDate = depLive ? depLive.departureDate : item.departureDate;
-    const nextDepartureLocation = depLive
-      ? depLive.departureLocation
-      : item.departureLocation;
-
-    const metaChanged =
-      live.slug !== item.slug ||
-      live.name !== item.name ||
-      (live.avatar ?? null) !== item.avatar ||
-      live.stockAdult !== item.stockAdult ||
-      live.stockChild !== item.stockChild ||
-      live.stockBaby !== item.stockBaby ||
-      nextDepartureCode !== (item.departureCode ?? null) ||
-      nextAirline !== (item.airline ?? null) ||
-      nextFlightOut !== (item.flightOut ?? null) ||
-      nextFlightBack !== (item.flightBack ?? null) ||
-      nextDepartureDate !== item.departureDate ||
-      nextDepartureLocation !== item.departureLocation ||
-      item.active === false;
-
-    if (metaChanged) {
+    const depMeta = resolveNextDepMeta(item, depLive);
+    if (hasCartMetaChanged(item, live, depMeta)) {
       changed = true;
     }
+
+    const {
+      nextAdult,
+      nextChild,
+      nextBaby,
+      liveSurcharge,
+      nextSingleRoom,
+    } = alloc;
+    const nextDepartureCode = depMeta.departureCode;
+    const nextAirline = depMeta.airline;
+    const nextFlightOut = depMeta.flightOut;
+    const nextFlightBack = depMeta.flightBack;
+    const nextDepartureDate = depMeta.departureDate;
+    const nextDepartureLocation = depMeta.departureLocation;
 
     const hasPassengers = nextAdult + nextChild + nextBaby > 0;
 
@@ -476,20 +546,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (!Array.isArray(data?.tours)) {
         return { changed: false, notices: [] };
       }
-      const tourMap = new Map<string, CartValidatedTour>();
-      for (const t of data.tours as CartValidatedTour[]) {
-        if (t && typeof t.id === "string") {
-          tourMap.set(t.id, t);
-        }
-      }
-      const departureMap = new Map<string, CartValidatedDeparture>();
-      if (Array.isArray(data?.departures)) {
-        for (const d of data.departures as CartValidatedDeparture[]) {
-          if (d && typeof d.id === "string") {
-            departureMap.set(d.id, d);
-          }
-        }
-      }
+      const tourMap = buildValidatedIdMap<CartValidatedTour>(data.tours);
+      const departureMap = buildValidatedIdMap<CartValidatedDeparture>(
+        data?.departures
+      );
       const summary = reconcileCartItems(itemsRef.current, tourMap, departureMap);
       setItems((prev) => reconcileCartItems(prev, tourMap, departureMap).items);
       return { changed: summary.changed, notices: summary.notices };

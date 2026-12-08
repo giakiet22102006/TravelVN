@@ -18,6 +18,44 @@ const EXCLUDED_STANDARD = [
   "Thuế VAT 8–10% khi xuất hóa đơn GTGT doanh nghiệp",
 ];
 
+function buildTourLookupOr(args: {
+  slug?: string;
+  code?: string;
+  keyword?: string;
+}): Array<Record<string, unknown>> {
+  const slug = args.slug?.trim();
+  const code = args.code?.trim().toUpperCase();
+  const keyword = args.keyword?.trim();
+
+  const whereOr: Array<Record<string, unknown>> = [];
+  if (slug) whereOr.push({ slug });
+  if (code) whereOr.push({ code });
+  if (!slug && !code && keyword) {
+    whereOr.push({ name: { contains: keyword, mode: "insensitive" } });
+    whereOr.push({ code: { contains: keyword, mode: "insensitive" } });
+  }
+  return whereOr;
+}
+
+function normalizeTourSchedules(raw: unknown) {
+  const list = Array.isArray(raw) ? raw : [];
+  return list.map((item, idx) => {
+    const obj = (item && typeof item === "object" ? item : {}) as Record<
+      string,
+      unknown
+    >;
+    return {
+      day: idx + 1,
+      title: String(obj.title || `Ngày ${idx + 1}`),
+      description: String(obj.description || ""),
+    };
+  });
+}
+
+function effectivePrice(promo: number, base: number): number {
+  return promo > 0 ? promo : base;
+}
+
 export async function executeGetTourDetails(args: {
   slug?: string;
   code?: string;
@@ -50,18 +88,7 @@ export async function executeGetTourDetails(args: {
   };
   tourContext?: AssistantTourContext;
 }> {
-  const slug = args.slug?.trim();
-  const code = args.code?.trim().toUpperCase();
-  const keyword = args.keyword?.trim();
-
-  const whereOr: Array<Record<string, unknown>> = [];
-  if (slug) whereOr.push({ slug });
-  if (code) whereOr.push({ code });
-  if (!slug && !code && keyword) {
-    whereOr.push({ name: { contains: keyword, mode: "insensitive" } });
-    whereOr.push({ code: { contains: keyword, mode: "insensitive" } });
-  }
-
+  const whereOr = buildTourLookupOr(args);
   if (whereOr.length === 0) {
     return { found: false };
   }
@@ -111,24 +138,15 @@ export async function executeGetTourDetails(args: {
 
   if (!record) return { found: false };
 
-  const rawSchedules = Array.isArray(record.schedules) ? record.schedules : [];
-  const schedules = rawSchedules.map((item, idx) => {
-    const obj = (item && typeof item === "object" ? item : {}) as Record<
-      string,
-      unknown
-    >;
-    return {
-      day: idx + 1,
-      title: String(obj.title || `Ngày ${idx + 1}`),
-      description: String(obj.description || ""),
-    };
-  });
-
+  const schedules = normalizeTourSchedules(record.schedules);
   const serializedDeps: TourDeparturePublic[] = record.departures.map((d) => ({
     ...d,
     departureDate: d.departureDate.toISOString(),
     returnDate: d.returnDate ? d.returnDate.toISOString() : null,
   }));
+  const departureDateIso = record.departureDate
+    ? record.departureDate.toISOString()
+    : null;
 
   const tourContext: AssistantTourContext = {
     id: record.id,
@@ -146,7 +164,7 @@ export async function executeGetTourDetails(args: {
     time: record.time,
     vehicle: record.vehicle,
     locations: record.locations,
-    departureDate: record.departureDate ? record.departureDate.toISOString() : null,
+    departureDate: departureDateIso,
     ratingAvg: record.ratingAvg,
     reviewCount: record.reviewCount,
     durationDays: record.durationDays,
@@ -165,13 +183,10 @@ export async function executeGetTourDetails(args: {
       slug: record.slug,
       name: record.name,
       category: record.category?.name || "",
-      priceAdultVND:
-        record.priceNewAdult > 0 ? record.priceNewAdult : record.priceAdult,
+      priceAdultVND: effectivePrice(record.priceNewAdult, record.priceAdult),
       originalPriceAdultVND: record.priceAdult,
-      priceChildVND:
-        record.priceNewChild > 0 ? record.priceNewChild : record.priceChild,
-      priceBabyVND:
-        record.priceNewBaby > 0 ? record.priceNewBaby : record.priceBaby,
+      priceChildVND: effectivePrice(record.priceNewChild, record.priceChild),
+      priceBabyVND: effectivePrice(record.priceNewBaby, record.priceBaby),
       stockAdult: record.stockAdult,
       stockChild: record.stockChild,
       stockBaby: record.stockBaby,
@@ -180,9 +195,7 @@ export async function executeGetTourDetails(args: {
       departures: Array.isArray(record.locations)
         ? record.locations.map((x) => String(x))
         : [],
-      departureDate: record.departureDate
-        ? record.departureDate.toISOString()
-        : null,
+      departureDate: departureDateIso,
       information: record.information,
       schedules,
       includedStandard: INCLUDED_STANDARD,

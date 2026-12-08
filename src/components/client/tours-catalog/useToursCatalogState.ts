@@ -42,6 +42,52 @@ function toDraft(u: ParsedUrlFilters): CatalogFilterDraft {
   };
 }
 
+function getParamStr(
+  sp: Pick<URLSearchParams, "get">,
+  key: string
+): string {
+  return sp.get(key) || "";
+}
+
+function getParamInt(
+  sp: Pick<URLSearchParams, "get">,
+  key: string,
+  fallback = 0
+): number {
+  return Number(sp.get(key) || fallback) || fallback;
+}
+
+function parseUrlFiltersFromSearchParams(
+  searchParams: Pick<URLSearchParams, "get">,
+  urlTags: string[]
+): ParsedUrlFilters {
+  const minRaw = getParamInt(searchParams, "minPrice");
+  const maxRaw = getParamInt(searchParams, "maxPrice");
+  const dealRaw = getParamStr(searchParams, "deal").toLowerCase();
+  return {
+    category: getParamStr(searchParams, "category"),
+    destination:
+      getParamStr(searchParams, "destination") ||
+      getParamStr(searchParams, "keyword"),
+    departureLocation: getParamStr(searchParams, "departureLocation"),
+    departureDate: getParamStr(searchParams, "departureDate"),
+    departureMonth: getParamStr(searchParams, "departureMonth"),
+    adult: getParamInt(searchParams, "adult"),
+    child: getParamInt(searchParams, "child"),
+    baby: getParamInt(searchParams, "baby"),
+    priceRange: getParamStr(searchParams, "priceRange"),
+    minPrice: minRaw > 0 ? clampPrice(minRaw, SLIDER_MIN) : SLIDER_MIN,
+    maxPrice: maxRaw > 0 ? clampPrice(maxRaw, SLIDER_MAX) : SLIDER_MAX,
+    durationBucket: getParamStr(searchParams, "durationBucket"),
+    vehicle: getParamStr(searchParams, "vehicle"),
+    hotelStar: getParamInt(searchParams, "hotelStar"),
+    tags: urlTags,
+    deal: dealRaw === "true" || dealRaw === "1",
+    sort: getParamStr(searchParams, "sort"),
+    page: Math.max(1, getParamInt(searchParams, "page", 1)),
+  };
+}
+
 export function useToursCatalogState(
   initialResult: InitialToursResult,
   initialQueryKey: string
@@ -61,32 +107,10 @@ export function useToursCatalogState(
     [urlTagsRaw]
   );
 
-  const urlFilters = useMemo<ParsedUrlFilters>(() => {
-    const minRaw = Number(searchParams.get("minPrice") || 0);
-    const maxRaw = Number(searchParams.get("maxPrice") || 0);
-    const dealRaw = (searchParams.get("deal") || "").toLowerCase();
-    return {
-      category: searchParams.get("category") || "",
-      destination:
-        searchParams.get("destination") || searchParams.get("keyword") || "",
-      departureLocation: searchParams.get("departureLocation") || "",
-      departureDate: searchParams.get("departureDate") || "",
-      departureMonth: searchParams.get("departureMonth") || "",
-      adult: Number(searchParams.get("adult") || 0) || 0,
-      child: Number(searchParams.get("child") || 0) || 0,
-      baby: Number(searchParams.get("baby") || 0) || 0,
-      priceRange: searchParams.get("priceRange") || "",
-      minPrice: minRaw > 0 ? clampPrice(minRaw, SLIDER_MIN) : SLIDER_MIN,
-      maxPrice: maxRaw > 0 ? clampPrice(maxRaw, SLIDER_MAX) : SLIDER_MAX,
-      durationBucket: searchParams.get("durationBucket") || "",
-      vehicle: searchParams.get("vehicle") || "",
-      hotelStar: Number(searchParams.get("hotelStar") || 0) || 0,
-      tags: urlTags,
-      deal: dealRaw === "true" || dealRaw === "1",
-      sort: searchParams.get("sort") || "",
-      page: Math.max(1, Number(searchParams.get("page") || 1) || 1),
-    };
-  }, [searchParams, urlTags]);
+  const urlFilters = useMemo<ParsedUrlFilters>(
+    () => parseUrlFiltersFromSearchParams(searchParams, urlTags),
+    [searchParams, urlTags]
+  );
 
   const [draft, setDraft] = useState<CatalogFilterDraft>(() =>
     toDraft(urlFilters)

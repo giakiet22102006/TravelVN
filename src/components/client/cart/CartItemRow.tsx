@@ -22,21 +22,11 @@ export interface CartItemRowProps {
   onUpdateSingleRoomCount: (cartKey: string, count: number) => void;
 }
 
-export function CartItemRow({
-  item,
-  usedBySameBucket,
-  qtyHint,
-  onSetQtyHint,
-  onClearQtyHint,
-  onRemoveItem,
-  onUpdateQuantity,
-  onUpdateSingleRoomCount,
-}: CartItemRowProps) {
-  const isInactive = item.active === false;
-  const singleCount = item.singleRoomCount || 0;
-  const singleUnitPrice = item.singleRoomSurcharge || 0;
-
-  const tierRows = [
+function buildCartTierRows(
+  item: CartItemRowProps["item"],
+  usedBySameBucket: CartItemRowProps["usedBySameBucket"]
+) {
+  return [
     {
       name: "Người lớn",
       label: "Người lớn:",
@@ -68,6 +58,28 @@ export function CartItemRow({
       price: item.priceNewBaby,
     },
   ];
+}
+
+function getSingleRoomPricing(item: CartItemRowProps["item"]) {
+  return {
+    singleCount: item.singleRoomCount || 0,
+    singleUnitPrice: item.singleRoomSurcharge || 0,
+  };
+}
+
+export function CartItemRow({
+  item,
+  usedBySameBucket,
+  qtyHint,
+  onSetQtyHint,
+  onClearQtyHint,
+  onRemoveItem,
+  onUpdateQuantity,
+  onUpdateSingleRoomCount,
+}: CartItemRowProps) {
+  const isInactive = item.active === false;
+  const { singleCount, singleUnitPrice } = getSingleRoomPricing(item);
+  const tierRows = buildCartTierRows(item, usedBySameBucket);
 
   function handleDecrease(row: (typeof tierRows)[number], atMin: boolean) {
     if (isInactive) return;

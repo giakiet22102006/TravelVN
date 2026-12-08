@@ -203,10 +203,9 @@ function sortFilteredTours(
   return tours;
 }
 
-export function applyPostFilters(
-  allMatching: QueryableTourRow[],
+function buildScheduleCriteria(
   q: NormalizedToursQuery
-): QueryableTourRow[] {
+): DepartureFilterCriteria | null {
   const parsedDate = q.departureDateRaw ? new Date(q.departureDateRaw) : null;
   const validDepartureDate =
     parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
@@ -220,6 +219,31 @@ export function applyPostFilters(
   const normDepLoc = q.departureLocation
     ? normalizeVietnameseText(q.departureLocation)
     : "";
+
+  const hasCriteria = Boolean(
+    normDepLoc ||
+      validDepartureDate ||
+      monthPrefix ||
+      q.adult > 0 ||
+      q.child > 0 ||
+      q.baby > 0
+  );
+  if (!hasCriteria) return null;
+
+  return {
+    normDepLoc,
+    validDepartureDate,
+    monthPrefix,
+    adult: q.adult,
+    child: q.child,
+    baby: q.baby,
+  };
+}
+
+export function applyPostFilters(
+  allMatching: QueryableTourRow[],
+  q: NormalizedToursQuery
+): QueryableTourRow[] {
   const normVehicle = q.vehicle ? normalizeVietnameseText(q.vehicle) : "";
 
   let filtered = allMatching;
@@ -246,24 +270,11 @@ export function applyPostFilters(
     });
   }
 
-  const hasScheduleCriteria = Boolean(
-    normDepLoc ||
-      validDepartureDate ||
-      monthPrefix ||
-      q.adult > 0 ||
-      q.child > 0 ||
-      q.baby > 0
-  );
-  if (hasScheduleCriteria) {
-    const criteria: DepartureFilterCriteria = {
-      normDepLoc,
-      validDepartureDate,
-      monthPrefix,
-      adult: q.adult,
-      child: q.child,
-      baby: q.baby,
-    };
-    filtered = filtered.filter((t) => matchesTourScheduleAndStock(t, criteria));
+  const scheduleCriteria = buildScheduleCriteria(q);
+  if (scheduleCriteria) {
+    filtered = filtered.filter((t) =>
+      matchesTourScheduleAndStock(t, scheduleCriteria)
+    );
   }
 
   return sortFilteredTours(filtered, q.sort);

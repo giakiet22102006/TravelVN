@@ -222,6 +222,46 @@ export function useCartCheckout() {
     }
   }
 
+  function buildCheckoutOrderPayload(redeemedOnSubmit: number) {
+    return {
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      agreedTerms: true,
+      note: note.trim() || undefined,
+      couponCode: couponAndLoyalty.appliedCoupon || undefined,
+      paymentMethod,
+      ...(requestVatInvoice
+        ? {
+            vatInvoice: {
+              companyName: vatInvoice.companyName.trim(),
+              taxCode: vatInvoice.taxCode.trim(),
+              companyAddress: vatInvoice.companyAddress.trim(),
+              invoiceEmail: vatInvoice.invoiceEmail.trim().toLowerCase(),
+            },
+          }
+        : {}),
+      ...(redeemedOnSubmit > 0 ? { redeemPoints: redeemedOnSubmit } : {}),
+      ...(currentUser ? { saveTravelers: manifest.saveTravelers } : {}),
+      passengers: manifest.passengers.map((p, idx) => ({
+        fullName: p.fullName.trim(),
+        gender: p.gender,
+        birthDate: p.birthDate,
+        tier: manifest.passengerSlots[idx]?.tier || p.tier,
+        documentNumber: p.documentNumber?.trim() || undefined,
+      })),
+      items: checkedItems.map((i) => ({
+        tourId: i.tourId,
+        departureId: i.departureId || undefined,
+        departureLocation: i.departureLocation,
+        quantityAdult: i.quantityAdult,
+        quantityChild: i.quantityChild,
+        quantityBaby: i.quantityBaby,
+        singleRoomCount: i.singleRoomCount || 0,
+      })),
+    };
+  }
+
   async function handleCheckoutSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitError(null);
@@ -258,43 +298,7 @@ export function useCartCheckout() {
       const res = await fetch("/api/client/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-          email: email.trim(),
-          agreedTerms: true,
-          note: note.trim() || undefined,
-          couponCode: couponAndLoyalty.appliedCoupon || undefined,
-          paymentMethod,
-          ...(requestVatInvoice
-            ? {
-                vatInvoice: {
-                  companyName: vatInvoice.companyName.trim(),
-                  taxCode: vatInvoice.taxCode.trim(),
-                  companyAddress: vatInvoice.companyAddress.trim(),
-                  invoiceEmail: vatInvoice.invoiceEmail.trim().toLowerCase(),
-                },
-              }
-            : {}),
-          ...(redeemedOnSubmit > 0 ? { redeemPoints: redeemedOnSubmit } : {}),
-          ...(currentUser ? { saveTravelers: manifest.saveTravelers } : {}),
-          passengers: manifest.passengers.map((p, idx) => ({
-            fullName: p.fullName.trim(),
-            gender: p.gender,
-            birthDate: p.birthDate,
-            tier: manifest.passengerSlots[idx]?.tier || p.tier,
-            documentNumber: p.documentNumber?.trim() || undefined,
-          })),
-          items: checkedItems.map((i) => ({
-            tourId: i.tourId,
-            departureId: i.departureId || undefined,
-            departureLocation: i.departureLocation,
-            quantityAdult: i.quantityAdult,
-            quantityChild: i.quantityChild,
-            quantityBaby: i.quantityBaby,
-            singleRoomCount: i.singleRoomCount || 0,
-          })),
-        }),
+        body: JSON.stringify(buildCheckoutOrderPayload(redeemedOnSubmit)),
       });
 
       const data = (await res.json()) as {

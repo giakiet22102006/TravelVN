@@ -49,6 +49,89 @@ const INITIAL_MESSAGE: ChatMessage = {
     "Xin chào! Mình là Trợ lý Du lịch AI của VN.TRAVEL. Bạn đang muốn tìm tour theo ngân sách, báo giá nhóm gia đình hay so sánh hành trình nào?",
 };
 
+function resolveAssistantDeparture(t: AssistantTourContext) {
+  const activeDep =
+    (t.nextDepartureId
+      ? t.departures?.find((d) => d.id === t.nextDepartureId)
+      : undefined) ?? t.departures?.[0];
+
+  const rawAdult = activeDep?.priceNewAdult ?? t.priceNewAdult;
+  const fallbackAdult = activeDep?.priceAdult ?? t.priceAdult;
+  const unitAdult = rawAdult > 0 ? rawAdult : fallbackAdult;
+  const rawChild = activeDep?.priceNewChild ?? t.priceNewChild ?? 0;
+
+  return {
+    activeDep,
+    unitAdult,
+    unitChild: rawChild > 0 ? rawChild : Math.round(unitAdult * 0.7),
+    unitBaby: activeDep?.priceNewBaby ?? t.priceNewBaby ?? 0,
+  };
+}
+
+function resolveQuickAddDepartureInfo(
+  t: AssistantTourContext,
+  activeDep: NonNullable<AssistantTourContext["departures"]>[number] | undefined
+) {
+  const fallbackLoc =
+    Array.isArray(t.locations) && t.locations[0]
+      ? String(t.locations[0])
+      : "Hà Nội";
+  if (activeDep) {
+    return {
+      departureId: activeDep.id,
+      departureCode: activeDep.code,
+      airline: activeDep.airline,
+      flightOut: activeDep.flightOut,
+      flightBack: activeDep.flightBack,
+      singleRoomSurcharge: activeDep.singleRoomSurcharge,
+      departureDate: activeDep.departureDate,
+      departureLocation:
+        activeDep.departureLocation || t.nextDepartureLocation || fallbackLoc,
+      stockAdult: Math.max(1, activeDep.stockAdult),
+      stockChild: activeDep.stockChild,
+      stockBaby: activeDep.stockBaby,
+    };
+  }
+  return {
+    departureId: t.nextDepartureId ?? null,
+    departureCode: null,
+    airline: null,
+    flightOut: null,
+    flightBack: null,
+    singleRoomSurcharge: t.singleRoomSurcharge ?? 0,
+    departureDate: t.departureDate ? String(t.departureDate) : null,
+    departureLocation: t.nextDepartureLocation || fallbackLoc,
+    stockAdult: Math.max(1, t.stockAdult ?? 10),
+    stockChild: t.stockChild ?? 5,
+    stockBaby: t.stockBaby ?? 5,
+  };
+}
+
+function buildQuickAddPayload(t: AssistantTourContext) {
+  const { activeDep, unitAdult, unitChild, unitBaby } =
+    resolveAssistantDeparture(t);
+  const depInfo = resolveQuickAddDepartureInfo(t, activeDep);
+
+  return {
+    tourId: t.id,
+    slug: t.slug,
+    code: t.code,
+    name: t.name,
+    avatar: t.avatar,
+    ...depInfo,
+    priceNewAdult: unitAdult,
+    priceNewChild: unitChild,
+    priceNewBaby: unitBaby,
+    quantityAdult: t.quoteAdults ?? 1,
+    quantityChild: t.quoteChildren ?? 0,
+    quantityBaby: t.quoteBabies ?? 0,
+  };
+}
+
+function isCartOrCheckoutRoute(pathname: string): boolean {
+  return pathname.startsWith("/cart") || pathname.startsWith("/checkout");
+}
+
 export function AiTravelAssistant() {
   const pathname = usePathname() || "/";
   const router = useRouter();
@@ -64,8 +147,7 @@ export function AiTravelAssistant() {
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const isCartPage =
-    pathname.startsWith("/cart") || pathname.startsWith("/checkout");
+  const isCartPage = isCartOrCheckoutRoute(pathname);
   const activeTourSlug = useMemo(() => {
     const match = pathname.match(/^\/tours\/([^/?#]+)$/);
     return match ? decodeURIComponent(match[1]) : undefined;
@@ -209,54 +291,7 @@ export function AiTravelAssistant() {
   }
 
   function handleQuickAddToCart(t: AssistantTourContext) {
-    const activeDep =
-      (t.nextDepartureId
-        ? t.departures?.find((d) => d.id === t.nextDepartureId)
-        : undefined) ?? t.departures?.[0];
-
-    const rawAdult = activeDep?.priceNewAdult ?? t.priceNewAdult;
-    const fallbackAdult = activeDep?.priceAdult ?? t.priceAdult;
-    const unitAdult = rawAdult > 0 ? rawAdult : fallbackAdult;
-
-    const rawChild = activeDep?.priceNewChild ?? t.priceNewChild ?? 0;
-    const unitChild = rawChild > 0 ? rawChild : Math.round(unitAdult * 0.7);
-    const unitBaby = activeDep?.priceNewBaby ?? t.priceNewBaby ?? 0;
-
-    const defaultLoc =
-      activeDep?.departureLocation ||
-      t.nextDepartureLocation ||
-      (Array.isArray(t.locations) && t.locations[0]
-        ? String(t.locations[0])
-        : "Hà Nội");
-
-    const ok = addItem({
-      tourId: t.id,
-      slug: t.slug,
-      code: t.code,
-      name: t.name,
-      avatar: t.avatar,
-      departureId: activeDep?.id ?? t.nextDepartureId ?? null,
-      departureCode: activeDep?.code ?? null,
-      airline: activeDep?.airline ?? null,
-      flightOut: activeDep?.flightOut ?? null,
-      flightBack: activeDep?.flightBack ?? null,
-      singleRoomSurcharge:
-        activeDep?.singleRoomSurcharge ?? t.singleRoomSurcharge ?? 0,
-      departureDate:
-        activeDep?.departureDate ??
-        (t.departureDate ? String(t.departureDate) : null),
-      departureLocation: defaultLoc,
-      priceNewAdult: unitAdult,
-      priceNewChild: unitChild,
-      priceNewBaby: unitBaby,
-      stockAdult: Math.max(1, activeDep?.stockAdult ?? t.stockAdult ?? 10),
-      stockChild: activeDep?.stockChild ?? t.stockChild ?? 5,
-      stockBaby: activeDep?.stockBaby ?? t.stockBaby ?? 5,
-      quantityAdult: t.quoteAdults ?? 1,
-      quantityChild: t.quoteChildren ?? 0,
-      quantityBaby: t.quoteBabies ?? 0,
-    });
-
+    const ok = addItem(buildQuickAddPayload(t));
     if (ok) {
       setAddedIds((prev) => ({ ...prev, [t.id]: true }));
       setOpen(false);

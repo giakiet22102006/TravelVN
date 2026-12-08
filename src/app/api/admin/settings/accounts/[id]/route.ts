@@ -155,6 +155,35 @@ function resolveTargetStatus(
     : fallbackStatus;
 }
 
+function validateAdminAccountFields(body: Record<string, unknown>):
+  | { ok: true; fullName: string; email: string; rawPassword: string }
+  | { ok: false; response: NextResponse } {
+  const fullName = String(body.fullName || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const rawPassword = String(body.password || "");
+
+  if (!fullName || !email) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Họ tên và Email không được để trống" },
+        { status: 400 }
+      ),
+    };
+  }
+  if (rawPassword && rawPassword.length < 6) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Mật khẩu mới phải có ít nhất 6 ký tự" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { ok: true, fullName, email, rawPassword };
+}
+
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -181,7 +210,7 @@ export async function PUT(
       );
     }
 
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     const targetRoleId = resolveTargetRoleId(body.roleId, existing.roleId);
     const status = resolveTargetStatus(body.status, existing.status);
 
@@ -193,22 +222,9 @@ export async function PUT(
     );
     if (authError) return authError;
 
-    const fullName = String(body.fullName || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const rawPassword = String(body.password || "");
-
-    if (!fullName || !email) {
-      return NextResponse.json(
-        { message: "Họ tên và Email không được để trống" },
-        { status: 400 }
-      );
-    }
-    if (rawPassword && rawPassword.length < 6) {
-      return NextResponse.json(
-        { message: "Mật khẩu mới phải có ít nhất 6 ký tự" },
-        { status: 400 }
-      );
-    }
+    const validated = validateAdminAccountFields(body);
+    if (!validated.ok) return validated.response;
+    const { fullName, email, rawPassword } = validated;
 
     const emailTaken = await prisma.adminAccount.findFirst({
       where: { email, NOT: { id } },

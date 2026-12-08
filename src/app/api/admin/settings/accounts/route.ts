@@ -253,6 +253,92 @@ export async function POST(req: NextRequest) {
   }
 }
 
+const BULK_STATUS_ACTIONS = new Set(["ACTIVE", "INACTIVE", "INITIAL"]);
+
+async function bulkUpdateAdminStatus(
+  admin: {
+    id: string;
+    email: string;
+    roleId?: string | null;
+    role?: { name?: string | null } | null;
+  },
+  ids: string[],
+  action: "ACTIVE" | "INACTIVE" | "INITIAL",
+  req: NextRequest
+): Promise<NextResponse> {
+  if (ids.includes(admin.id)) {
+    return NextResponse.json(
+      { message: "Không thể tự thay đổi trạng thái tài khoản đang đăng nhập" },
+      { status: 403 }
+    );
+  }
+
+  await prisma.adminAccount.updateMany({
+    where: { id: { in: ids }, deleted: false },
+    data: {
+      status: action,
+      updatedById: admin.id,
+      ...(action === "INACTIVE" ? { tokenVersion: { increment: 1 } } : {}),
+    },
+  });
+
+  await recordAuditLog({
+    actor: {
+      id: admin.id,
+      email: admin.email,
+      role: admin.role?.name ?? admin.roleId ?? null,
+    },
+    action: "ADMIN_ACCOUNT_BULK_STATUS",
+    targetType: "AdminAccount",
+    meta: { ids, status: action },
+    req,
+  });
+
+  return NextResponse.json({ message: "Cập nhật trạng thái thành công!" });
+}
+
+async function bulkDeleteAdminAccounts(
+  admin: {
+    id: string;
+    email: string;
+    roleId?: string | null;
+    role?: { name?: string | null } | null;
+  },
+  ids: string[],
+  req: NextRequest
+): Promise<NextResponse> {
+  const targetIds = ids.filter((id) => id !== admin.id);
+  if (targetIds.length === 0) {
+    return NextResponse.json(
+      { message: "Không thể tự xóa tài khoản đang đăng nhập" },
+      { status: 400 }
+    );
+  }
+
+  await prisma.adminAccount.updateMany({
+    where: { id: { in: targetIds } },
+    data: {
+      deleted: true,
+      tokenVersion: { increment: 1 },
+      updatedById: admin.id,
+    },
+  });
+
+  await recordAuditLog({
+    actor: {
+      id: admin.id,
+      email: admin.email,
+      role: admin.role?.name ?? admin.roleId ?? null,
+    },
+    action: "ADMIN_ACCOUNT_BULK_DELETED",
+    targetType: "AdminAccount",
+    meta: { ids: targetIds },
+    req,
+  });
+
+  return NextResponse.json({ message: "Đã xóa các tài khoản đã chọn!" });
+}
+
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
@@ -298,74 +384,17 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    if (action === "ACTIVE" || action === "INACTIVE" || action === "INITIAL") {
-      if (ids.includes(admin.id)) {
-        return NextResponse.json(
-          {
-            message:
-              "Không thể tự thay đổi trạng thái tài khoản đang đăng nhập",
-          },
-          { status: 403 }
-        );
-      }
-
-      await prisma.adminAccount.updateMany({
-        where: { id: { in: ids }, deleted: false },
-        data: {
-          status: action,
-          updatedById: admin.id,
-          ...(action === "INACTIVE"
-            ? { tokenVersion: { increment: 1 } }
-            : {}),
-        },
-      });
-
-      await recordAuditLog({
-        actor: {
-          id: admin.id,
-          email: admin.email,
-          role: admin.role?.name ?? admin.roleId ?? null,
-        },
-        action: "ADMIN_ACCOUNT_BULK_STATUS",
-        targetType: "AdminAccount",
-        meta: { ids, status: action },
-        req,
-      });
-
-      return NextResponse.json({ message: "Cập nhật trạng thái thành công!" });
+    if (BULK_STATUS_ACTIONS.has(action)) {
+      return await bulkUpdateAdminStatus(
+        admin,
+        ids,
+        action as "ACTIVE" | "INACTIVE" | "INITIAL",
+        req
+      );
     }
 
     if (action === "DELETE") {
-      const targetIds = ids.filter((id) => id !== admin.id);
-      if (targetIds.length === 0) {
-        return NextResponse.json(
-          { message: "Không thể tự xóa tài khoản đang đăng nhập" },
-          { status: 400 }
-        );
-      }
-
-      await prisma.adminAccount.updateMany({
-        where: { id: { in: targetIds } },
-        data: {
-          deleted: true,
-          tokenVersion: { increment: 1 },
-          updatedById: admin.id,
-        },
-      });
-
-      await recordAuditLog({
-        actor: {
-          id: admin.id,
-          email: admin.email,
-          role: admin.role?.name ?? admin.roleId ?? null,
-        },
-        action: "ADMIN_ACCOUNT_BULK_DELETED",
-        targetType: "AdminAccount",
-        meta: { ids: targetIds },
-        req,
-      });
-
-      return NextResponse.json({ message: "Đã xóa các tài khoản đã chọn!" });
+      return await bulkDeleteAdminAccounts(admin, ids, req);
     }
 
     return NextResponse.json(

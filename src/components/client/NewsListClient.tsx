@@ -30,6 +30,18 @@ export interface InitialNewsResult {
   categories: string[];
 }
 
+function resolveFeaturedLead(
+  articles: ClientNewsItem[],
+  urlCategory: string,
+  urlKeyword: string,
+  effectivePage: number
+): ClientNewsItem | null {
+  if (urlCategory || urlKeyword || effectivePage !== 1 || articles.length === 0) {
+    return null;
+  }
+  return articles.find((a) => a.featured) || articles[0];
+}
+
 export function NewsListClient({
   initialResult,
   initialQueryKey,
@@ -134,10 +146,12 @@ export function NewsListClient({
     navigateWithParams({ keyword: keywordDraft.trim() || null, page: 1 });
   }
 
-  const featuredLead =
-    !urlCategory && !urlKeyword && effectivePage === 1 && articles.length > 0
-      ? articles.find((a) => a.featured) || articles[0]
-      : null;
+  const featuredLead = resolveFeaturedLead(
+    articles,
+    urlCategory,
+    urlKeyword,
+    effectivePage
+  );
   const gridArticles = featuredLead
     ? articles.filter((a) => a.id !== featuredLead.id)
     : articles;

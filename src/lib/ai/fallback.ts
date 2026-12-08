@@ -189,6 +189,59 @@ function handleGroupQuoteFallback(
   };
 }
 
+const CURRENT_TOUR_CUES = [
+  "tour nay",
+  "dang xem",
+  "lich trinh",
+  "gia bao nhieu",
+  "may ngay",
+  "noi bat",
+  "tom tat",
+  "bao gom",
+  "diem nhan",
+  "ngay ",
+];
+
+function handleCompareFallback(
+  userMessage: string,
+  normalizedQuery: string,
+  tours: AssistantTourContext[]
+): AssistantChatResponse | null {
+  const codeMatches = userMessage.toUpperCase().match(/\bTOUR\d+\b/g) || [];
+  const destMatches = DESTINATION_CUES.filter((kw) =>
+    normalizedQuery.includes(kw)
+  );
+  const compareInputs = [...codeMatches, ...destMatches];
+  const fallbackTargets =
+    compareInputs.length >= 2
+      ? compareInputs
+      : tours.slice(0, 2).map((t) => t.code);
+
+  const compareRes = executeCompareTours(
+    { tourCodesOrSlugs: fallbackTargets },
+    tours
+  );
+  if (compareRes.foundCount === 0) return null;
+
+  return {
+    reply: `Dưới đây là bảng so sánh nhanh ${compareRes.foundCount} hành trình phù hợp:\n\n${compareRes.comparisonText}`,
+    recommendedTours: compareRes.matchedContexts,
+    source: "heuristic",
+  };
+}
+
+function formatFallbackTourLine(t: AssistantTourContext, idx: number): string {
+  const price = t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
+  const locs = Array.isArray(t.locations)
+    ? (t.locations as string[]).join(", ")
+    : "Hà Nội";
+  const ratingText =
+    (t.reviewCount ?? 0) > 0
+      ? `${t.ratingAvg ?? 5}★ (${t.reviewCount} đánh giá)`
+      : "Tour mới";
+  return `${idx + 1}. ${t.name} — ${formatCurrencyVND(price)}/khách (${t.time}, khởi hành ${locs}, ${ratingText})`;
+}
+
 export async function runDeterministicFallback(
   userMessage: string,
   tours: AssistantTourContext[],
@@ -210,44 +263,14 @@ export async function runDeterministicFallback(
   }
 
   if (intent.wantsCompare) {
-    const codeMatches = userMessage.toUpperCase().match(/\bTOUR\d+\b/g) || [];
-    const destMatches = DESTINATION_CUES.filter((kw) =>
-      normalizedQuery.includes(kw)
-    );
-    const compareInputs = [...codeMatches, ...destMatches];
-    const fallbackTargets =
-      compareInputs.length >= 2
-        ? compareInputs
-        : tours.slice(0, 2).map((t) => t.code);
-
-    const compareRes = executeCompareTours(
-      { tourCodesOrSlugs: fallbackTargets },
-      tours
-    );
-    if (compareRes.foundCount > 0) {
-      return {
-        reply: `Dưới đây là bảng so sánh nhanh ${compareRes.foundCount} hành trình phù hợp:\n\n${compareRes.comparisonText}`,
-        recommendedTours: compareRes.matchedContexts,
-        source: "heuristic",
-      };
-    }
+    const compareRes = handleCompareFallback(userMessage, normalizedQuery, tours);
+    if (compareRes) return compareRes;
   }
 
   const asksCurrentTour =
     pageContext?.pageType === "tour-detail" &&
     Boolean(pageContext.tourSlug) &&
-    [
-      "tour nay",
-      "dang xem",
-      "lich trinh",
-      "gia bao nhieu",
-      "may ngay",
-      "noi bat",
-      "tom tat",
-      "bao gom",
-      "diem nhan",
-      "ngay ",
-    ].some((cue) => normalizedQuery.includes(cue));
+    CURRENT_TOUR_CUES.some((cue) => normalizedQuery.includes(cue));
 
   if (asksCurrentTour && pageContext?.tourSlug) {
     const currentTourRes = await handleCurrentTourFallback(
@@ -287,17 +310,7 @@ export async function runDeterministicFallback(
     };
   }
 
-  const lines = strictlyMatched.map((t, idx) => {
-    const price = t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
-    const locs = Array.isArray(t.locations)
-      ? (t.locations as string[]).join(", ")
-      : "Hà Nội";
-    const ratingText =
-      (t.reviewCount ?? 0) > 0
-        ? `${t.ratingAvg ?? 5}★ (${t.reviewCount} đánh giá)`
-        : "Tour mới";
-    return `${idx + 1}. ${t.name} — ${formatCurrencyVND(price)}/khách (${t.time}, khởi hành ${locs}, ${ratingText})`;
-  });
+  const lines = strictlyMatched.map(formatFallbackTourLine);
 
   return {
     reply: `Mình tìm thấy ${strictlyMatched.length} hành trình phù hợp nhất cho nhu cầu "${userMessage.trim()}" của bạn:\n\n${lines.join("\n")}\n\nBạn bấm trực tiếp vào thẻ tour bên dưới để xem lịch trình hoặc thêm vào giỏ nhé!`,

@@ -116,6 +116,24 @@ export async function GET(
   }
 }
 
+function buildOptionalTourPolicies(body: Record<string, unknown>) {
+  const result: Record<string, unknown> = {};
+  if (body.tags !== undefined) result.tags = parseTourTags(body.tags);
+  if (body.inclusions !== undefined) {
+    result.inclusions = parsePolicyList(body.inclusions);
+  }
+  if (body.exclusions !== undefined) {
+    result.exclusions = parsePolicyList(body.exclusions);
+  }
+  if (body.pickupPoints !== undefined) {
+    result.pickupPoints = parsePolicyList(body.pickupPoints);
+  }
+  if (body.visaNotes !== undefined) {
+    result.visaNotes = body.visaNotes ? String(body.visaNotes).trim() : null;
+  }
+  return result;
+}
+
 function buildCoreTourUpdateData(
   body: Record<string, unknown>,
   existing: {
@@ -138,37 +156,6 @@ function buildCoreTourUpdateData(
         description: String(s?.description || "").trim(),
       }))
     : [];
-  const durationDays =
-    body.durationDays !== undefined
-      ? parseClampedInt(body.durationDays, 1, 60, existing.durationDays)
-      : existing.durationDays;
-  const hotelStar =
-    body.hotelStar !== undefined
-      ? parseClampedInt(body.hotelStar, 1, 5, existing.hotelStar)
-      : existing.hotelStar;
-  const singleRoomSurcharge =
-    body.singleRoomSurcharge !== undefined
-      ? parseNonNegativeInt(
-          body.singleRoomSurcharge,
-          existing.singleRoomSurcharge
-        )
-      : existing.singleRoomSurcharge;
-  const tags =
-    body.tags !== undefined ? parseTourTags(body.tags) : undefined;
-  const inclusions =
-    body.inclusions !== undefined ? parsePolicyList(body.inclusions) : undefined;
-  const exclusions =
-    body.exclusions !== undefined ? parsePolicyList(body.exclusions) : undefined;
-  const pickupPoints =
-    body.pickupPoints !== undefined
-      ? parsePolicyList(body.pickupPoints)
-      : undefined;
-  const visaNotes =
-    body.visaNotes !== undefined
-      ? body.visaNotes
-        ? String(body.visaNotes).trim()
-        : null
-      : undefined;
 
   return {
     position: Math.max(1, parseNonNegativeInt(body.position, 1)),
@@ -180,14 +167,22 @@ function buildCoreTourUpdateData(
     vehicle: String(body.vehicle || "").trim(),
     information: body.information ? String(body.information) : null,
     schedules,
-    durationDays,
-    hotelStar,
-    singleRoomSurcharge,
-    ...(tags !== undefined ? { tags } : {}),
-    ...(inclusions !== undefined ? { inclusions } : {}),
-    ...(exclusions !== undefined ? { exclusions } : {}),
-    ...(pickupPoints !== undefined ? { pickupPoints } : {}),
-    ...(visaNotes !== undefined ? { visaNotes } : {}),
+    durationDays:
+      body.durationDays !== undefined
+        ? parseClampedInt(body.durationDays, 1, 60, existing.durationDays)
+        : existing.durationDays,
+    hotelStar:
+      body.hotelStar !== undefined
+        ? parseClampedInt(body.hotelStar, 1, 5, existing.hotelStar)
+        : existing.hotelStar,
+    singleRoomSurcharge:
+      body.singleRoomSurcharge !== undefined
+        ? parseNonNegativeInt(
+            body.singleRoomSurcharge,
+            existing.singleRoomSurcharge
+          )
+        : existing.singleRoomSurcharge,
+    ...buildOptionalTourPolicies(body),
   };
 }
 

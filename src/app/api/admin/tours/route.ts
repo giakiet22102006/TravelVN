@@ -11,6 +11,47 @@ import {
 import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { logger } from "@/lib/logger";
 
+const PRICE_RANGE_FILTERS: Record<string, Prisma.IntFilter> = {
+  lt2: { lt: 2000000 },
+  "2to4": { gte: 2000000, lte: 4000000 },
+  "4to8": { gt: 4000000, lte: 8000000 },
+  gt8: { gt: 8000000 },
+};
+
+function buildAdminToursWhere(
+  searchParams: URLSearchParams,
+  isDeleted: boolean
+): Prisma.TourWhereInput {
+  const status = searchParams.get("status");
+  const createdById = searchParams.get("createdById");
+  const categoryId = searchParams.get("categoryId");
+  const priceRange = searchParams.get("priceRange");
+  const search = searchParams.get("search")?.trim();
+
+  const where: Prisma.TourWhereInput = { deleted: isDeleted };
+  if (!isDeleted && (status === "ACTIVE" || status === "INACTIVE")) {
+    where.status = status;
+  }
+  if (createdById) where.createdById = createdById;
+  if (categoryId) where.categoryId = categoryId;
+
+  const createdAtFilter = buildDateRangeFilter(
+    searchParams.get("startDate"),
+    searchParams.get("endDate")
+  );
+  if (createdAtFilter) where.createdAt = createdAtFilter;
+  if (priceRange && PRICE_RANGE_FILTERS[priceRange]) {
+    where.priceNewAdult = PRICE_RANGE_FILTERS[priceRange];
+  }
+  if (search) {
+    where.OR = [
+      { name: { contains: search, mode: "insensitive" } },
+      { code: { contains: search, mode: "insensitive" } },
+    ];
+  }
+  return where;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const isDeleted = req.nextUrl.searchParams.get("deleted") === "true";
@@ -18,51 +59,12 @@ export async function GET(req: NextRequest) {
     if (auth.error) return auth.error;
 
     const { searchParams } = req.nextUrl;
-    const status = searchParams.get("status");
-    const createdById = searchParams.get("createdById");
-    const categoryId = searchParams.get("categoryId");
-    const priceRange = searchParams.get("priceRange");
-    const startDate = searchParams.get("startDate");
-    const endDate = searchParams.get("endDate");
-    const search = searchParams.get("search")?.trim();
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 10)));
-
-    const where: Prisma.TourWhereInput = {
-      deleted: isDeleted,
-    };
-
-    if (!isDeleted && (status === "ACTIVE" || status === "INACTIVE")) {
-      where.status = status;
-    }
-    if (createdById) {
-      where.createdById = createdById;
-    }
-    if (categoryId) {
-      where.categoryId = categoryId;
-    }
-
-    const createdAtFilter = buildDateRangeFilter(startDate, endDate);
-    if (createdAtFilter) {
-      where.createdAt = createdAtFilter;
-    }
-
-    if (priceRange === "lt2") {
-      where.priceNewAdult = { lt: 2000000 };
-    } else if (priceRange === "2to4") {
-      where.priceNewAdult = { gte: 2000000, lte: 4000000 };
-    } else if (priceRange === "4to8") {
-      where.priceNewAdult = { gt: 4000000, lte: 8000000 };
-    } else if (priceRange === "gt8") {
-      where.priceNewAdult = { gt: 8000000 };
-    }
-
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { code: { contains: search, mode: "insensitive" } },
-      ];
-    }
+    const limit = Math.max(
+      1,
+      Math.min(50, Number(searchParams.get("limit") || 10))
+    );
+    const where = buildAdminToursWhere(searchParams, isDeleted);
 
     const [items, total, trashCount, creators, categories] = await Promise.all([
       prisma.tour.findMany({
@@ -145,13 +147,71 @@ function parsePolicyList(raw: unknown): string[] {
     .slice(0, 30);
 }
 
+function buildNewTourCreateFields(
+  body: Record<string, unknown>,
+  meta: { code: string; name: string; slug: string; categoryId: string; adminId: string }
+): Prisma.TourUncheckedCreateInput {
+  const status: RecordStatus =
+    body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+  const locations = Array.isArray(body.locations)
+    ? body.locations.map((v: unknown) => String(v))
+    : [];
+  const images = Array.isArray(body.images)
+    ? body.images.map((v: unknown) => String(v)).filter(Boolean)
+    : [];
+  const schedules = Array.isArray(body.schedules)
+    ? body.schedules.map((s: { title?: unknown; description?: unknown }) => ({
+        title: String(s?.title || "").trim(),
+        description: String(s?.description || "").trim(),
+      }))
+    : [];
+
+  return {
+    code: meta.code,
+    name: meta.name,
+    slug: meta.slug,
+    categoryId: meta.categoryId,
+    position: Math.max(1, parseNonNegativeInt(body.position, 1)),
+    status,
+    avatar: body.avatar ? String(body.avatar) : null,
+    images,
+    priceAdult: parseNonNegativeInt(body.priceAdult),
+    priceChild: parseNonNegativeInt(body.priceChild),
+    priceBaby: parseNonNegativeInt(body.priceBaby),
+    priceNewAdult: parseNonNegativeInt(body.priceNewAdult),
+    priceNewChild: parseNonNegativeInt(body.priceNewChild),
+    priceNewBaby: parseNonNegativeInt(body.priceNewBaby),
+    stockAdult: parseNonNegativeInt(body.stockAdult),
+    stockChild: parseNonNegativeInt(body.stockChild),
+    stockBaby: parseNonNegativeInt(body.stockBaby),
+    locations,
+    time: String(body.time || "").trim(),
+    vehicle: String(body.vehicle || "").trim(),
+    departureDate: body.departureDate
+      ? new Date(String(body.departureDate))
+      : null,
+    information: body.information ? String(body.information) : null,
+    schedules,
+    durationDays: parseClampedInt(body.durationDays, 1, 60, 3),
+    hotelStar: parseClampedInt(body.hotelStar, 1, 5, 4),
+    singleRoomSurcharge: parseNonNegativeInt(body.singleRoomSurcharge, 500000),
+    tags: parseTourTags(body.tags),
+    inclusions: parsePolicyList(body.inclusions),
+    exclusions: parsePolicyList(body.exclusions),
+    pickupPoints: parsePolicyList(body.pickupPoints),
+    visaNotes: body.visaNotes ? String(body.visaNotes).trim() : null,
+    createdById: meta.adminId,
+    updatedById: meta.adminId,
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const auth = await requireAdmin("tour_create");
     if (auth.error) return auth.error;
     const { admin } = auth;
 
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     const name = String(body.name || "").trim();
     const categoryId = String(body.categoryId || "").trim();
 
@@ -180,70 +240,14 @@ export async function POST(req: NextRequest) {
       body.code ? String(body.code).trim() : generateUniqueTourCode(),
     ]);
 
-    const status: RecordStatus =
-      body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
-    const locations = Array.isArray(body.locations)
-      ? body.locations.map((v: unknown) => String(v))
-      : [];
-    const images = Array.isArray(body.images)
-      ? body.images.map((v: unknown) => String(v)).filter(Boolean)
-      : [];
-    const schedules = Array.isArray(body.schedules)
-      ? body.schedules.map((s: { title?: unknown; description?: unknown }) => ({
-          title: String(s?.title || "").trim(),
-          description: String(s?.description || "").trim(),
-        }))
-      : [];
-    const durationDays = parseClampedInt(body.durationDays, 1, 60, 3);
-    const hotelStar = parseClampedInt(body.hotelStar, 1, 5, 4);
-    const singleRoomSurcharge = parseNonNegativeInt(
-      body.singleRoomSurcharge,
-      500000
-    );
-    const tags = parseTourTags(body.tags);
-    const inclusions = parsePolicyList(body.inclusions);
-    const exclusions = parsePolicyList(body.exclusions);
-    const pickupPoints = parsePolicyList(body.pickupPoints);
-    const visaNotes = body.visaNotes ? String(body.visaNotes).trim() : null;
-
     const created = await prisma.tour.create({
-      data: {
+      data: buildNewTourCreateFields(body, {
         code,
         name,
         slug,
         categoryId,
-        position: Math.max(1, parseNonNegativeInt(body.position, 1)),
-        status,
-        avatar: body.avatar ? String(body.avatar) : null,
-        images,
-        priceAdult: parseNonNegativeInt(body.priceAdult),
-        priceChild: parseNonNegativeInt(body.priceChild),
-        priceBaby: parseNonNegativeInt(body.priceBaby),
-        priceNewAdult: parseNonNegativeInt(body.priceNewAdult),
-        priceNewChild: parseNonNegativeInt(body.priceNewChild),
-        priceNewBaby: parseNonNegativeInt(body.priceNewBaby),
-        stockAdult: parseNonNegativeInt(body.stockAdult),
-        stockChild: parseNonNegativeInt(body.stockChild),
-        stockBaby: parseNonNegativeInt(body.stockBaby),
-        locations,
-        time: String(body.time || "").trim(),
-        vehicle: String(body.vehicle || "").trim(),
-        departureDate: body.departureDate
-          ? new Date(String(body.departureDate))
-          : null,
-        information: body.information ? String(body.information) : null,
-        schedules,
-        durationDays,
-        hotelStar,
-        singleRoomSurcharge,
-        tags,
-        inclusions,
-        exclusions,
-        pickupPoints,
-        visaNotes,
-        createdById: admin.id,
-        updatedById: admin.id,
-      },
+        adminId: admin.id,
+      }),
     });
 
     revalidateClientToursCache();

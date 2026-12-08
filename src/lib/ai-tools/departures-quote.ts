@@ -79,50 +79,108 @@ function matchesLegacyTour(
   );
 }
 
+function pickPositiveOrFallback(primary: number, fallback: number): number {
+  return primary > 0 ? primary : fallback;
+}
+
+function resolveQuoteUnitPrices(
+  tour: AssistantTourContext,
+  chosenDep: TourDeparturePublic | null
+) {
+  if (chosenDep) {
+    return {
+      adultUnit: pickPositiveOrFallback(
+        chosenDep.priceNewAdult,
+        chosenDep.priceAdult
+      ),
+      childUnit: pickPositiveOrFallback(
+        chosenDep.priceNewChild,
+        chosenDep.priceChild
+      ),
+      babyUnit: pickPositiveOrFallback(
+        chosenDep.priceNewBaby,
+        chosenDep.priceBaby
+      ),
+      surcharge: chosenDep.singleRoomSurcharge,
+    };
+  }
+
+  const adultUnit = pickPositiveOrFallback(tour.priceNewAdult, tour.priceAdult);
+  const childUnit =
+    (tour.priceNewChild ?? 0) > 0
+      ? tour.priceNewChild!
+      : Math.round(adultUnit * 0.7);
+  return {
+    adultUnit,
+    childUnit,
+    babyUnit: tour.priceNewBaby ?? 0,
+    surcharge: tour.singleRoomSurcharge ?? 500_000,
+  };
+}
+
+function buildQuoteSummary(
+  criteria: PassengerCounts,
+  quoteTotalVND: number
+): string {
+  const paxParts = [`${criteria.adults} NL`];
+  if (criteria.children > 0) paxParts.push(`${criteria.children} TE`);
+  if (criteria.babies > 0) paxParts.push(`${criteria.babies} EB`);
+  if (criteria.singleRooms > 0) paxParts.push(`${criteria.singleRooms} P.đơn`);
+  return `${paxParts.join(", ")} · Tổng ${formatCurrencyVND(quoteTotalVND)}`;
+}
+
+function selectMatchingDeparture(
+  tour: AssistantTourContext,
+  criteria: QuoteFilterCriteria
+): { matched: boolean; chosenDep: TourDeparturePublic | null } {
+  const deps = Array.isArray(tour.departures) ? tour.departures : [];
+  if (deps.length === 0) {
+    return { matched: matchesLegacyTour(tour, criteria), chosenDep: null };
+  }
+
+  const matchingDeps = deps.filter((d) => matchesDeparture(d, criteria));
+  if (matchingDeps.length === 0) {
+    return { matched: false, chosenDep: null };
+  }
+
+  const upcoming = matchingDeps.find(
+    (d) => new Date(d.departureDate).getTime() >= criteria.nowMs
+  );
+  return { matched: true, chosenDep: upcoming || matchingDeps[0] };
+}
+
+function resolveDepartureMeta(
+  tour: AssistantTourContext,
+  chosenDep: TourDeparturePublic | null
+) {
+  const fallbackLoc =
+    Array.isArray(tour.locations) && tour.locations[0]
+      ? String(tour.locations[0])
+      : "Hà Nội";
+  const tourDateStr = tour.departureDate
+    ? new Date(tour.departureDate).toISOString()
+    : null;
+  return {
+    depLocation: chosenDep?.departureLocation || fallbackLoc,
+    depDateStr: chosenDep?.departureDate ?? tourDateStr,
+    stockAdult: chosenDep?.stockAdult ?? tour.stockAdult ?? 10,
+    stockChild: chosenDep?.stockChild ?? tour.stockChild ?? 5,
+    stockBaby: chosenDep?.stockBaby ?? tour.stockBaby ?? 5,
+  };
+}
+
 function resolveTourQuoteEntry(
   tour: AssistantTourContext,
   criteria: QuoteFilterCriteria,
   maxTotalBudgetVND?: number
 ): QuotedEntry | null {
-  const deps = Array.isArray(tour.departures) ? tour.departures : [];
-  let chosenDep: TourDeparturePublic | null = null;
+  const { matched, chosenDep } = selectMatchingDeparture(tour, criteria);
+  if (!matched) return null;
 
-  if (deps.length > 0) {
-    const matchingDeps = deps.filter((d) => matchesDeparture(d, criteria));
-    if (matchingDeps.length === 0) return null;
-    const upcoming = matchingDeps.find(
-      (d) => new Date(d.departureDate).getTime() >= criteria.nowMs
-    );
-    chosenDep = upcoming || matchingDeps[0];
-  } else if (!matchesLegacyTour(tour, criteria)) {
-    return null;
-  }
-
-  const adultUnit = chosenDep
-    ? chosenDep.priceNewAdult > 0
-      ? chosenDep.priceNewAdult
-      : chosenDep.priceAdult
-    : tour.priceNewAdult > 0
-      ? tour.priceNewAdult
-      : tour.priceAdult;
-
-  const childUnit = chosenDep
-    ? chosenDep.priceNewChild > 0
-      ? chosenDep.priceNewChild
-      : chosenDep.priceChild
-    : (tour.priceNewChild ?? 0) > 0
-      ? tour.priceNewChild!
-      : Math.round(adultUnit * 0.7);
-
-  const babyUnit = chosenDep
-    ? chosenDep.priceNewBaby > 0
-      ? chosenDep.priceNewBaby
-      : chosenDep.priceBaby
-    : tour.priceNewBaby ?? 0;
-
-  const surcharge = chosenDep
-    ? chosenDep.singleRoomSurcharge
-    : tour.singleRoomSurcharge ?? 500_000;
+  const { adultUnit, childUnit, babyUnit, surcharge } = resolveQuoteUnitPrices(
+    tour,
+    chosenDep
+  );
 
   const quoteTotalVND =
     criteria.adults * adultUnit +
@@ -134,16 +192,7 @@ function resolveTourQuoteEntry(
     return null;
   }
 
-  const paxParts = [`${criteria.adults} NL`];
-  if (criteria.children > 0) paxParts.push(`${criteria.children} TE`);
-  if (criteria.babies > 0) paxParts.push(`${criteria.babies} EB`);
-  if (criteria.singleRooms > 0) paxParts.push(`${criteria.singleRooms} P.đơn`);
-
-  const quoteSummary = `${paxParts.join(", ")} · Tổng ${formatCurrencyVND(quoteTotalVND)}`;
-  const fallbackLoc =
-    Array.isArray(tour.locations) && tour.locations[0]
-      ? String(tour.locations[0])
-      : "Hà Nội";
+  const meta = resolveDepartureMeta(tour, chosenDep);
 
   return {
     tour,
@@ -153,16 +202,8 @@ function resolveTourQuoteEntry(
     babyUnit,
     surcharge,
     quoteTotalVND,
-    quoteSummary,
-    depLocation: chosenDep?.departureLocation || fallbackLoc,
-    depDateStr: chosenDep?.departureDate
-      ? chosenDep.departureDate
-      : tour.departureDate
-        ? new Date(tour.departureDate).toISOString()
-        : null,
-    stockAdult: chosenDep?.stockAdult ?? tour.stockAdult ?? 10,
-    stockChild: chosenDep?.stockChild ?? tour.stockChild ?? 5,
-    stockBaby: chosenDep?.stockBaby ?? tour.stockBaby ?? 5,
+    quoteSummary: buildQuoteSummary(criteria, quoteTotalVND),
+    ...meta,
   };
 }
 

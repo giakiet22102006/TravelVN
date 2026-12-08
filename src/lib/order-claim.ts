@@ -57,6 +57,27 @@ export function signOrderClaimToken(payload: {
   return `${encoded}.${sig}`;
 }
 
+function isValidOrderClaimPayload(
+  decoded: Partial<OrderClaimTokenPayload>
+): decoded is OrderClaimTokenPayload {
+  const hasStrings =
+    typeof decoded.orderId === "string" &&
+    Boolean(decoded.orderId) &&
+    typeof decoded.orderCode === "string" &&
+    Boolean(decoded.orderCode) &&
+    typeof decoded.email === "string" &&
+    Boolean(decoded.email) &&
+    typeof decoded.phone === "string" &&
+    Boolean(decoded.phone);
+
+  if (!hasStrings) return false;
+  return (
+    typeof decoded.exp === "number" &&
+    Number.isFinite(decoded.exp) &&
+    decoded.exp > Date.now()
+  );
+}
+
 export function verifyOrderClaimToken(
   token: string
 ): OrderClaimTokenPayload | null {
@@ -85,19 +106,7 @@ export function verifyOrderClaimToken(
       Buffer.from(encoded, "base64url").toString("utf8")
     ) as Partial<OrderClaimTokenPayload>;
 
-    if (
-      typeof decoded.orderId !== "string" ||
-      !decoded.orderId ||
-      typeof decoded.orderCode !== "string" ||
-      !decoded.orderCode ||
-      typeof decoded.email !== "string" ||
-      !decoded.email ||
-      typeof decoded.phone !== "string" ||
-      !decoded.phone ||
-      typeof decoded.exp !== "number" ||
-      !Number.isFinite(decoded.exp) ||
-      decoded.exp <= Date.now()
-    ) {
+    if (!isValidOrderClaimPayload(decoded)) {
       return null;
     }
 
@@ -207,6 +216,84 @@ export async function claimVerifiedEmailOrdersTx(
   };
 }
 
+const CLAIM_TARGET_SELECT = {
+  id: true,
+  code: true,
+  userId: true,
+  phone: true,
+  email: true,
+  status: true,
+  paymentStatus: true,
+  total: true,
+  pointsEarned: true,
+} as const;
+
+async function resolveClaimTargetByToken(
+  tx: Prisma.TransactionClient,
+  claimToken: string
+) {
+  const parsed = verifyOrderClaimToken(claimToken);
+  if (!parsed) {
+    throw new OrderClaimError("INVALID_TOKEN");
+  }
+
+  const targetOrder = await tx.order.findFirst({
+    where: { id: parsed.orderId, deleted: false },
+    select: CLAIM_TARGET_SELECT,
+  });
+
+  if (!targetOrder) {
+    throw new OrderClaimError("NOT_FOUND");
+  }
+
+  if (
+    targetOrder.code !== parsed.orderCode ||
+    normalizePhone(targetOrder.phone) !== normalizePhone(parsed.phone) ||
+    (targetOrder.email ?? "").trim().toLowerCase() !== parsed.email
+  ) {
+    throw new OrderClaimError("INVALID_TOKEN");
+  }
+
+  if (targetOrder.userId !== null) {
+    throw new OrderClaimError("ALREADY_CLAIMED");
+  }
+
+  return targetOrder;
+}
+
+async function resolveClaimTargetByCode(
+  tx: Prisma.TransactionClient,
+  orderCode?: string,
+  phone?: string
+) {
+  const normalizedCode = (orderCode ?? "").trim().toUpperCase();
+  const normalizedInputPhone = normalizePhone(phone ?? "");
+
+  if (!normalizedCode || !normalizedInputPhone) {
+    throw new OrderClaimError("NOT_FOUND");
+  }
+
+  const targetOrder = await tx.order.findFirst({
+    where: { code: normalizedCode, deleted: false },
+    select: CLAIM_TARGET_SELECT,
+  });
+
+  if (!targetOrder) {
+    throw new OrderClaimError("NOT_FOUND");
+  }
+
+  // Check PHONE_MISMATCH before ALREADY_CLAIMED to prevent probing order claim state.
+  if (normalizePhone(targetOrder.phone) !== normalizedInputPhone) {
+    throw new OrderClaimError("PHONE_MISMATCH");
+  }
+
+  if (targetOrder.userId !== null) {
+    throw new OrderClaimError("ALREADY_CLAIMED");
+  }
+
+  return targetOrder;
+}
+
 export async function claimSingleGuestOrderTx(
   tx: Prisma.TransactionClient,
   params: {
@@ -226,96 +313,9 @@ export async function claimSingleGuestOrderTx(
   };
   pointsAwarded: number;
 }> {
-  let targetOrder: {
-    id: string;
-    code: string;
-    userId: string | null;
-    phone: string;
-    email: string | null;
-    status: OrderStatus;
-    paymentStatus: PaymentStatus;
-    total: number;
-    pointsEarned: number;
-  } | null = null;
-
-  if (params.claimToken) {
-    const parsed = verifyOrderClaimToken(params.claimToken);
-    if (!parsed) {
-      throw new OrderClaimError("INVALID_TOKEN");
-    }
-
-    targetOrder = await tx.order.findFirst({
-      where: {
-        id: parsed.orderId,
-        deleted: false,
-      },
-      select: {
-        id: true,
-        code: true,
-        userId: true,
-        phone: true,
-        email: true,
-        status: true,
-        paymentStatus: true,
-        total: true,
-        pointsEarned: true,
-      },
-    });
-
-    if (!targetOrder) {
-      throw new OrderClaimError("NOT_FOUND");
-    }
-
-    if (
-      targetOrder.code !== parsed.orderCode ||
-      normalizePhone(targetOrder.phone) !== normalizePhone(parsed.phone) ||
-      (targetOrder.email ?? "").trim().toLowerCase() !== parsed.email
-    ) {
-      throw new OrderClaimError("INVALID_TOKEN");
-    }
-
-    if (targetOrder.userId !== null) {
-      throw new OrderClaimError("ALREADY_CLAIMED");
-    }
-  } else {
-    const normalizedCode = (params.orderCode ?? "").trim().toUpperCase();
-    const normalizedInputPhone = normalizePhone(params.phone ?? "");
-
-    if (!normalizedCode || !normalizedInputPhone) {
-      throw new OrderClaimError("NOT_FOUND");
-    }
-
-    targetOrder = await tx.order.findFirst({
-      where: {
-        code: normalizedCode,
-        deleted: false,
-      },
-      select: {
-        id: true,
-        code: true,
-        userId: true,
-        phone: true,
-        email: true,
-        status: true,
-        paymentStatus: true,
-        total: true,
-        pointsEarned: true,
-      },
-    });
-
-    if (!targetOrder) {
-      throw new OrderClaimError("NOT_FOUND");
-    }
-
-    // Check PHONE_MISMATCH before ALREADY_CLAIMED to prevent probing order claim state.
-    if (normalizePhone(targetOrder.phone) !== normalizedInputPhone) {
-      throw new OrderClaimError("PHONE_MISMATCH");
-    }
-
-    if (targetOrder.userId !== null) {
-      throw new OrderClaimError("ALREADY_CLAIMED");
-    }
-  }
+  const targetOrder = params.claimToken
+    ? await resolveClaimTargetByToken(tx, params.claimToken)
+    : await resolveClaimTargetByCode(tx, params.orderCode, params.phone);
 
   const claimed = await tx.order.updateMany({
     where: {

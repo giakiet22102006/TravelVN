@@ -44,6 +44,68 @@ export function resolveRecommendedTours(
   return tours.filter(isMentioned).slice(0, 3);
 }
 
+function optString(val: unknown): string | undefined {
+  return val ? String(val) : undefined;
+}
+
+function optNumber(val: unknown): number | undefined {
+  return typeof val === "number" ? val : undefined;
+}
+
+function optBoolean(val: unknown): boolean | undefined {
+  return typeof val === "boolean" ? val : undefined;
+}
+
+function dispatchSearchTours(
+  args: Record<string, unknown>,
+  tours: AssistantTourContext[],
+  collectedTours: Map<string, AssistantTourContext>
+) {
+  const searchRes = executeSearchTours(
+    {
+      keyword: optString(args.keyword),
+      themeTag: args.themeTag as SearchToursArgs["themeTag"],
+      maxPriceVND: optNumber(args.maxPriceVND),
+      minPriceVND: optNumber(args.minPriceVND),
+      departureLocation: optString(args.departureLocation),
+      dealOnly: optBoolean(args.dealOnly),
+      sortBy: args.sortBy as SearchToursArgs["sortBy"],
+      limit: optNumber(args.limit),
+    },
+    tours
+  );
+  searchRes.matchedContexts.forEach((t) => collectedTours.set(t.slug, t));
+  return { totalMatched: searchRes.totalMatched, tours: searchRes.tours };
+}
+
+function dispatchFindDepartures(
+  args: Record<string, unknown>,
+  tours: AssistantTourContext[],
+  collectedTours: Map<string, AssistantTourContext>
+) {
+  const quoteRes = executeFindDeparturesWithQuote(
+    {
+      keyword: optString(args.keyword),
+      themeTag: args.themeTag as SearchToursArgs["themeTag"],
+      adults: optNumber(args.adults),
+      children: optNumber(args.children),
+      babies: optNumber(args.babies),
+      singleRooms: optNumber(args.singleRooms),
+      maxTotalBudgetVND: optNumber(args.maxTotalBudgetVND),
+      departureLocation: optString(args.departureLocation),
+      departureMonth: optString(args.departureMonth),
+      limit: optNumber(args.limit),
+    },
+    tours
+  );
+  quoteRes.matchedContexts.forEach((t) => collectedTours.set(t.slug, t));
+  return {
+    totalMatched: quoteRes.totalMatched,
+    passengers: quoteRes.passengers,
+    quotes: quoteRes.quotes,
+  };
+}
+
 export async function executeSingleToolCall(
   part: GeminiPart,
   tours: AssistantTourContext[],
@@ -59,56 +121,10 @@ export async function executeSingleToolCall(
 
   if (name === "search_tours") {
     isTourTool = true;
-    const searchRes = executeSearchTours(
-      {
-        keyword: args.keyword ? String(args.keyword) : undefined,
-        themeTag: args.themeTag as SearchToursArgs["themeTag"],
-        maxPriceVND:
-          typeof args.maxPriceVND === "number" ? args.maxPriceVND : undefined,
-        minPriceVND:
-          typeof args.minPriceVND === "number" ? args.minPriceVND : undefined,
-        departureLocation: args.departureLocation
-          ? String(args.departureLocation)
-          : undefined,
-        dealOnly: typeof args.dealOnly === "boolean" ? args.dealOnly : undefined,
-        sortBy: args.sortBy as SearchToursArgs["sortBy"],
-        limit: typeof args.limit === "number" ? args.limit : undefined,
-      },
-      tours
-    );
-    searchRes.matchedContexts.forEach((t) => collectedTours.set(t.slug, t));
-    result = { totalMatched: searchRes.totalMatched, tours: searchRes.tours };
+    result = dispatchSearchTours(args, tours, collectedTours);
   } else if (name === "find_departures_with_quote") {
     isTourTool = true;
-    const quoteRes = executeFindDeparturesWithQuote(
-      {
-        keyword: args.keyword ? String(args.keyword) : undefined,
-        themeTag: args.themeTag as SearchToursArgs["themeTag"],
-        adults: typeof args.adults === "number" ? args.adults : undefined,
-        children: typeof args.children === "number" ? args.children : undefined,
-        babies: typeof args.babies === "number" ? args.babies : undefined,
-        singleRooms:
-          typeof args.singleRooms === "number" ? args.singleRooms : undefined,
-        maxTotalBudgetVND:
-          typeof args.maxTotalBudgetVND === "number"
-            ? args.maxTotalBudgetVND
-            : undefined,
-        departureLocation: args.departureLocation
-          ? String(args.departureLocation)
-          : undefined,
-        departureMonth: args.departureMonth
-          ? String(args.departureMonth)
-          : undefined,
-        limit: typeof args.limit === "number" ? args.limit : undefined,
-      },
-      tours
-    );
-    quoteRes.matchedContexts.forEach((t) => collectedTours.set(t.slug, t));
-    result = {
-      totalMatched: quoteRes.totalMatched,
-      passengers: quoteRes.passengers,
-      quotes: quoteRes.quotes,
-    };
+    result = dispatchFindDepartures(args, tours, collectedTours);
   } else if (name === "compare_tours") {
     isTourTool = true;
     const rawList = Array.isArray(args.tourCodesOrSlugs)
@@ -124,9 +140,9 @@ export async function executeSingleToolCall(
   } else if (name === "get_tour_details") {
     isTourTool = true;
     const detailRes = await executeGetTourDetails({
-      slug: args.slug ? String(args.slug) : undefined,
-      code: args.code ? String(args.code) : undefined,
-      keyword: args.keyword ? String(args.keyword) : undefined,
+      slug: optString(args.slug),
+      code: optString(args.code),
+      keyword: optString(args.keyword),
     });
     if (detailRes.tourContext) {
       collectedTours.set(detailRes.tourContext.slug, detailRes.tourContext);
@@ -145,7 +161,7 @@ export async function executeSingleToolCall(
   } else if (name === "get_my_orders") {
     isInfoTool = true;
     result = await executeGetMyOrders(
-      { orderCode: args.orderCode ? String(args.orderCode) : undefined },
+      { orderCode: optString(args.orderCode) },
       currentUser
     );
   }

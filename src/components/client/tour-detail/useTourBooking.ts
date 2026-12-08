@@ -11,6 +11,68 @@ import {
   type TourDetailData,
 } from "./types";
 
+function resolveUnitPrice(promo: number, base: number): number {
+  return promo > 0 ? promo : base;
+}
+
+function resolveDeparturePricingAndStock(
+  tour: TourDetailData,
+  activeDeparture: TourDeparturePublic | null
+) {
+  if (activeDeparture) {
+    return {
+      activeCode: activeDeparture.code || tour.code,
+      activeDepartureDate: activeDeparture.departureDate || tour.departureDate,
+      activeReturnDate: activeDeparture.returnDate || null,
+      activeAirline: activeDeparture.airline || null,
+      activeFlightOut: activeDeparture.flightOut || null,
+      activeFlightBack: activeDeparture.flightBack || null,
+      activeHotelStar: activeDeparture.hotelStar ?? tour.hotelStar ?? 4,
+      activeSingleRoomSurcharge: activeDeparture.singleRoomSurcharge,
+      oldAdult: activeDeparture.priceAdult,
+      oldChild: activeDeparture.priceChild,
+      oldBaby: activeDeparture.priceBaby,
+      rawNewAdult: activeDeparture.priceNewAdult,
+      unitAdult: resolveUnitPrice(
+        activeDeparture.priceNewAdult,
+        activeDeparture.priceAdult
+      ),
+      unitChild: resolveUnitPrice(
+        activeDeparture.priceNewChild,
+        activeDeparture.priceChild
+      ),
+      unitBaby: resolveUnitPrice(
+        activeDeparture.priceNewBaby,
+        activeDeparture.priceBaby
+      ),
+      stockAdult: activeDeparture.stockAdult,
+      stockChild: activeDeparture.stockChild,
+      stockBaby: activeDeparture.stockBaby,
+    };
+  }
+
+  return {
+    activeCode: tour.code,
+    activeDepartureDate: tour.departureDate,
+    activeReturnDate: null,
+    activeAirline: null,
+    activeFlightOut: null,
+    activeFlightBack: null,
+    activeHotelStar: tour.hotelStar ?? 4,
+    activeSingleRoomSurcharge: tour.singleRoomSurcharge ?? 0,
+    oldAdult: tour.priceAdult,
+    oldChild: tour.priceChild,
+    oldBaby: tour.priceBaby,
+    rawNewAdult: tour.priceNewAdult,
+    unitAdult: resolveUnitPrice(tour.priceNewAdult, tour.priceAdult),
+    unitChild: resolveUnitPrice(tour.priceNewChild, tour.priceChild),
+    unitBaby: resolveUnitPrice(tour.priceNewBaby, tour.priceBaby),
+    stockAdult: tour.stockAdult,
+    stockChild: tour.stockChild,
+    stockBaby: tour.stockBaby,
+  };
+}
+
 export function useTourBooking(tour: TourDetailData) {
   const router = useRouter();
   const { addItem } = useCart();
@@ -46,32 +108,27 @@ export function useTourBooking(tour: TourDetailData) {
     [departures, selectedDepartureId]
   );
 
-  const activeCode = activeDeparture?.code || tour.code;
-  const activeDepartureDate =
-    activeDeparture?.departureDate || tour.departureDate;
-  const activeReturnDate = activeDeparture?.returnDate || null;
-  const activeAirline = activeDeparture?.airline || null;
-  const activeFlightOut = activeDeparture?.flightOut || null;
-  const activeFlightBack = activeDeparture?.flightBack || null;
-  const activeHotelStar = activeDeparture?.hotelStar ?? tour.hotelStar ?? 4;
-  const activeSingleRoomSurcharge =
-    activeDeparture?.singleRoomSurcharge ?? tour.singleRoomSurcharge ?? 0;
-
-  const oldAdult = activeDeparture?.priceAdult ?? tour.priceAdult;
-  const oldChild = activeDeparture?.priceChild ?? tour.priceChild;
-  const oldBaby = activeDeparture?.priceBaby ?? tour.priceBaby;
-
-  const rawNewAdult = activeDeparture?.priceNewAdult ?? tour.priceNewAdult;
-  const rawNewChild = activeDeparture?.priceNewChild ?? tour.priceNewChild;
-  const rawNewBaby = activeDeparture?.priceNewBaby ?? tour.priceNewBaby;
-
-  const unitAdult = rawNewAdult > 0 ? rawNewAdult : oldAdult;
-  const unitChild = rawNewChild > 0 ? rawNewChild : oldChild;
-  const unitBaby = rawNewBaby > 0 ? rawNewBaby : oldBaby;
-
-  const stockAdult = activeDeparture?.stockAdult ?? tour.stockAdult;
-  const stockChild = activeDeparture?.stockChild ?? tour.stockChild;
-  const stockBaby = activeDeparture?.stockBaby ?? tour.stockBaby;
+  const resolved = resolveDeparturePricingAndStock(tour, activeDeparture);
+  const {
+    activeCode,
+    activeDepartureDate,
+    activeReturnDate,
+    activeAirline,
+    activeFlightOut,
+    activeFlightBack,
+    activeHotelStar,
+    activeSingleRoomSurcharge,
+    oldAdult,
+    oldChild,
+    oldBaby,
+    rawNewAdult,
+    unitAdult,
+    unitChild,
+    unitBaby,
+    stockAdult,
+    stockChild,
+    stockBaby,
+  } = resolved;
 
   const [qtyAdult, setQtyAdult] = useState(stockAdult > 0 ? 1 : 0);
   const [qtyChild, setQtyChild] = useState(0);

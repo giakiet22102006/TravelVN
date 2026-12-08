@@ -12,6 +12,52 @@ function parseNonNegativeInt(value: unknown, fallback = 0): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
 }
 
+function resolveOptionalPatchString(
+  raw: unknown,
+  fallback: string | null
+): string | null {
+  if (raw === undefined) return fallback;
+  return raw ? String(raw).trim() : null;
+}
+
+function parseDepartureUpdateDates(
+  body: Record<string, unknown>,
+  existing: { departureDate: Date; returnDate: Date | null }
+):
+  | { ok: true; departureDate: Date; returnDate: Date | null }
+  | { ok: false; response: NextResponse } {
+  const departureDateRaw = String(body.departureDate || "").trim();
+  const departureDate = departureDateRaw
+    ? new Date(departureDateRaw)
+    : existing.departureDate;
+  if (Number.isNaN(departureDate.getTime())) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Ngày khởi hành không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  let returnDate: Date | null = existing.returnDate;
+  if (body.returnDate !== undefined) {
+    const returnRaw = body.returnDate ? String(body.returnDate).trim() : "";
+    returnDate = returnRaw ? new Date(returnRaw) : null;
+    if (returnDate && Number.isNaN(returnDate.getTime())) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { message: "Ngày về không hợp lệ" },
+          { status: 400 }
+        ),
+      };
+    }
+  }
+
+  return { ok: true, departureDate, returnDate };
+}
+
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string; depId: string }> }
@@ -32,30 +78,10 @@ export async function PUT(
       );
     }
 
-    const body = await req.json();
-
-    const departureDateRaw = String(body.departureDate || "").trim();
-    const departureDate = departureDateRaw
-      ? new Date(departureDateRaw)
-      : existing.departureDate;
-    if (Number.isNaN(departureDate.getTime())) {
-      return NextResponse.json(
-        { message: "Ngày khởi hành không hợp lệ" },
-        { status: 400 }
-      );
-    }
-
-    let returnDate: Date | null = existing.returnDate;
-    if (body.returnDate !== undefined) {
-      const returnRaw = body.returnDate ? String(body.returnDate).trim() : "";
-      returnDate = returnRaw ? new Date(returnRaw) : null;
-      if (returnDate && Number.isNaN(returnDate.getTime())) {
-        return NextResponse.json(
-          { message: "Ngày về không hợp lệ" },
-          { status: 400 }
-        );
-      }
-    }
+    const body = (await req.json()) as Record<string, unknown>;
+    const dates = parseDepartureUpdateDates(body, existing);
+    if (!dates.ok) return dates.response;
+    const { departureDate, returnDate } = dates;
 
     const rawPrices = {
       priceAdult: Number(body.priceAdult ?? existing.priceAdult),
@@ -108,24 +134,15 @@ export async function PUT(
           departureLocation:
             String(body.departureLocation || "").trim() ||
             existing.departureLocation,
-          airline:
-            body.airline !== undefined
-              ? body.airline
-                ? String(body.airline).trim()
-                : null
-              : existing.airline,
-          flightOut:
-            body.flightOut !== undefined
-              ? body.flightOut
-                ? String(body.flightOut).trim()
-                : null
-              : existing.flightOut,
-          flightBack:
-            body.flightBack !== undefined
-              ? body.flightBack
-                ? String(body.flightBack).trim()
-                : null
-              : existing.flightBack,
+          airline: resolveOptionalPatchString(body.airline, existing.airline),
+          flightOut: resolveOptionalPatchString(
+            body.flightOut,
+            existing.flightOut
+          ),
+          flightBack: resolveOptionalPatchString(
+            body.flightBack,
+            existing.flightBack
+          ),
           hotelStar,
           priceAdult: parseNonNegativeInt(body.priceAdult, existing.priceAdult),
           priceChild: parseNonNegativeInt(body.priceChild, existing.priceChild),

@@ -111,6 +111,19 @@ export async function GET(
   }
 }
 
+function resolveRecordStatus(
+  raw: unknown,
+  fallback: RecordStatus
+): RecordStatus {
+  return Object.values(RecordStatus).includes(raw as RecordStatus)
+    ? (raw as RecordStatus)
+    : fallback;
+}
+
+function optionalTrimmed(raw: unknown): string | null {
+  return raw ? String(raw).trim() : null;
+}
+
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -130,7 +143,7 @@ export async function PUT(
       );
     }
 
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     const fullName = String(body.fullName || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
 
@@ -152,15 +165,7 @@ export async function PUT(
       );
     }
 
-    const status: RecordStatus =
-      body.status === RecordStatus.INACTIVE
-        ? RecordStatus.INACTIVE
-        : body.status === RecordStatus.INITIAL
-          ? RecordStatus.INITIAL
-          : body.status === RecordStatus.ACTIVE
-            ? RecordStatus.ACTIVE
-            : existing.status;
-
+    const status = resolveRecordStatus(body.status, existing.status);
     const isLockingUser =
       status === RecordStatus.INACTIVE &&
       existing.status !== RecordStatus.INACTIVE;
@@ -170,9 +175,9 @@ export async function PUT(
       data: {
         fullName,
         email,
-        phone: body.phone ? String(body.phone).trim() : null,
-        address: body.address ? String(body.address).trim() : null,
-        avatar: body.avatar ? String(body.avatar).trim() : null,
+        phone: optionalTrimmed(body.phone),
+        address: optionalTrimmed(body.address),
+        avatar: optionalTrimmed(body.avatar),
         status,
         ...(isLockingUser ? { tokenVersion: { increment: 1 } } : {}),
       },

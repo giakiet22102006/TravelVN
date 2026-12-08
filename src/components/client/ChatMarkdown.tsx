@@ -95,6 +95,48 @@ function renderInlineMarkdown(text: string, isUser: boolean): React.ReactNode[] 
   return parts;
 }
 
+function isBlockStartLine(trimmed: string): boolean {
+  return (
+    trimmed === "" ||
+    /^[-*•]\s+/.test(trimmed) ||
+    /^\d+\.\s+/.test(trimmed) ||
+    /^#{1,4}\s+/.test(trimmed) ||
+    /^(-{3,}|\*{3,})$/.test(trimmed)
+  );
+}
+
+function collectBulletItems(lines: string[], startIndex: number) {
+  const items: string[] = [];
+  let i = startIndex;
+  while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+    items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
+    i++;
+  }
+  return { items, nextIndex: i };
+}
+
+function collectOrderedItems(lines: string[], startIndex: number) {
+  const items: string[] = [];
+  let i = startIndex;
+  while (i < lines.length) {
+    const m = lines[i].trim().match(/^\d+\.\s+(.*)$/);
+    if (!m) break;
+    items.push(m[1]);
+    i++;
+  }
+  return { items, nextIndex: i };
+}
+
+function collectParagraphLines(lines: string[], startIndex: number) {
+  const paraLines: string[] = [];
+  let i = startIndex;
+  while (i < lines.length && !isBlockStartLine(lines[i].trim())) {
+    paraLines.push(lines[i].trim());
+    i++;
+  }
+  return { paraLines, nextIndex: i };
+}
+
 export function ChatMarkdown({
   content,
   isUser = false,
@@ -108,27 +150,26 @@ export function ChatMarkdown({
   let blockKey = 0;
 
   while (i < lines.length) {
-    const line = lines[i];
-    const trimmed = line.trim();
+    const trimmed = lines[i].trim();
 
     if (!trimmed) {
       i++;
       continue;
     }
 
-    // Horizontal rule (--- or ***)
     if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
       blocks.push(
         <hr
           key={`hr-${blockKey++}`}
-          className={isUser ? "border-white/25 my-1.5" : "border-border-subtle my-1.5"}
+          className={
+            isUser ? "border-white/25 my-1.5" : "border-border-subtle my-1.5"
+          }
         />
       );
       i++;
       continue;
     }
 
-    // Heading (#, ##, ###)
     const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
     if (headingMatch) {
       blocks.push(
@@ -147,13 +188,9 @@ export function ChatMarkdown({
       continue;
     }
 
-    // Bullet list (- or * or •)
     if (/^[-*•]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
-        i++;
-      }
+      const { items, nextIndex } = collectBulletItems(lines, i);
+      i = nextIndex;
       blocks.push(
         <ul
           key={`ul-${blockKey++}`}
@@ -167,17 +204,11 @@ export function ChatMarkdown({
       continue;
     }
 
-    // Ordered list (1. 2. 3.)
     const olMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
     if (olMatch) {
       const startNum = Number(olMatch[1]) || 1;
-      const items: string[] = [];
-      while (i < lines.length) {
-        const m = lines[i].trim().match(/^\d+\.\s+(.*)$/);
-        if (!m) break;
-        items.push(m[1]);
-        i++;
-      }
+      const { items, nextIndex } = collectOrderedItems(lines, i);
+      i = nextIndex;
       blocks.push(
         <ol
           key={`ol-${blockKey++}`}
@@ -192,19 +223,8 @@ export function ChatMarkdown({
       continue;
     }
 
-    // Regular paragraph lines
-    const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() !== "" &&
-      !/^[-*•]\s+/.test(lines[i].trim()) &&
-      !/^\d+\.\s+/.test(lines[i].trim()) &&
-      !/^#{1,4}\s+/.test(lines[i].trim()) &&
-      !/^(-{3,}|\*{3,})$/.test(lines[i].trim())
-    ) {
-      paraLines.push(lines[i].trim());
-      i++;
-    }
+    const { paraLines, nextIndex } = collectParagraphLines(lines, i);
+    i = nextIndex;
     blocks.push(
       <p key={`p-${blockKey++}`} className="leading-relaxed">
         {paraLines.map((pl, idx) => (

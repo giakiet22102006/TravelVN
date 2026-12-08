@@ -33,6 +33,155 @@ interface AdminAccountRow {
   createdAt: string;
 }
 
+type AccountDeleteConfirmState =
+  | { kind: "one"; id: string; name: string }
+  | { kind: "bulk"; count: number }
+  | null;
+
+function getAccountDeleteDescription(
+  confirmState: AccountDeleteConfirmState
+): string {
+  if (confirmState?.kind === "one") {
+    return `Bạn có chắc muốn xóa tài khoản "${confirmState.name}"?`;
+  }
+  if (confirmState?.kind === "bulk") {
+    return `Bạn có chắc muốn xóa ${confirmState.count} tài khoản đã chọn?`;
+  }
+  return "";
+}
+
+function AdminAccountAlerts({
+  notice,
+  error,
+  onClearNotice,
+  onClearError,
+}: {
+  notice: string;
+  error: string;
+  onClearNotice: () => void;
+  onClearError: () => void;
+}) {
+  return (
+    <>
+      {notice && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={onClearNotice}
+            className="text-xs underline"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={onClearError}
+            className="text-xs underline"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function AdminAccountsPagination({
+  page,
+  totalPages,
+  startRecord,
+  endRecord,
+  total,
+  onPrev,
+  onNext,
+}: {
+  page: number;
+  totalPages: number;
+  startRecord: number;
+  endRecord: number;
+  total: number;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#606060] font-semibold">
+      <div>
+        Hiển thị {startRecord} - {endRecord} của {total}
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={onPrev}
+          className="h-9 px-3 rounded-lg bg-white border border-[#D5D5D5] hover:border-[#4880FF] disabled:opacity-40 inline-flex items-center gap-1"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          Trước
+        </button>
+        <span className="px-2">
+          Trang {page} / {totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={page >= totalPages}
+          onClick={onNext}
+          className="h-9 px-3 rounded-lg bg-white border border-[#D5D5D5] hover:border-[#4880FF] disabled:opacity-40 inline-flex items-center gap-1"
+        >
+          Sau
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AccountBulkActionBar({
+  canEdit,
+  canDelete,
+  bulkAction,
+  selectedCount,
+  bulkLoading,
+  onChangeAction,
+  onApply,
+}: {
+  canEdit: boolean;
+  canDelete: boolean;
+  bulkAction: string;
+  selectedCount: number;
+  bulkLoading: boolean;
+  onChangeAction: (val: string) => void;
+  onApply: () => void;
+}) {
+  return (
+    <div className="flex items-center bg-white rounded-[14px] border border-[#E0E0E0] overflow-hidden">
+      <select
+        aria-label="Hành động hàng loạt"
+        value={bulkAction}
+        onChange={(e) => onChangeAction(e.target.value)}
+        className="h-11 px-4 text-sm font-semibold bg-white focus:outline-none"
+      >
+        <option value="">-- Hành động --</option>
+        {canEdit && <option value="ACTIVE">Hoạt động</option>}
+        {canEdit && <option value="INACTIVE">Tạm dừng</option>}
+        {canDelete && <option value="DELETE">Xóa</option>}
+      </select>
+      <button
+        type="button"
+        onClick={onApply}
+        disabled={!bulkAction || selectedCount === 0 || bulkLoading}
+        className="h-11 px-4 border-l border-[#E0E0E0] text-sm font-bold text-[#B91C1C] hover:bg-red-50 disabled:opacity-40"
+      >
+        {bulkLoading ? "Đang xử lý..." : "Áp dụng"}
+      </button>
+    </div>
+  );
+}
+
 export default function AdminAccountsPage() {
   const { hasPermission } = useAdminPermissions();
   const canView = hasPermission("admin_view");
@@ -232,31 +381,12 @@ export default function AdminAccountsPage() {
         </Link>
       </div>
 
-      {notice && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
-          <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            className="text-xs underline"
-          >
-            Đóng
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            className="text-xs underline"
-          >
-            Đóng
-          </button>
-        </div>
-      )}
+      <AdminAccountAlerts
+        notice={notice}
+        error={error}
+        onClearNotice={() => setNotice("")}
+        onClearError={() => setError("")}
+      />
 
       {/* Filter Bar */}
       <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-4 flex flex-wrap items-center gap-3">
@@ -335,27 +465,15 @@ export default function AdminAccountsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {canBulk && (
-            <div className="flex items-center bg-white rounded-[14px] border border-[#E0E0E0] overflow-hidden">
-              <select
-                aria-label="Hành động hàng loạt"
-                value={bulkAction}
-                onChange={(e) => setBulkAction(e.target.value)}
-                className="h-11 px-4 text-sm font-semibold bg-white focus:outline-none"
-              >
-                <option value="">-- Hành động --</option>
-                {canEdit && <option value="ACTIVE">Hoạt động</option>}
-                {canEdit && <option value="INACTIVE">Tạm dừng</option>}
-                {canDelete && <option value="DELETE">Xóa</option>}
-              </select>
-              <button
-                type="button"
-                onClick={handleBulkApply}
-                disabled={!bulkAction || selectedIds.length === 0 || bulkLoading}
-                className="h-11 px-4 border-l border-[#E0E0E0] text-sm font-bold text-[#B91C1C] hover:bg-red-50 disabled:opacity-40"
-              >
-                {bulkLoading ? "Đang xử lý..." : "Áp dụng"}
-              </button>
-            </div>
+            <AccountBulkActionBar
+              canEdit={canEdit}
+              canDelete={canDelete}
+              bulkAction={bulkAction}
+              selectedCount={selectedIds.length}
+              bulkLoading={bulkLoading}
+              onChangeAction={setBulkAction}
+              onApply={handleBulkApply}
+            />
           )}
 
           <div className="relative">
@@ -533,46 +651,20 @@ export default function AdminAccountsPage() {
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#606060] font-semibold">
-        <div>
-          Hiển thị {startRecord} - {endRecord} của {total}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="h-9 px-3 rounded-lg bg-white border border-[#D5D5D5] hover:border-[#4880FF] disabled:opacity-40 inline-flex items-center gap-1"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Trước
-          </button>
-          <span className="px-2">
-            Trang {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="h-9 px-3 rounded-lg bg-white border border-[#D5D5D5] hover:border-[#4880FF] disabled:opacity-40 inline-flex items-center gap-1"
-          >
-            Sau
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <AdminAccountsPagination
+        page={page}
+        totalPages={totalPages}
+        startRecord={startRecord}
+        endRecord={endRecord}
+        total={total}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+      />
 
       <ConfirmModal
         open={Boolean(confirmState)}
         title="Xác nhận xóa tài khoản"
-        description={
-          confirmState?.kind === "one"
-            ? `Bạn có chắc muốn xóa tài khoản "${confirmState.name}"?`
-            : confirmState?.kind === "bulk"
-              ? `Bạn có chắc muốn xóa ${confirmState.count} tài khoản đã chọn?`
-              : ""
-        }
+        description={getAccountDeleteDescription(confirmState)}
         confirmLabel="Xóa tài khoản"
         loading={confirmLoading}
         onConfirm={executeConfirm}

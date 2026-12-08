@@ -48,6 +48,89 @@ export async function GET(
   }
 }
 
+async function resolveUniqueDepartureCode(
+  tourCode: string,
+  departureDate: Date,
+  rawCustomCode: unknown
+): Promise<{ code?: string; error?: NextResponse }> {
+  const customCode = String(rawCustomCode || "")
+    .trim()
+    .toUpperCase();
+  const dateStamp = departureDate.toISOString().slice(2, 10).replace(/-/g, "");
+  let finalCode = customCode || `${tourCode}-${dateStamp}`;
+
+  if (customCode) {
+    const exists = await prisma.tourDeparture.findUnique({
+      where: { code: finalCode },
+      select: { id: true },
+    });
+    if (exists) {
+      return {
+        error: NextResponse.json(
+          { message: `Mã lịch khởi hành "${finalCode}" đã tồn tại` },
+          { status: 409 }
+        ),
+      };
+    }
+    return { code: finalCode };
+  }
+
+  let seq = 1;
+  while (true) {
+    const exists = await prisma.tourDeparture.findUnique({
+      where: { code: finalCode },
+      select: { id: true },
+    });
+    if (!exists) return { code: finalCode };
+    finalCode = `${tourCode}-${dateStamp}-${seq++}`;
+  }
+}
+
+function parseDepartureDates(body: Record<string, unknown>):
+  | { ok: true; departureDate: Date; returnDate: Date | null }
+  | { ok: false; response: NextResponse } {
+  const departureDateRaw = String(body.departureDate || "").trim();
+  const departureDate = departureDateRaw ? new Date(departureDateRaw) : null;
+  if (!departureDate || Number.isNaN(departureDate.getTime())) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Ngày khởi hành không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const returnDateRaw = body.returnDate ? String(body.returnDate).trim() : "";
+  const returnDate = returnDateRaw ? new Date(returnDateRaw) : null;
+  if (returnDate && Number.isNaN(returnDate.getTime())) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Ngày về không hợp lệ" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { ok: true, departureDate, returnDate };
+}
+
+function optionalTrimmedString(val: unknown): string | null {
+  return val ? String(val).trim() : null;
+}
+
+function validateDepartureBodyPrices(body: Record<string, unknown>): string | null {
+  return validateTourPrices({
+    priceAdult: Number(body.priceAdult ?? 0),
+    priceChild: Number(body.priceChild ?? 0),
+    priceBaby: Number(body.priceBaby ?? 0),
+    priceNewAdult: Number(body.priceNewAdult ?? 0),
+    priceNewChild: Number(body.priceNewChild ?? 0),
+    priceNewBaby: Number(body.priceNewBaby ?? 0),
+  });
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -69,70 +152,25 @@ export async function POST(
       );
     }
 
-    const body = await req.json();
-    const departureDateRaw = String(body.departureDate || "").trim();
-    const departureDate = departureDateRaw ? new Date(departureDateRaw) : null;
-
-    if (!departureDate || Number.isNaN(departureDate.getTime())) {
-      return NextResponse.json(
-        { message: "Ngày khởi hành không hợp lệ" },
-        { status: 400 }
-      );
-    }
-
-    const returnDateRaw = body.returnDate ? String(body.returnDate).trim() : "";
-    const returnDate = returnDateRaw ? new Date(returnDateRaw) : null;
-    if (returnDate && Number.isNaN(returnDate.getTime())) {
-      return NextResponse.json(
-        { message: "Ngày về không hợp lệ" },
-        { status: 400 }
-      );
-    }
+    const body = (await req.json()) as Record<string, unknown>;
+    const dates = parseDepartureDates(body);
+    if (!dates.ok) return dates.response;
+    const { departureDate, returnDate } = dates;
 
     const departureLocation =
       String(body.departureLocation || "").trim() || "Hà Nội";
 
-    const rawPrices = {
-      priceAdult: Number(body.priceAdult ?? 0),
-      priceChild: Number(body.priceChild ?? 0),
-      priceBaby: Number(body.priceBaby ?? 0),
-      priceNewAdult: Number(body.priceNewAdult ?? 0),
-      priceNewChild: Number(body.priceNewChild ?? 0),
-      priceNewBaby: Number(body.priceNewBaby ?? 0),
-    };
-    const priceError = validateTourPrices(rawPrices);
+    const priceError = validateDepartureBodyPrices(body);
     if (priceError) {
       return NextResponse.json({ message: priceError }, { status: 400 });
     }
 
-    const customCode = String(body.code || "")
-      .trim()
-      .toUpperCase();
-    const dateStamp = departureDate.toISOString().slice(2, 10).replace(/-/g, "");
-    let finalCode = customCode || `${tour.code}-${dateStamp}`;
-
-    if (!customCode) {
-      let seq = 1;
-      while (true) {
-        const exists = await prisma.tourDeparture.findUnique({
-          where: { code: finalCode },
-          select: { id: true },
-        });
-        if (!exists) break;
-        finalCode = `${tour.code}-${dateStamp}-${seq++}`;
-      }
-    } else {
-      const exists = await prisma.tourDeparture.findUnique({
-        where: { code: finalCode },
-        select: { id: true },
-      });
-      if (exists) {
-        return NextResponse.json(
-          { message: `Mã lịch khởi hành "${finalCode}" đã tồn tại` },
-          { status: 409 }
-        );
-      }
-    }
+    const resolvedCode = await resolveUniqueDepartureCode(
+      tour.code,
+      departureDate,
+      body.code
+    );
+    if (resolvedCode.error || !resolvedCode.code) return resolvedCode.error!;
 
     const status: RecordStatus =
       body.status === RecordStatus.INACTIVE
@@ -146,13 +184,13 @@ export async function POST(
       const dep = await tx.tourDeparture.create({
         data: {
           tourId: id,
-          code: finalCode,
+          code: resolvedCode.code!,
           departureDate,
           returnDate,
           departureLocation,
-          airline: body.airline ? String(body.airline).trim() : null,
-          flightOut: body.flightOut ? String(body.flightOut).trim() : null,
-          flightBack: body.flightBack ? String(body.flightBack).trim() : null,
+          airline: optionalTrimmedString(body.airline),
+          flightOut: optionalTrimmedString(body.flightOut),
+          flightBack: optionalTrimmedString(body.flightBack),
           hotelStar,
           priceAdult: parseNonNegativeInt(body.priceAdult),
           priceChild: parseNonNegativeInt(body.priceChild),

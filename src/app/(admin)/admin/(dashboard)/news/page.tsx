@@ -358,46 +358,52 @@ export default function AdminNewsPage() {
                     </td>
 
                     <td className="py-3.5 px-4 text-center">
-                      {canEdit ? (
-                        <button
-                          type="button"
-                          disabled={patchingKey === `${item.id}:featured`}
-                          onClick={() =>
-                            quickPatch(
-                              item,
-                              { featured: !item.featured },
-                              item.featured
-                                ? "Đã bỏ ghim bài viết nổi bật"
-                                : "Đã ghim làm bài viết nổi bật!",
-                              "featured"
-                            )
-                          }
-                          title="Bật/tắt bài nổi bật"
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-colors disabled:opacity-50 ${
-                            item.featured
-                              ? "bg-[#FEF3C7] text-[#B45309]"
-                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                          }`}
-                        >
-                          {patchingKey === `${item.id}:featured` ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                          ) : (
-                            <Sparkles className="w-3 h-3" />
-                          )}
-                          {item.featured ? "Nổi bật" : "Thường"}
-                        </button>
-                      ) : (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                            item.featured
-                              ? "bg-[#FEF3C7] text-[#B45309]"
-                              : "bg-gray-100 text-gray-600"
-                          }`}
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          {item.featured ? "Nổi bật" : "Thường"}
-                        </span>
-                      )}
+                      {(() => {
+                        const featuredBadgeClass = item.featured
+                          ? "bg-[#FEF3C7] text-[#B45309]"
+                          : "bg-gray-100 text-gray-600";
+                        const featuredLabel = item.featured
+                          ? "Nổi bật"
+                          : "Thường";
+                        const isPatching = patchingKey === `${item.id}:featured`;
+                        if (!canEdit) {
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${featuredBadgeClass}`}
+                            >
+                              <Sparkles className="w-3 h-3" />
+                              {featuredLabel}
+                            </span>
+                          );
+                        }
+                        return (
+                          <button
+                            type="button"
+                            disabled={isPatching}
+                            onClick={() =>
+                              quickPatch(
+                                item,
+                                { featured: !item.featured },
+                                item.featured
+                                  ? "Đã bỏ ghim bài viết nổi bật"
+                                  : "Đã ghim làm bài viết nổi bật!",
+                                "featured"
+                              )
+                            }
+                            title="Bật/tắt bài nổi bật"
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-colors disabled:opacity-50 ${featuredBadgeClass} ${
+                              item.featured ? "" : "hover:bg-gray-200"
+                            }`}
+                          >
+                            {isPatching ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-3 h-3" />
+                            )}
+                            {featuredLabel}
+                          </button>
+                        );
+                      })()}
                     </td>
 
                     <td className="py-3.5 px-4 text-center font-medium text-[#202224]">

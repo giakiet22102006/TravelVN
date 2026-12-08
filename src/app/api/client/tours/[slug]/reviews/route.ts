@@ -213,6 +213,141 @@ export async function GET(
   }
 }
 
+const REVIEW_PUBLIC_SELECT = {
+  id: true,
+  tourId: true,
+  userId: true,
+  rating: true,
+  comment: true,
+  images: true,
+  isVerifiedBooking: true,
+  aiSentiment: true,
+  adminReply: true,
+  repliedAt: true,
+  createdAt: true,
+  user: { select: { id: true, fullName: true, avatar: true } },
+} as const;
+
+async function persistUserTourReview(params: {
+  tourId: string;
+  userId: string;
+  reviewId: string;
+  rating: number;
+  comment: string;
+  images: string[];
+  isVerifiedBooking: boolean;
+  aiSentiment: string;
+}) {
+  const {
+    tourId,
+    userId,
+    reviewId,
+    rating,
+    comment,
+    images,
+    isVerifiedBooking,
+    aiSentiment,
+  } = params;
+
+  if (reviewId) {
+    const existing = await prisma.review.findFirst({
+      where: { id: reviewId, tourId, userId, deleted: false },
+      select: { id: true },
+    });
+    if (!existing) {
+      return {
+        error: NextResponse.json(
+          { message: "Không tìm thấy đánh giá để cập nhật" },
+          { status: 404 }
+        ),
+      };
+    }
+
+    const review = await prisma.review.update({
+      where: { id: existing.id },
+      data: {
+        rating,
+        comment,
+        images,
+        isVerifiedBooking,
+        aiSentiment,
+        status: RecordStatus.ACTIVE,
+      },
+      select: REVIEW_PUBLIC_SELECT,
+    });
+    return { review };
+  }
+
+  const duplicate = await prisma.review.findFirst({
+    where: { tourId, userId, deleted: false },
+    select: { id: true },
+  });
+  if (duplicate) {
+    return {
+      error: NextResponse.json(
+        {
+          message:
+            "Bạn đã đánh giá tour này rồi. Vui lòng chọn Sửa đánh giá để cập nhật.",
+          existingReviewId: duplicate.id,
+        },
+        { status: 409 }
+      ),
+    };
+  }
+
+  const review = await prisma.review.create({
+    data: {
+      tourId,
+      userId,
+      rating,
+      comment,
+      images,
+      isVerifiedBooking,
+      aiSentiment,
+      status: RecordStatus.ACTIVE,
+    },
+    select: REVIEW_PUBLIC_SELECT,
+  });
+  return { review };
+}
+
+function parseAndValidateReviewBody(body: Record<string, unknown>):
+  | {
+      ok: true;
+      rating: number;
+      comment: string;
+      reviewId: string;
+      images: string[];
+    }
+  | { ok: false; response: NextResponse } {
+  const rating = Math.round(Number(body.rating));
+  const comment = String(body.comment || "").trim();
+  const reviewId = body.reviewId ? String(body.reviewId).trim() : "";
+  const images = sanitizeReviewImages(body.images);
+
+  if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Số sao đánh giá phải từ 1 đến 5" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  if (comment.length < 10 || comment.length > 1500) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Nội dung bình luận cần dài từ 10 đến 1500 ký tự" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { ok: true, rating, comment, reviewId, images };
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
@@ -247,25 +382,10 @@ export async function POST(
       );
     }
 
-    const body = await req.json();
-    const rating = Math.round(Number(body.rating));
-    const comment = String(body.comment || "").trim();
-    const reviewId = body.reviewId ? String(body.reviewId).trim() : "";
-    const images = sanitizeReviewImages(body.images);
-
-    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
-      return NextResponse.json(
-        { message: "Số sao đánh giá phải từ 1 đến 5" },
-        { status: 400 }
-      );
-    }
-
-    if (comment.length < 10 || comment.length > 1500) {
-      return NextResponse.json(
-        { message: "Nội dung bình luận cần dài từ 10 đến 1500 ký tự" },
-        { status: 400 }
-      );
-    }
+    const body = (await req.json()) as Record<string, unknown>;
+    const validated = parseAndValidateReviewBody(body);
+    if (!validated.ok) return validated.response;
+    const { rating, comment, reviewId, images } = validated;
 
     // AI Feature #1: Auto-Moderation before persisting review
     const moderation = await moderateReviewContent(comment, rating);
@@ -283,88 +403,17 @@ export async function POST(
     }
 
     const isVerifiedBooking = await hasUserBookedTour(user.id, tour.id);
-
-    let savedReview;
-    if (reviewId) {
-      const existing = await prisma.review.findFirst({
-        where: { id: reviewId, tourId: tour.id, userId: user.id, deleted: false },
-        select: { id: true },
-      });
-      if (!existing) {
-        return NextResponse.json(
-          { message: "Không tìm thấy đánh giá để cập nhật" },
-          { status: 404 }
-        );
-      }
-
-      savedReview = await prisma.review.update({
-        where: { id: existing.id },
-        data: {
-          rating,
-          comment,
-          images,
-          isVerifiedBooking,
-          aiSentiment: moderation.sentiment,
-          status: RecordStatus.ACTIVE,
-        },
-        select: {
-          id: true,
-          tourId: true,
-          userId: true,
-          rating: true,
-          comment: true,
-          images: true,
-          isVerifiedBooking: true,
-          aiSentiment: true,
-          adminReply: true,
-          repliedAt: true,
-          createdAt: true,
-          user: { select: { id: true, fullName: true, avatar: true } },
-        },
-      });
-    } else {
-      const duplicate = await prisma.review.findFirst({
-        where: { tourId: tour.id, userId: user.id, deleted: false },
-        select: { id: true },
-      });
-      if (duplicate) {
-        return NextResponse.json(
-          {
-            message:
-              "Bạn đã đánh giá tour này rồi. Vui lòng chọn Sửa đánh giá để cập nhật.",
-            existingReviewId: duplicate.id,
-          },
-          { status: 409 }
-        );
-      }
-
-      savedReview = await prisma.review.create({
-        data: {
-          tourId: tour.id,
-          userId: user.id,
-          rating,
-          comment,
-          images,
-          isVerifiedBooking,
-          aiSentiment: moderation.sentiment,
-          status: RecordStatus.ACTIVE,
-        },
-        select: {
-          id: true,
-          tourId: true,
-          userId: true,
-          rating: true,
-          comment: true,
-          images: true,
-          isVerifiedBooking: true,
-          aiSentiment: true,
-          adminReply: true,
-          repliedAt: true,
-          createdAt: true,
-          user: { select: { id: true, fullName: true, avatar: true } },
-        },
-      });
-    }
+    const saved = await persistUserTourReview({
+      tourId: tour.id,
+      userId: user.id,
+      reviewId,
+      rating,
+      comment,
+      images,
+      isVerifiedBooking,
+      aiSentiment: moderation.sentiment,
+    });
+    if (saved.error || !saved.review) return saved.error!;
 
     // Recompute denormalized stats + AI Review Summary + invalidate cache
     const [syncedStats, ratingBreakdown] = await Promise.all([
@@ -375,7 +424,7 @@ export async function POST(
     return NextResponse.json(
       {
         message: "Cảm ơn bạn! Đánh giá đã được đăng ngay.",
-        review: serializeReview(savedReview),
+        review: serializeReview(saved.review),
         moderationSource: moderation.source,
         stats: {
           ratingAvg: syncedStats?.ratingAvg ?? rating,
