@@ -453,7 +453,6 @@ export function AdminShell({ admin, children }: AdminShellProps) {
             >
               <div className="w-10 h-10 rounded-full overflow-hidden bg-[#4880FF]/15 flex items-center justify-center border border-[#E0E0E0] shrink-0">
                 {admin.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={admin.avatar}
                     alt={admin.fullName}
