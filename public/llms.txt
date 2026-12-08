@@ -1,0 +1,36 @@
+# TravelVN (VN.TRAVEL)
+
+> Full-stack Vietnamese online travel agency (Mini-OTA) and RBAC Admin Portal built on Next.js 15 App Router, React 19, TypeScript 5.7, Prisma 6, PostgreSQL 16, Upstash Redis, and Google Gemini AI.
+
+- Live Production (Vercel `sin1`): https://travel-vn-kappa.vercel.app
+- Source Repository: https://github.com/giakiet22102006/TravelVN
+- OpenAPI 3.0.3 Specification (85 route handlers): /openapi.json
+
+## Engineering Documentation
+
+- [Reviewer Guide](https://github.com/giakiet22102006/TravelVN/blob/main/docs/REVIEWER_GUIDE.md): 1-minute Docker Compose quickstart, 4-portal architecture diagram, seat-hold/late-payment sequence diagram, and 10-minute verification checklist.
+- [System Specifications](https://github.com/giakiet22102006/TravelVN/blob/main/docs/SPECIFICATIONS.md): Tech stack, 19 Prisma models, 85 API route handlers matrix, defense-in-depth security pipeline, caching, and SRE probes.
+- [Architectural Decision Records (12 ADRs)](https://github.com/giakiet22102006/TravelVN/blob/main/docs/DECISIONS.md): Key architectural choices and trade-offs across concurrency, payment webhooks, JWT separation, CSRF/CSP, Upstash Redis, AuditLog, and Gemini AI.
+- [Performance & Database Benchmark](https://github.com/giakiet22102006/TravelVN/blob/main/docs/PERFORMANCE.md): PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` benchmark guide (`scripts/benchmark.ts`), full index matrix, cache tags, bundle budget (~103 kB First Load JS), and Neon connection pooling.
+
+## Core Domain Capabilities
+
+- **Multi-Departure Tour Inventory & Atomic 15-Min Seat Holds:** Separate `Tour` and `TourDeparture` models with per-tier stock (`stockAdult`, `stockChild`, `stockBaby`), atomic conditional `updateMany` reservation, Just-in-Time lazy expiration, and scheduled cron sweep.
+- **Idempotent Signed Payment Webhooks:** HMAC-SHA256 verification (`timingSafeEqual`), `PaymentWebhookLog.eventId @unique` idempotency, and `SELECT ... FOR UPDATE` row-level locking with automatic late-payment compensation (`LATE_PAID_REAPPROVED` or `LATE_PAID_REFUND_REQUIRED`).
+- **Member Retention Suite:** Immutable `LoyaltyTransaction` ledger (`BRONZE`/`SILVER`/`GOLD`), DB-backed promotional coupons (`Coupon`), saved travelers, wishlist, guest order claim, online cancellation requests, and SVG QR e-Vouchers via Resend.
+- **Dual-Portal Security & Audit:** Cryptographic JWT separation (`ADMIN_JWT_SECRET` vs `JWT_SECRET`), instant multi-device revocation (`tokenVersion` + `pwdSig`), Edge Middleware Origin/`Sec-Fetch-Site` CSRF guard, per-request Nonce CSP (`'strict-dynamic'`), Upstash Redis `PEXPIRE NX` rate limiting with IPv6 `/64` normalization, 4MB magic-bytes upload verification, and fail-safe `AuditLog`.
+- **Gemini AI Concierge:** Tool-calling travel assistant with automatic fallback to Heuristic NLP, automated review moderation, and denormalized AI review summaries on `Tour`.
+
+## Key Public & System Endpoints
+
+- `GET /api/healthz` — Fast liveness probe (zero DB I/O, 503 draining on SIGTERM)
+- `GET /api/health` — Readiness probe with PostgreSQL `SELECT 1` latency check
+- `GET /api/client/tours` — Multi-filter tour catalog (category, price, departure, vehicle)
+- `GET /api/client/tours/{slug}` — Tour detail with upcoming departures and reviews
+- `GET /api/client/categories` — Hierarchical tour category tree
+- `GET /api/client/news` — Travel guides & news articles
+- `POST /api/client/coupons/validate` — Real-time DB coupon validation & discount calculation
+- `POST /api/client/orders` — Create booking with 15-minute atomic seat hold
+- `POST /api/client/orders/lookup` — Guest order lookup by code & phone
+- `POST /api/client/ai/chat` — Gemini AI travel concierge (Tool Calling + Heuristic fallback)
+- `POST /api/webhooks/payment` — Signed SePay/VietQR payment webhook receiver
