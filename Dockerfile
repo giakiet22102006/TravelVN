@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for TravelVN (Next.js 15 + Prisma + PostgreSQL)
 
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
 
 # Stage 1: Install dependencies deterministically from package-lock.json
@@ -16,8 +16,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Provide syntactic placeholder for prisma generate / Next build without baking real secrets into layers
+# Provide syntactic placeholders for prisma generate / Next build without baking real secrets into layers
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn"
+ENV JWT_SECRET="ci-build-placeholder-secret-at-least-32-chars"
 RUN npx prisma generate && npm run build
 
 # Stage 3: Minimal production runtime image under unprivileged user
@@ -35,6 +36,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.mjs ./scripts/docker-entrypoint.mjs
 
 RUN mkdir -p /app/public/uploads && chown -R nextjs:nodejs /app/public/uploads
 
@@ -43,6 +45,6 @@ USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then((r)=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:3000/api/healthz').then((r)=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 
-CMD ["node", "server.js"]
+CMD ["node", "scripts/docker-entrypoint.mjs"]

@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   ...(process.env.VERCEL ? {} : { output: "standalone" }),
@@ -72,4 +74,14 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+const exportedConfig = process.env.SENTRY_AUTH_TOKEN?.trim()
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      silent: !process.env.CI,
+      telemetry: false,
+    })
+  : nextConfig;
+
+export default exportedConfig;
