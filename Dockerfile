@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for TravelVN (Next.js 15 + Prisma + PostgreSQL)
 
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
 
 # Stage 1: Install dependencies deterministically from package-lock.json
