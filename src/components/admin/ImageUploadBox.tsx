@@ -72,7 +72,6 @@ export function ImageUploadBox({
         >
           {value ? (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={enhanceImageUrl(value, 600, 90)}
                 alt={label}

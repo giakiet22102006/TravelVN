@@ -330,7 +330,6 @@ export default function AdminNewsPage() {
                     <td className="py-3.5 px-4 max-w-[340px]">
                       <div className="flex items-center gap-3">
                         {item.avatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={item.avatar}
                             alt={item.title}

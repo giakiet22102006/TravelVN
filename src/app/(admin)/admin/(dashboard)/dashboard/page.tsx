@@ -582,7 +582,6 @@ export default function AdminDashboardPage() {
                         <div key={it.id} className="flex items-start gap-2.5">
                           <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#F5F6FA] border border-[#E0E0E0] shrink-0">
                             {it.avatar ? (
-                              // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={it.avatar}
                                 alt={it.name}
