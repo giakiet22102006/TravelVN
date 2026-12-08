@@ -90,16 +90,16 @@ npm run db:seed
 # 2. Chạy Development server
 npm run dev
 
-# 3. Kiểm tra TypeScript, ESLint & Unit Tests (Vitest + Coverage)
+# 3. Kiểm tra TypeScript, ESLint (0 warnings) & Unit Tests (130 Vitest + V8 Coverage)
 npx tsc --noEmit
-npm run lint
-npm test
+npm run lint:ci
+npm run test:coverage
 
 # 4. Chạy 5-Tier API E2E Suite (129 checks, yêu cầu server chạy ở localhost:3000)
-node scripts/e2e/run-all.mjs
+npm run test:e2e:api
 
-# 5. Chạy Playwright Browser E2E (nếu đã cài browser binaries)
-npm run test:e2e
+# 5. Chạy Playwright Browser E2E (4 specs / Desktop + Mobile Chrome)
+npm run test:e2e:browser
 
 # 6. Chạy PostgreSQL EXPLAIN (ANALYZE, BUFFERS) Benchmark (chỉ chạy trên local/disposable DB)
 npm run benchmark
@@ -113,7 +113,7 @@ npx tsx scripts/benchmark.ts --scale=medium
 
 ```text
 TravelVN/
-├── .github/workflows/ci.yml    # GitHub Actions CI (lint -> typecheck -> unit tests -> build)
+├── .github/workflows/ci.yml    # 5-Job SRE CI/CD (lint/tsc/audit/coverage -> API E2E -> Playwright -> Docker smoke -> Deploy)
 ├── docs/                       # Engineering Docs Suite (REVIEWER_GUIDE, SPECIFICATIONS, DECISIONS, PERFORMANCE)
 ├── prisma/
 │   ├── schema.prisma           # 19 models (Tour, TourDeparture, Order, Coupon, Loyalty, WebhookLog, AuditLog...)

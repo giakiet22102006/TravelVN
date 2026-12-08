@@ -8,7 +8,7 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 
 | Tầng | Công nghệ | Phiên bản (`package.json`) | Vai trò chính |
 | --- | --- | --- | --- |
-| **Framework** | Next.js (App Router) | `^15.2.0` | Full-stack RSC, Route Handlers, Edge Middleware, Standalone Build |
+| **Framework** | Next.js (App Router) | `^15.5.29` | Full-stack RSC, Route Handlers, Edge Middleware, Standalone Build |
 | **UI Library** | React / React DOM | `^19.0.0` | Server & Client Components |
 | **Ngôn ngữ** | TypeScript (`strict: true`) | `^5.7.3` | An toàn kiểu end-to-end |
 | **Styling** | Tailwind CSS + `clsx` + `tailwind-merge` + `lucide-react` | `^3.4.17` | Design System responsive & icon |
@@ -18,7 +18,7 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 | **Rate Limit** | Upstash Redis REST (`/pipeline`) + Bounded In-Memory Fallback | Native `fetch` | Atomic `INCR` + `PEXPIRE NX` + IPv6 `/64` |
 | **Observability** | `@sentry/nextjs` (Optional Dynamic) + Structured JSON Logger | `^11.24.0` | Error tracking, secret redaction, `X-Request-Id` |
 | **AI & Media** | Google Gemini API (Tool Calling) + Cloudinary + `qrcode` + Resend | — | Trợ lý AI, kiểm duyệt review, lưu ảnh, e-Voucher QR, Email |
-| **Quality & Testing** | ESLint 10 + Vitest / Node Test + Playwright + 5-Tier E2E (`scripts/e2e/`) | — | Typecheck, Unit, Integration, Browser E2E & Adversarial Security |
+| **Quality & Testing** | ESLint 10 (0 warnings) + Vitest 5 (V8 Coverage, 130 tests) + Playwright + 5-Tier E2E (`scripts/e2e/`) | — | Typecheck, Unit, Security Contract, Browser E2E & Adversarial QA |
 | **Container & Hosting** | Docker Multi-stage (`node:22-alpine`) + Docker Compose + Vercel (`sin1`) | — | Non-root user `nextjs`, `HEALTHCHECK`, SIGTERM Exit-0 |
 
 ---
