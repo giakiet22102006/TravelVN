@@ -3,6 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/client-auth";
 import { attachClientSessionCookie } from "@/lib/oauth";
+import {
+  checkRateLimitAsync,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 export async function PUT(req: NextRequest) {
@@ -10,6 +15,19 @@ export async function PUT(req: NextRequest) {
     const currentUser = await getCurrentUser();
     if (!currentUser) {
       return NextResponse.json({ message: "Chưa đăng nhập" }, { status: 401 });
+    }
+
+    const ip = getClientIp(req);
+    const rl = await checkRateLimitAsync(
+      `client-change-password:${currentUser.id}:${ip}`,
+      5,
+      10 * 60 * 1000
+    );
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(
+        rl.retryAfterSec,
+        "Bạn thao tác đổi mật khẩu quá nhiều lần, vui lòng thử lại sau."
+      );
     }
 
     const body = await req.json();
@@ -52,9 +70,13 @@ export async function PUT(req: NextRequest) {
     }
 
     const passwordHash = await hashPassword(newPassword);
-    await prisma.user.update({
+    const updatedUser = await prisma.user.update({
       where: { id: currentUser.id },
-      data: { password: passwordHash },
+      data: {
+        password: passwordHash,
+        tokenVersion: { increment: 1 },
+      },
+      select: { tokenVersion: true },
     });
 
     const response = NextResponse.json({
@@ -67,7 +89,8 @@ export async function PUT(req: NextRequest) {
       response,
       { ...currentUser, hasPassword: true },
       req,
-      passwordHash
+      passwordHash,
+      updatedUser.tokenVersion
     );
   } catch (error) {
     logger.error("PUT /api/client/account/change-password error:", error);

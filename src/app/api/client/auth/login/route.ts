@@ -10,7 +10,7 @@ import {
   verifyOrderClaimToken,
 } from "@/lib/order-claim";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       typeof body.claimToken === "string" ? body.claimToken.trim() : "";
 
     const ip = getClientIp(req);
-    const rl = checkRateLimit(
+    const rl = await checkRateLimitAsync(
       `client-login:${ip}:${email || "unknown"}`,
       10,
       5 * 60 * 1000
@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
       select: {
         ...CLIENT_USER_SELECT,
         password: true,
+        tokenVersion: true,
       },
     });
 
@@ -161,7 +162,13 @@ export async function POST(req: NextRequest) {
           }
         : {}),
     });
-    return await attachClientSessionCookie(response, user, req, passwordHash);
+    return await attachClientSessionCookie(
+      response,
+      user,
+      req,
+      passwordHash,
+      account.tokenVersion
+    );
   } catch (error) {
     logger.error("POST /api/client/auth/login error:", error);
     return NextResponse.json(

@@ -7,6 +7,7 @@ import {
   requireAdmin,
 } from "@/lib/auth";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 const VALID_PERMISSIONS = new Set(ALL_PERMISSION_KEYS);
@@ -126,6 +127,19 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ROLE_CREATED",
+      targetType: "Role",
+      targetId: item.id,
+      meta: { name: item.name, permissionCount: requestedPermissions.length },
+      req,
+    });
+
     return NextResponse.json(
       { message: "Tạo nhóm quyền thành công!", item },
       { status: 201 }
@@ -178,6 +192,19 @@ export async function PATCH(req: NextRequest) {
         where: { id: { in: ids } },
         data: { deleted: true, updatedById: admin.id },
       });
+
+      await recordAuditLog({
+        actor: {
+          id: admin.id,
+          email: admin.email,
+          role: admin.role?.name ?? admin.roleId ?? null,
+        },
+        action: "ROLE_BULK_DELETED",
+        targetType: "Role",
+        meta: { ids },
+        req,
+      });
+
       return NextResponse.json({ message: "Đã xóa các nhóm quyền đã chọn!" });
     }
 

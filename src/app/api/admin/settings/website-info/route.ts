@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientShellCache } from "@/lib/cache-tags";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 export async function GET() {
@@ -69,6 +70,19 @@ export async function PUT(req: NextRequest) {
     });
 
     revalidateClientShellCache();
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "WEBSITE_INFO_UPDATED",
+      targetType: "WebsiteInfo",
+      targetId: "default",
+      meta: { websiteName, email, phone },
+      req,
+    });
 
     return NextResponse.json({
       message: "Cập nhật thông tin website thành công!",

@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 type RoleDescriptor = { id: string; permissions: unknown } | null;
@@ -213,13 +214,31 @@ export async function POST(req: NextRequest) {
     const item = existing
       ? await prisma.adminAccount.update({
           where: { id: existing.id },
-          data: dataPayload,
+          data: { ...dataPayload, tokenVersion: { increment: 1 } },
           select: ADMIN_ACCOUNT_PUBLIC_SELECT,
         })
       : await prisma.adminAccount.create({
           data: { ...dataPayload, createdById: admin.id },
           select: ADMIN_ACCOUNT_PUBLIC_SELECT,
         });
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ADMIN_ACCOUNT_CREATED",
+      targetType: "AdminAccount",
+      targetId: item.id,
+      meta: {
+        email: item.email,
+        roleId: item.roleId,
+        status: item.status,
+        restored: Boolean(existing),
+      },
+      req,
+    });
 
     return NextResponse.json(
       { message: "Tạo tài khoản quản trị thành công!", item },
@@ -292,8 +311,27 @@ export async function PATCH(req: NextRequest) {
 
       await prisma.adminAccount.updateMany({
         where: { id: { in: ids }, deleted: false },
-        data: { status: action, updatedById: admin.id },
+        data: {
+          status: action,
+          updatedById: admin.id,
+          ...(action === "INACTIVE"
+            ? { tokenVersion: { increment: 1 } }
+            : {}),
+        },
       });
+
+      await recordAuditLog({
+        actor: {
+          id: admin.id,
+          email: admin.email,
+          role: admin.role?.name ?? admin.roleId ?? null,
+        },
+        action: "ADMIN_ACCOUNT_BULK_STATUS",
+        targetType: "AdminAccount",
+        meta: { ids, status: action },
+        req,
+      });
+
       return NextResponse.json({ message: "Cập nhật trạng thái thành công!" });
     }
 
@@ -308,8 +346,25 @@ export async function PATCH(req: NextRequest) {
 
       await prisma.adminAccount.updateMany({
         where: { id: { in: targetIds } },
-        data: { deleted: true, updatedById: admin.id },
+        data: {
+          deleted: true,
+          tokenVersion: { increment: 1 },
+          updatedById: admin.id,
+        },
       });
+
+      await recordAuditLog({
+        actor: {
+          id: admin.id,
+          email: admin.email,
+          role: admin.role?.name ?? admin.roleId ?? null,
+        },
+        action: "ADMIN_ACCOUNT_BULK_DELETED",
+        targetType: "AdminAccount",
+        meta: { ids: targetIds },
+        req,
+      });
+
       return NextResponse.json({ message: "Đã xóa các tài khoản đã chọn!" });
     }
 

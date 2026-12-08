@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -18,6 +19,18 @@ export async function DELETE(
     });
 
     revalidateClientToursCache();
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "TOUR_PERMANENT_DELETED",
+      targetType: "Tour",
+      targetId: id,
+      req,
+    });
 
     return NextResponse.json({ message: "Đã xóa vĩnh viễn tour!" });
   } catch (error) {

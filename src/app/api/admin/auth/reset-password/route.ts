@@ -9,10 +9,29 @@ import {
   isHttpsRequest,
   verifyResetToken,
 } from "@/lib/auth";
+import {
+  checkRateLimitAsync,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = await checkRateLimitAsync(
+      `admin-reset:${ip}`,
+      5,
+      5 * 60 * 1000
+    );
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(
+        rl.retryAfterSec,
+        "Bạn thao tác đặt lại mật khẩu quá nhiều lần, vui lòng thử lại sau."
+      );
+    }
+
     const cookieStore = await cookies();
     const resetToken = cookieStore.get(RESET_TOKEN_COOKIE)?.value;
 
@@ -74,7 +93,18 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await hashPassword(password);
     await prisma.adminAccount.update({
       where: { id: account.id },
-      data: { password: hashedPassword },
+      data: {
+        password: hashedPassword,
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    await recordAuditLog({
+      actor: { id: account.id, email: account.email },
+      action: "ADMIN_PASSWORD_RESET",
+      targetType: "AdminAccount",
+      targetId: account.id,
+      req,
     });
 
     const response = NextResponse.json({

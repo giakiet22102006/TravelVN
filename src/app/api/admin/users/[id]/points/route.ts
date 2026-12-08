@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { computeMemberTier } from "@/lib/loyalty";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 class PointsAdjustmentError extends Error {
@@ -94,6 +95,24 @@ export async function POST(
       });
 
       return { updatedUser, txRecord };
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "USER_POINTS_ADJUSTED",
+      targetType: "User",
+      targetId: id,
+      meta: {
+        pointsDelta: rawDelta,
+        reason,
+        loyaltyPoints: result.updatedUser.loyaltyPoints,
+        lifetimePoints: result.updatedUser.lifetimePoints,
+      },
+      req,
     });
 
     return NextResponse.json({

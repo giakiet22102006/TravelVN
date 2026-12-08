@@ -7,6 +7,11 @@ import {
   processSignedPaymentWebhook,
   signWebhookPayload,
 } from "@/lib/payment-webhook";
+import {
+  checkRateLimitAsync,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +25,19 @@ export async function GET(
   { params }: { params: Promise<{ code: string }> }
 ) {
   try {
+    const ip = getClientIp(req);
+    const rl = await checkRateLimitAsync(
+      `client:order-status-get:${ip}`,
+      60,
+      60 * 1000
+    );
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(
+        rl.retryAfterSec,
+        "Bạn kiểm tra trạng thái đơn quá nhanh, vui lòng thử lại sau."
+      );
+    }
+
     const { code } = await params;
     const orderCode = decodeURIComponent(code || "").trim();
     if (!orderCode) {
@@ -100,6 +118,19 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> }
 ) {
   try {
+    const ip = getClientIp(req);
+    const rl = await checkRateLimitAsync(
+      `client:order-status-post:${ip}`,
+      10,
+      5 * 60 * 1000
+    );
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(
+        rl.retryAfterSec,
+        "Bạn thao tác quá nhanh, vui lòng thử lại sau."
+      );
+    }
+
     if (!isPaymentSandboxEnabled()) {
       return NextResponse.json(
         { message: "Chế độ mô phỏng thanh toán Sandbox đã tắt trên môi trường này" },

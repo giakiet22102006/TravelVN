@@ -4,7 +4,7 @@ import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { InsufficientPointsError } from "@/lib/loyalty";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -41,7 +41,7 @@ async function parseOrderBody(
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`client-order:${ip}`, 6, 5 * 60 * 1000);
+    const rl = await checkRateLimitAsync(`client-order:${ip}`, 6, 5 * 60 * 1000);
     if (!rl.allowed) {
       return rateLimitExceededResponse(
         rl.retryAfterSec,

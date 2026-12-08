@@ -1,4 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
+import { isStrictProductionRuntime, isWeakSecret } from "./env";
+import { logger } from "./logger";
 
 export const ADMIN_TOKEN_COOKIE = "admin_token";
 export const CLIENT_TOKEN_COOKIE = "client_token";
@@ -6,12 +8,14 @@ export const RESET_TOKEN_COOKIE = "admin_reset_token";
 export const CLIENT_RESET_TOKEN_COOKIE = "client_reset_token";
 export const OAUTH_STATE_COOKIE = "oauth_state";
 
-function getSecretKey(): Uint8Array {
-  const secret = process.env.JWT_SECRET;
-  if (process.env.NODE_ENV === "production") {
-    if (!secret || secret.trim().length < 32) {
+let warnedAdminSecretFallback = false;
+
+function getClientSecretKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (isStrictProductionRuntime()) {
+    if (isWeakSecret(secret)) {
       throw new Error(
-        "CRITICAL: JWT_SECRET must be set and at least 32 characters in production"
+        "CRITICAL: JWT_SECRET must be set, at least 32 characters, and not a placeholder in production"
       );
     }
     return new TextEncoder().encode(secret);
@@ -22,9 +26,33 @@ function getSecretKey(): Uint8Array {
 }
 
 /**
+ * Cryptographic domain separation: Admin tokens sign/verify with ADMIN_JWT_SECRET
+ * when configured, falling back to JWT_SECRET for backward compatibility if unset.
+ */
+function getAdminSecretKey(): Uint8Array {
+  const adminSecret = process.env.ADMIN_JWT_SECRET?.trim();
+  if (adminSecret) {
+    if (isStrictProductionRuntime() && isWeakSecret(adminSecret)) {
+      throw new Error(
+        "CRITICAL: ADMIN_JWT_SECRET must be at least 32 characters and not a placeholder in production"
+      );
+    }
+    return new TextEncoder().encode(adminSecret);
+  }
+
+  if (isStrictProductionRuntime() && !warnedAdminSecretFallback) {
+    warnedAdminSecretFallback = true;
+    logger.warn(
+      "ADMIN_JWT_SECRET is not configured in production; falling back to JWT_SECRET. Configure a distinct ADMIN_JWT_SECRET for cryptographic separation."
+    );
+  }
+
+  return getClientSecretKey();
+}
+
+/**
  * Computes a short, runtime-agnostic password fingerprint using Web Crypto
- * so JWTs and reset tokens are automatically invalidated when the password changes
- * without adding an extra database column.
+ * so JWTs and reset tokens are automatically invalidated when the password changes.
  */
 export async function computePasswordSig(
   passwordHash: string | null | undefined
@@ -44,6 +72,7 @@ export interface AdminJwtPayload {
   email: string;
   roleId?: string | null;
   pwdSig?: string;
+  tv?: number;
 }
 
 export interface ClientJwtPayload {
@@ -51,6 +80,7 @@ export interface ClientJwtPayload {
   email: string;
   type: "CLIENT_USER";
   pwdSig?: string;
+  tv?: number;
 }
 
 export interface ResetTokenPayload {
@@ -66,14 +96,14 @@ export async function signAdminToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(expiresIn)
-    .sign(getSecretKey());
+    .sign(getAdminSecretKey());
 }
 
 export async function verifyAdminToken(
   token: string
 ): Promise<AdminJwtPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), {
+    const { payload } = await jwtVerify(token, getAdminSecretKey(), {
       algorithms: ["HS256"],
     });
     if (
@@ -88,6 +118,10 @@ export async function verifyAdminToken(
       email: payload.email,
       roleId: typeof payload.roleId === "string" ? payload.roleId : null,
       pwdSig: typeof payload.pwdSig === "string" ? payload.pwdSig : undefined,
+      tv:
+        typeof payload.tv === "number" && Number.isInteger(payload.tv)
+          ? payload.tv
+          : undefined,
     };
   } catch {
     return null;
@@ -102,14 +136,14 @@ export async function signClientToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(expiresIn)
-    .sign(getSecretKey());
+    .sign(getClientSecretKey());
 }
 
 export async function verifyClientToken(
   token: string
 ): Promise<ClientJwtPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), {
+    const { payload } = await jwtVerify(token, getClientSecretKey(), {
       algorithms: ["HS256"],
     });
     if (
@@ -124,6 +158,10 @@ export async function verifyClientToken(
       email: payload.email,
       type: "CLIENT_USER",
       pwdSig: typeof payload.pwdSig === "string" ? payload.pwdSig : undefined,
+      tv:
+        typeof payload.tv === "number" && Number.isInteger(payload.tv)
+          ? payload.tv
+          : undefined,
     };
   } catch {
     return null;
@@ -142,14 +180,14 @@ export async function signResetToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("10m")
-    .sign(getSecretKey());
+    .sign(getAdminSecretKey());
 }
 
 export async function verifyResetToken(
   token: string
 ): Promise<ResetTokenPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), {
+    const { payload } = await jwtVerify(token, getAdminSecretKey(), {
       algorithms: ["HS256"],
     });
     if (
@@ -179,14 +217,14 @@ export async function signClientResetToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("10m")
-    .sign(getSecretKey());
+    .sign(getClientSecretKey());
 }
 
 export async function verifyClientResetToken(
   token: string
 ): Promise<ResetTokenPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), {
+    const { payload } = await jwtVerify(token, getClientSecretKey(), {
       algorithms: ["HS256"],
     });
     if (

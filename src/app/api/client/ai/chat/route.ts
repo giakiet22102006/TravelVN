@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/client-auth";
 import { askTravelAssistant, type AssistantTourContext } from "@/lib/ai";
 import type { AssistantPageContext } from "@/lib/ai-tools";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -146,7 +146,7 @@ async function loadActiveToursWithDepartures(): Promise<AssistantTourContext[]> 
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`ai-chat:${ip}`, 15, 60 * 1000);
+    const rl = await checkRateLimitAsync(`ai-chat:${ip}`, 15, 60 * 1000);
     if (!rl.allowed) {
       return rateLimitExceededResponse(
         rl.retryAfterSec,

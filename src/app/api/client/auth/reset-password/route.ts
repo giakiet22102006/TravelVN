@@ -9,10 +9,28 @@ import {
   isHttpsRequest,
   verifyClientResetToken,
 } from "@/lib/auth";
+import {
+  checkRateLimitAsync,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = await checkRateLimitAsync(
+      `client-reset:${ip}`,
+      5,
+      5 * 60 * 1000
+    );
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(
+        rl.retryAfterSec,
+        "Bạn thao tác đặt lại mật khẩu quá nhiều lần, vui lòng thử lại sau."
+      );
+    }
+
     const cookieStore = await cookies();
     const resetToken = cookieStore.get(CLIENT_RESET_TOKEN_COOKIE)?.value;
 
@@ -74,7 +92,10 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await hashPassword(password);
     await prisma.user.update({
       where: { id: user.id },
-      data: { password: hashedPassword },
+      data: {
+        password: hashedPassword,
+        tokenVersion: { increment: 1 },
+      },
     });
 
     const response = NextResponse.json({

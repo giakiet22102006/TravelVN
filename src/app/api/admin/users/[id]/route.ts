@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { computeMemberTier } from "@/lib/loyalty";
 import { USER_PUBLIC_SELECT } from "@/lib/permissions";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 export async function GET(
@@ -160,6 +161,10 @@ export async function PUT(
             ? RecordStatus.ACTIVE
             : existing.status;
 
+    const isLockingUser =
+      status === RecordStatus.INACTIVE &&
+      existing.status !== RecordStatus.INACTIVE;
+
     const item = await prisma.user.update({
       where: { id },
       data: {
@@ -169,12 +174,30 @@ export async function PUT(
         address: body.address ? String(body.address).trim() : null,
         avatar: body.avatar ? String(body.avatar).trim() : null,
         status,
+        ...(isLockingUser ? { tokenVersion: { increment: 1 } } : {}),
       },
       select: {
         ...USER_PUBLIC_SELECT,
         loyaltyPoints: true,
         lifetimePoints: true,
       },
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: isLockingUser ? "USER_LOCKED" : "USER_UPDATED",
+      targetType: "User",
+      targetId: item.id,
+      meta: {
+        email: item.email,
+        prevStatus: existing.status,
+        nextStatus: status,
+      },
+      req,
     });
 
     return NextResponse.json({
@@ -191,7 +214,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -212,7 +235,22 @@ export async function DELETE(
 
     await prisma.user.update({
       where: { id },
-      data: { deleted: true },
+      data: {
+        deleted: true,
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        role: auth.admin.role?.name ?? auth.admin.roleId ?? null,
+      },
+      action: "USER_DELETED",
+      targetType: "User",
+      targetId: id,
+      req,
     });
 
     return NextResponse.json({ message: "Xóa người dùng thành công!" });

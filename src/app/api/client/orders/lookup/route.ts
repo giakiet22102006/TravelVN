@@ -3,7 +3,7 @@ import { OrderStatus, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
@@ -35,7 +35,11 @@ async function parseLookupPayload(
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const limit = checkRateLimit(`client:order-lookup:${ip}`, 10, 5 * 60 * 1000);
+    const limit = await checkRateLimitAsync(
+      `client:order-lookup:${ip}`,
+      10,
+      5 * 60 * 1000
+    );
     if (!limit.allowed) {
       return rateLimitExceededResponse(
         limit.retryAfterSec,

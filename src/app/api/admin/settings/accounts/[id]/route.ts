@@ -8,6 +8,7 @@ import {
   requireAdmin,
 } from "@/lib/auth";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
+import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 type RoleDescriptor = { id: string; permissions: unknown } | null;
@@ -220,6 +221,12 @@ export async function PUT(
       );
     }
 
+    const shouldRevokeSessions =
+      Boolean(rawPassword) ||
+      targetRoleId !== existing.roleId ||
+      (status === RecordStatus.INACTIVE &&
+        existing.status !== RecordStatus.INACTIVE);
+
     const item = await prisma.adminAccount.update({
       where: { id },
       data: {
@@ -232,8 +239,30 @@ export async function PUT(
         status,
         updatedById: admin.id,
         ...(rawPassword ? { password: await hashPassword(rawPassword) } : {}),
+        ...(shouldRevokeSessions ? { tokenVersion: { increment: 1 } } : {}),
       },
       select: ADMIN_ACCOUNT_PUBLIC_SELECT,
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ADMIN_ACCOUNT_UPDATED",
+      targetType: "AdminAccount",
+      targetId: item.id,
+      meta: {
+        email: item.email,
+        prevRoleId: existing.roleId,
+        nextRoleId: targetRoleId,
+        prevStatus: existing.status,
+        nextStatus: status,
+        passwordChanged: Boolean(rawPassword),
+        sessionsRevoked: shouldRevokeSessions,
+      },
+      req,
     });
 
     return NextResponse.json({
@@ -250,7 +279,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -298,7 +327,23 @@ export async function DELETE(
 
     await prisma.adminAccount.update({
       where: { id },
-      data: { deleted: true, updatedById: admin.id },
+      data: {
+        deleted: true,
+        tokenVersion: { increment: 1 },
+        updatedById: admin.id,
+      },
+    });
+
+    await recordAuditLog({
+      actor: {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role?.name ?? admin.roleId ?? null,
+      },
+      action: "ADMIN_ACCOUNT_DELETED",
+      targetType: "AdminAccount",
+      targetId: id,
+      req,
     });
 
     return NextResponse.json({ message: "Xóa tài khoản quản trị thành công!" });
