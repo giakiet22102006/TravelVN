@@ -4,8 +4,9 @@ import { callGeminiWithTools, getGeminiApiKey } from "@/lib/ai/gemini-client";
 import { runDeterministicFallback } from "@/lib/ai/fallback";
 import type {
   AssistantChatResponse,
+  AssistantStreamCallbacks,
   AssistantTourContext,
-  GeminiContent,
+  ChatHistoryTurn,
 } from "@/lib/ai/types";
 import {
   type AssistantPageContext,
@@ -90,15 +91,16 @@ ${catalogOverview}${activeTourContextNote}${authNote}`;
  * AI Travel Assistant (Layer 3-6):
  * - Guardrails against prompt injection & PII leaks
  * - Runtime pageContext awareness (active tour, filters)
- * - Gemini Function Calling connected directly to Prisma DB, coupons, policies & auth-scoped orders
+ * - Gemini Interactions API function calling + optional token streaming connected to Prisma DB
  */
 export async function askTravelAssistant(
   userMessage: string,
-  history: Array<{ role: "user" | "assistant"; content: string }>,
+  history: ChatHistoryTurn[],
   tours: AssistantTourContext[],
   options?: {
     pageContext?: AssistantPageContext;
     currentUser?: ClientUserPublic | null;
+    stream?: AssistantStreamCallbacks;
   }
 ): Promise<AssistantChatResponse> {
   const guard = detectGuardrailViolation(userMessage);
@@ -130,19 +132,13 @@ export async function askTravelAssistant(
   );
 
   if (getGeminiApiKey()) {
-    const contents: GeminiContent[] = [
-      ...history.slice(-6).map((h) => ({
-        role: (h.role === "assistant" ? "model" : "user") as "user" | "model",
-        parts: [{ text: h.content.slice(0, 600) }],
-      })),
-      { role: "user", parts: [{ text: userMessage }] },
-    ];
-
     const aiRes = await callGeminiWithTools(
       systemInstruction,
-      contents,
+      history,
+      userMessage,
       tours,
-      currentUser
+      currentUser,
+      options?.stream
     );
 
     if (aiRes?.reply) {

@@ -1,6 +1,7 @@
+import type { Interactions } from "@google/genai";
 import { slugify } from "@/lib/format";
 import type { ClientUserPublic } from "@/lib/client-auth";
-import type { AssistantTourContext, GeminiPart } from "@/lib/ai/types";
+import type { AssistantTourContext, ToolCallRequest } from "@/lib/ai/types";
 import {
   type SearchToursArgs,
   executeCompareTours,
@@ -12,9 +13,22 @@ import {
 } from "@/lib/ai-tools";
 
 export interface ToolDispatchOutcome {
-  part: GeminiPart;
+  step: Interactions.FunctionResultStep;
   isTourTool: boolean;
   isInfoTool: boolean;
+}
+
+const TOOL_STATUS_LABELS: Record<string, string> = {
+  search_tours: "Đang tìm tour phù hợp trong hệ thống...",
+  find_departures_with_quote: "Đang tính báo giá & kiểm tra chỗ trống...",
+  compare_tours: "Đang tổng hợp bảng so sánh tour...",
+  get_tour_details: "Đang tra cứu lịch trình chi tiết...",
+  get_promotions_and_policies: "Đang kiểm tra mã ưu đãi & chính sách...",
+  get_my_orders: "Đang tra cứu đơn đặt tour của bạn...",
+};
+
+export function getToolStatusLabel(toolName: string): string {
+  return TOOL_STATUS_LABELS[toolName] || "Đang xử lý yêu cầu...";
 }
 
 export function resolveRecommendedTours(
@@ -107,14 +121,12 @@ function dispatchFindDepartures(
 }
 
 export async function executeSingleToolCall(
-  part: GeminiPart,
+  call: ToolCallRequest,
   tours: AssistantTourContext[],
   currentUser: ClientUserPublic | null,
   collectedTours: Map<string, AssistantTourContext>
 ): Promise<ToolDispatchOutcome> {
-  const fc = part.functionCall!;
-  const name = fc.name;
-  const args = (fc.args || {}) as Record<string, unknown>;
+  const { id, name, args } = call;
   let result: unknown = { error: "Unknown tool" };
   let isTourTool = false;
   let isInfoTool = false;
@@ -167,7 +179,12 @@ export async function executeSingleToolCall(
   }
 
   return {
-    part: { functionResponse: { name, response: { result } } },
+    step: {
+      type: "function_result",
+      call_id: id,
+      name,
+      result: JSON.stringify(result),
+    },
     isTourTool,
     isInfoTool,
   };

@@ -132,6 +132,77 @@ function isCartOrCheckoutRoute(pathname: string): boolean {
   return pathname.startsWith("/cart") || pathname.startsWith("/checkout");
 }
 
+function resolveFabPositionClass(
+  minimized: boolean,
+  open: boolean,
+  shiftFabUp: boolean
+): string {
+  if (minimized && !open) {
+    return shiftFabUp ? "bottom-24 sm:bottom-28 right-0" : "bottom-4 right-0";
+  }
+  return shiftFabUp
+    ? "bottom-24 sm:bottom-28 right-4 sm:right-6"
+    : "bottom-4 right-4 sm:bottom-6 sm:right-6";
+}
+
+function parseSseFrame(
+  rawFrame: string
+): { eventName: string; payload: Record<string, unknown> } | null {
+  let eventName = "message";
+  const dataLines: string[] = [];
+  for (const line of rawFrame.split(/\r?\n/)) {
+    if (line.startsWith("event:")) {
+      eventName = line.slice(6).trim();
+    } else if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trim());
+    }
+  }
+  if (dataLines.length === 0) return null;
+  try {
+    return {
+      eventName,
+      payload: JSON.parse(dataLines.join("\n")) as Record<string, unknown>,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function readSseResponse(
+  res: Response,
+  onEvent: (eventName: string, payload: Record<string, unknown>) => void
+): Promise<boolean> {
+  if (!res.body) return false;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let receivedTerminal = false;
+
+  const dispatch = (rawFrame: string) => {
+    const parsed = parseSseFrame(rawFrame);
+    if (!parsed) return;
+    if (parsed.eventName === "done" || parsed.eventName === "error") {
+      receivedTerminal = true;
+    }
+    onEvent(parsed.eventName, parsed.payload);
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+    for (const frame of frames) {
+      if (frame.trim()) dispatch(frame);
+    }
+  }
+
+  buffer += decoder.decode();
+  if (buffer.trim()) dispatch(buffer);
+  return receivedTerminal;
+}
+
 export function AiTravelAssistant() {
   const pathname = usePathname() || "/";
   const router = useRouter();
@@ -141,6 +212,8 @@ export function AiTravelAssistant() {
   const [minimized, setMinimized] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [statusLabel, setStatusLabel] = useState("Đang tìm tour phù hợp...");
+  const [hasStreamedDraft, setHasStreamedDraft] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [hydrated, setHydrated] = useState(false);
   const [footerInView, setFooterInView] = useState(false);
@@ -205,7 +278,7 @@ export function AiTravelAssistant() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || loading) return;
     try {
       window.sessionStorage.setItem(
         STORAGE_MESSAGES_KEY,
@@ -214,7 +287,7 @@ export function AiTravelAssistant() {
     } catch {
       // Ignore quota errors
     }
-  }, [messages, hydrated]);
+  }, [messages, hydrated, loading]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -299,6 +372,63 @@ export function AiTravelAssistant() {
     }
   }
 
+  function upsertBotMessage(
+    botId: string,
+    updater: (prev: ChatMessage | undefined) => ChatMessage
+  ) {
+    setMessages((prev) => {
+      const idx = prev.findIndex((m) => m.id === botId);
+      if (idx === -1) return [...prev, updater(undefined)];
+      const next = [...prev];
+      next[idx] = updater(prev[idx]);
+      return next;
+    });
+  }
+
+  async function consumeSseResponse(
+    res: Response,
+    botId: string
+  ): Promise<boolean> {
+    return readSseResponse(res, (eventName, payload) => {
+      if (eventName === "status" && typeof payload.label === "string") {
+        setStatusLabel(payload.label);
+      } else if (eventName === "delta" && typeof payload.text === "string") {
+        const chunk = payload.text;
+        setHasStreamedDraft(true);
+        upsertBotMessage(botId, (existing) => ({
+          id: botId,
+          role: "assistant",
+          content: `${existing?.content ?? ""}${chunk}`,
+          tours: existing?.tours,
+          source: "gemini",
+        }));
+      } else if (eventName === "done") {
+        setHasStreamedDraft(true);
+        upsertBotMessage(botId, () => ({
+          id: botId,
+          role: "assistant",
+          content:
+            typeof payload.reply === "string"
+              ? payload.reply
+              : "Xin lỗi, mình chưa thể trả lời lúc này.",
+          tours: Array.isArray(payload.recommendedTours)
+            ? (payload.recommendedTours as AssistantTourContext[])
+            : undefined,
+          source: payload.source as ChatMessage["source"],
+        }));
+      } else if (eventName === "error") {
+        upsertBotMessage(botId, () => ({
+          id: botId,
+          role: "assistant",
+          content:
+            typeof payload.message === "string"
+              ? payload.message
+              : "Trợ lý AI đang bận, vui lòng thử lại sau ít giây.",
+        }));
+      }
+    });
+  }
+
   async function sendQuestion(questionText: string) {
     const trimmed = questionText.trim();
     if (!trimmed || loading) return;
@@ -313,6 +443,10 @@ export function AiTravelAssistant() {
     setMessages(nextMessages);
     setInput("");
     setLoading(true);
+    setHasStreamedDraft(false);
+    setStatusLabel("Đang tìm tour phù hợp...");
+
+    const botId = `bot-${Date.now()}`;
 
     try {
       const historyPayload = nextMessages
@@ -322,17 +456,38 @@ export function AiTravelAssistant() {
 
       const res = await fetch("/api/client/ai/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
         body: JSON.stringify({
           message: trimmed,
           history: historyPayload,
           pageContext: buildPageContext(),
+          stream: true,
         }),
       });
 
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("text/event-stream")) {
+        const finished = await consumeSseResponse(res, botId);
+        if (!finished) {
+          upsertBotMessage(botId, (existing) => ({
+            id: botId,
+            role: "assistant",
+            content:
+              existing?.content ||
+              "Kết nối phản hồi bị ngắt giữa chừng, bạn thử gửi lại giúp mình nhé!",
+            tours: existing?.tours,
+            source: existing?.source,
+          }));
+        }
+        return;
+      }
+
       const data = await res.json();
       const assistantMsg: ChatMessage = {
-        id: `bot-${Date.now()}`,
+        id: botId,
         role: "assistant",
         content: res.ok
           ? data.reply
@@ -354,17 +509,11 @@ export function AiTravelAssistant() {
       ]);
     } finally {
       setLoading(false);
+      setHasStreamedDraft(false);
     }
   }
 
-  const positionClass =
-    minimized && !open
-      ? shiftFabUp
-        ? "bottom-24 sm:bottom-28 right-0"
-        : "bottom-4 right-0"
-      : shiftFabUp
-        ? "bottom-24 sm:bottom-28 right-4 sm:right-6"
-        : "bottom-4 right-4 sm:bottom-6 sm:right-6";
+  const positionClass = resolveFabPositionClass(minimized, open, shiftFabUp);
 
   return (
     <div
@@ -539,10 +688,10 @@ export function AiTravelAssistant() {
               </div>
             ))}
 
-            {loading && (
+            {loading && !hasStreamedDraft && (
               <div className="inline-flex items-center gap-2 bg-white border border-border-subtle rounded-[12px] px-3.5 py-2 text-[12px] text-ink-muted">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-client-primary" />
-                <span>Đang tìm tour phù hợp...</span>
+                <span>{statusLabel}</span>
               </div>
             )}
           </div>

@@ -12,6 +12,7 @@ import {
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 function sanitizePageContext(raw: unknown): AssistantPageContext | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -185,16 +186,74 @@ export async function POST(req: NextRequest) {
         content: item.content.slice(0, 1000),
       }));
 
+    const wantsStream =
+      body.stream === true ||
+      Boolean(req.headers.get("accept")?.includes("text/event-stream"));
+
     const [tours, currentUser] = await Promise.all([
       loadActiveToursWithDepartures(),
       getCurrentUser(),
     ]);
-    const response = await askTravelAssistant(message, history, tours, {
-      pageContext,
-      currentUser,
+
+    if (!wantsStream) {
+      const response = await askTravelAssistant(message, history, tours, {
+        pageContext,
+        currentUser,
+      });
+      return NextResponse.json(response);
+    }
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        let closed = false;
+        const send = (event: string, data: unknown) => {
+          if (closed) return;
+          try {
+            controller.enqueue(
+              encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+            );
+          } catch {
+            closed = true;
+          }
+        };
+
+        try {
+          const response = await askTravelAssistant(message, history, tours, {
+            pageContext,
+            currentUser,
+            stream: {
+              onDelta: (text) => send("delta", { text }),
+              onStatus: (label) => send("status", { label }),
+            },
+          });
+          send("done", response);
+        } catch (err) {
+          logger.error("POST /api/client/ai/chat stream error:", err);
+          send("error", {
+            message: "Trợ lý AI đang bận, vui lòng thử lại sau ít giây.",
+          });
+        } finally {
+          if (!closed) {
+            closed = true;
+            try {
+              controller.close();
+            } catch {
+              // Stream already closed by client disconnect.
+            }
+          }
+        }
+      },
     });
 
-    return NextResponse.json(response);
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
+    });
   } catch (error) {
     logger.error("POST /api/client/ai/chat error:", error);
     return NextResponse.json(

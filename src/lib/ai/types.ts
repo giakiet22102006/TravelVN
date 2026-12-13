@@ -65,27 +65,26 @@ export interface AssistantChatResponse {
   source: "gemini" | "heuristic" | "guardrail";
 }
 
+export interface AssistantStreamCallbacks {
+  onDelta?: (text: string) => void;
+  onStatus?: (label: string) => void;
+}
+
+export interface ChatHistoryTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ToolCallRequest {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
 export interface ReviewSummaryInput {
   rating: number;
   comment: string;
   isVerifiedBooking: boolean;
-}
-
-export interface GeminiPart {
-  text?: string;
-  functionCall?: {
-    name: string;
-    args?: Record<string, unknown>;
-  };
-  functionResponse?: {
-    name: string;
-    response: { result: unknown };
-  };
-}
-
-export interface GeminiContent {
-  role: "user" | "model";
-  parts: GeminiPart[];
 }
 
 export interface ExtractedIntent {

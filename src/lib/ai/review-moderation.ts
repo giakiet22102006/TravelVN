@@ -125,8 +125,18 @@ function runHeuristicModeration(
 
 /**
  * AI Auto-Moderation: blocks profanity, hate speech, external link spam, and classifies review sentiment.
- * Runs deterministic pre-checks immediately, then refines with Gemini 2.5 Flash if GEMINI_API_KEY is configured.
+ * Runs deterministic pre-checks immediately, then refines via Gemini Interactions API if GEMINI_API_KEY is configured.
  */
+const MODERATION_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    allowed: { type: "boolean" },
+    reason: { type: "string" },
+    sentiment: { type: "string", enum: ["POSITIVE", "NEUTRAL", "NEGATIVE"] },
+  },
+  required: ["allowed", "sentiment"],
+};
+
 export async function moderateReviewContent(
   comment: string,
   rating: number
@@ -145,7 +155,9 @@ export async function moderateReviewContent(
 Kiểm tra bình luận khách hàng:
 - Chặn (allowed: false) nếu chứa ngôn từ thô tục, chửi bới, công kích cá nhân, kỳ thị, quảng cáo cờ bạc/tín dụng đen/spam link, hoặc chữ vô nghĩa.
 - Cho phép (allowed: true) các lời góp ý/phê bình lịch sự dù chấm ít sao (ví dụ: chê xe cũ, lịch trình hơi gấp).
-Trả về JSON: { "allowed": boolean, "reason": "lý do tiếng Việt ngắn gọn nếu false", "sentiment": "POSITIVE" | "NEUTRAL" | "NEGATIVE" }.`
+Trả về JSON: { "allowed": boolean, "reason": "lý do tiếng Việt ngắn gọn nếu false", "sentiment": "POSITIVE" | "NEUTRAL" | "NEGATIVE" }.`,
+    12000,
+    MODERATION_RESPONSE_SCHEMA
   );
 
   if (!aiResponse || typeof aiResponse.allowed !== "boolean") {

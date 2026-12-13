@@ -128,6 +128,17 @@ function buildHeuristicSummary(
 /**
  * AI Review Summary: synthesizes verified & community reviews into pros, cons, overview and travel tips.
  */
+const REVIEW_SUMMARY_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    overview: { type: "string" },
+    pros: { type: "array", items: { type: "string" } },
+    cons: { type: "array", items: { type: "string" } },
+    tips: { type: "string" },
+  },
+  required: ["overview", "pros", "cons", "tips"],
+};
+
 export async function buildTourReviewSummary(
   tourName: string,
   reviews: ReviewSummaryInput[]
@@ -156,7 +167,9 @@ Hãy tổng hợp danh sách đánh giá thật dưới đây bằng tiếng Vi�
 - pros: mảng 2–3 điểm cộng cụ thể được khách khen nhiều nhất.
 - cons: mảng 0–2 điểm cần lưu ý hoặc khách góp ý (nếu hầu như không có điểm chê thì để mảng rỗng []).
 - tips: 1 câu lời khuyên thực tế cho khách chuẩn bị đi tour này.
-Trả về JSON đúng cấu trúc: { "overview": string, "pros": string[], "cons": string[], "tips": string }.`
+Trả về JSON đúng cấu trúc: { "overview": string, "pros": string[], "cons": string[], "tips": string }.`,
+    12000,
+    REVIEW_SUMMARY_RESPONSE_SCHEMA
   );
 
   if (!aiResult || !aiResult.overview) {
