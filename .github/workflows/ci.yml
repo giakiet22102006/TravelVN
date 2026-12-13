@@ -93,6 +93,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Fetch PR base ref for diff compliance checks
+        if: github.event_name == 'pull_request' && github.base_ref != ''
+        run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
