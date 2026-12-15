@@ -12,7 +12,7 @@ Hệ thống Mini-OTA full-stack xây dựng với **Next.js 15 App Router**, **
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel_(sin1)-1E6078?style=for-the-badge&logo=vercel&logoColor=white)](https://travel-vn-kappa.vercel.app)
 [![CI/CD](https://img.shields.io/github/actions/workflow/status/giakiet22102006/TravelVN/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD)](https://github.com/giakiet22102006/TravelVN/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/Tests-141_Vitest_%2B_129_API_E2E_%2B_Playwright-133847?style=for-the-badge&logo=vitest&logoColor=white)](#kiem-thu-benchmark)
+[![Tests](https://img.shields.io/badge/Tests-154_Vitest_%2B_129_API_E2E_%2B_Playwright-133847?style=for-the-badge&logo=vitest&logoColor=white)](#kiem-thu-benchmark)
 [![Release](https://img.shields.io/github/v/release/giakiet22102006/TravelVN?style=for-the-badge&color=BA4B2D)](https://github.com/giakiet22102006/TravelVN/releases)
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white)
@@ -113,7 +113,7 @@ flowchart TB
   - **Màn Hình Chào Mừng Thành Viên** sau đăng nhập dùng native `<dialog>`, ảnh nền Vịnh Hạ Long tông Coastal Teal WebP giải mã sẵn (`preloadSplashBackdrop`) và hoạt cảnh GPU-composited (`clip-path`/`transform`) mở trong ~14ms, không khựng khung hình.
 - **Giám Sát SRE, Kiểm Thử Tự Động & DevOps:**
   - **Tách Đôi Health Probes:** `GET /api/healthz` (Liveness, không truy vấn DB) & `GET /api/health` (Readiness đo độ trễ PostgreSQL), kết hợp `scripts/docker-entrypoint.mjs` bắt tín hiệu `SIGTERM` → trả `503` draining → thoát sạch exit code `0`.
-  - **Kiểm Thử Đa Tầng & Benchmark:** **141 bài Vitest unit test** (9 suites) kèm V8 Coverage, **129 ca API E2E 5 tầng** (`scripts/e2e/run-all.mjs`), **Playwright Browser E2E** (Desktop + Mobile Chrome) và benchmark PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` (`scripts/benchmark.ts`).
+  - **Kiểm Thử Đa Tầng & Benchmark:** **154 bài Vitest unit test** (10 suites) kèm V8 Coverage, **129 ca API E2E 5 tầng** (`scripts/e2e/run-all.mjs`), **Playwright Browser E2E** (Desktop + Mobile Chrome) và benchmark PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` (`scripts/benchmark.ts`).
 
 ---
 
@@ -161,7 +161,7 @@ npm run db:seed
 # 2. Khởi chạy server phát triển
 npm run dev
 
-# 3. Kiểm tra TypeScript, ESLint (0 cảnh báo) & Unit Tests (141 Vitest + V8 Coverage)
+# 3. Kiểm tra TypeScript, ESLint (0 cảnh báo) & Unit Tests (154 Vitest + V8 Coverage)
 npx tsc --noEmit
 npm run lint:ci
 npm run test:coverage

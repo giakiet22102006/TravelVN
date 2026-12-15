@@ -18,7 +18,7 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 | **Rate Limit** | Upstash Redis REST (`/pipeline`) + Bounded In-Memory Fallback | Native `fetch` | Atomic `INCR` + `PEXPIRE NX` + IPv6 `/64` |
 | **Observability** | `@sentry/nextjs` (Optional Dynamic) + Structured JSON Logger | `^11.26.0` | Error tracking, secret redaction, `X-Request-Id` |
 | **AI & Media** | `@google/genai` Interactions API (SSE Streaming + Tool Calling) + Cloudinary + `qrcode` + Resend | `^3.9.0` | Trợ lý AI streaming, kiểm duyệt review, lưu ảnh, e-Voucher QR, Email |
-| **Quality & Testing** | ESLint 10 (0 warnings) + Vitest 5 (V8 Coverage, 141 tests) + Playwright + 5-Tier E2E (`scripts/e2e/`) | — | Typecheck, Unit, Security Contract, Browser E2E & Adversarial QA |
+| **Quality & Testing** | ESLint 10 (0 warnings) + Vitest 5 (V8 Coverage, 154 tests) + Playwright + 5-Tier E2E (`scripts/e2e/`) | — | Typecheck, Unit, Security Contract, Browser E2E & Adversarial QA |
 | **Container & Hosting** | Docker Multi-stage (`node:22-alpine`) + Docker Compose + Vercel (`sin1`) | — | Non-root user `nextjs`, `HEALTHCHECK`, SIGTERM Exit-0 |
 
 ---

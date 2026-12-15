@@ -20,7 +20,7 @@
 - **Member Retention Suite:** Immutable `LoyaltyTransaction` ledger (`BRONZE`/`SILVER`/`GOLD`), DB-backed promotional coupons (`Coupon`), saved travelers, wishlist, guest order claim, online cancellation requests, and SVG QR e-Vouchers via Resend.
 - **Dual-Portal Security & Audit:** Cryptographic JWT separation (`ADMIN_JWT_SECRET` vs `JWT_SECRET`), instant multi-device revocation (`tokenVersion` + `pwdSig`), Edge Middleware Origin/`Sec-Fetch-Site` CSRF guard, per-request Nonce CSP (`'strict-dynamic'`), Upstash Redis `PEXPIRE NX` rate limiting with IPv6 `/64` normalization, 4MB magic-bytes upload verification, and fail-safe `AuditLog`.
 - **Gemini AI Concierge:** `@google/genai` Interactions API with SSE streaming, tool calling, and fast model fallback chain → Heuristic NLP, automated review moderation, and denormalized AI review summaries on `Tour`.
-- **Brand Identity & 60fps Storefront UX:** Sculpted coastal `V` & compass-star brand mark (`VN.TRAVEL`), streamlined 4-item desktop Mega-Menu navigation, CSP-safe `SafeAvatar` (`https://*.googleusercontent.com`), and GPU-composited coastal-teal Ha Long Bay member entrance splash curtain backed by 141 Vitest unit tests.
+- **Brand Identity & 60fps Storefront UX:** Sculpted coastal `V` & compass-star brand mark (`VN.TRAVEL`), streamlined 4-item desktop Mega-Menu navigation, CSP-safe `SafeAvatar` (`https://*.googleusercontent.com`), and GPU-composited coastal-teal Ha Long Bay member entrance splash curtain backed by 154 Vitest unit tests.
 
 ## Key Public & System Endpoints
 
