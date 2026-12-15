@@ -1,30 +1,30 @@
 ---
-name: Feature Request
-about: Propose a new capability, OTA workflow enhancement, or SRE improvement for TravelVN
+name: Đề Xuất Tính Năng (Feature Request)
+about: Đề xuất tính năng mới, cải tiến nghiệp vụ OTA hoặc nâng cấp SRE cho TravelVN
 title: "[Feature]: "
 labels: ["enhancement", "triage"]
 assignees: []
 ---
 
-## Problem Statement
+## Vấn Đề Cần Giải Quyết
 
-<!-- What user pain point or operational gap does this solve? -->
+<!-- Tính năng này giải quyết nỗi đau nào của người dùng hoặc lỗ hổng vận hành nào? -->
 
-## Proposed Solution
+## Giải Pháp Đề Xuất
 
-<!-- Describe the desired UX, API contract, or architectural approach. -->
+<!-- Mô tả trải nghiệm UX mong muốn, API contract hoặc hướng thiết kế kiến trúc. -->
 
-## Out of Scope
+## Ngoài Phạm Vi (Out of Scope)
 
-<!-- Explicitly list what this proposal will NOT change to prevent scope creep. -->
+<!-- Liệt kê rõ những gì đề xuất này KHÔNG đụng tới để tránh phình phạm vi. -->
 
-## Acceptance Criteria (Done When)
+## Tiêu Chí Hoàn Thành (Done When)
 
-- [ ] Functional behavior verified by automated unit / E2E tests
-- [ ] Security, RBAC, and rate-limiting requirements addressed
-- [ ] Responsive UI verified on Desktop & Mobile viewports (if UI-facing)
-- [ ] Documentation / OpenAPI updated (if API-facing)
+- [ ] Hành vi chức năng được xác minh bằng unit test / E2E tự động
+- [ ] Đáp ứng yêu cầu bảo mật, phân quyền RBAC và rate-limiting
+- [ ] Giao diện responsive đã kiểm tra trên Desktop & Mobile (nếu có UI)
+- [ ] Đã cập nhật tài liệu / OpenAPI (nếu có thay đổi API)
 
-## Alternatives Considered
+## Các Phương Án Đã Cân Nhắc
 
-<!-- Any trade-offs or alternative designs evaluated. -->
+<!-- Các đánh đổi kỹ thuật (trade-offs) hoặc phương án thay thế đã so sánh. -->

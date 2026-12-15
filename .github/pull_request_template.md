@@ -1,34 +1,34 @@
-## Summary
+## Tóm Tắt Thay Đổi
 
-<!-- Briefly describe what this PR changes and why. Link related issue(s). -->
-- Closes #
+<!-- Mô tả ngắn gọn PR này thay đổi gì và vì sao. Gắn link issue liên quan nếu có. -->
+- Đóng #
 
-## Type of Change
+## Loại Thay Đổi
 
-- [ ] Bug fix (non-breaking change fixing an issue)
-- [ ] New feature (non-breaking change adding functionality)
-- [ ] Security hardening / dependency update
-- [ ] Refactor / clean-code / performance optimization
-- [ ] Documentation / CI / DevOps
+- [ ] Sửa lỗi (bug fix không làm vỡ tương thích ngược)
+- [ ] Tính năng mới (feature mới)
+- [ ] Tăng cường bảo mật / cập nhật dependency
+- [ ] Tái cấu trúc (refactor) / tối ưu hiệu năng / clean code
+- [ ] Tài liệu / CI / DevOps
 
-## Security & Architecture Checklist
+## Checklist Bảo Mật & Kiến Trúc
 
-- [ ] No secrets, tokens, or PII committed to code or logs
-- [ ] All new/modified `/api/admin/**` routes enforce `getCurrentAdmin` / `requireAdmin` + RBAC permission checks
-- [ ] All new/modified `/api/client/account/**` and `/api/client/wishlist/**` routes enforce `getCurrentUser`
-- [ ] Public auth/mutation routes apply `checkRateLimitAsync`
-- [ ] Database schema changes include a Prisma migration and backwards-compatible rollout plan (if applicable)
+- [ ] Không commit secrets, token hay dữ liệu nhạy cảm (PII) vào mã nguồn hoặc log
+- [ ] Mọi route `/api/admin/**` thêm mới/chỉnh sửa đều kiểm tra `getCurrentAdmin` / `requireAdmin` + phân quyền RBAC
+- [ ] Mọi route `/api/client/account/**` và `/api/client/wishlist/**` đều kiểm tra `getCurrentUser`
+- [ ] Các route auth/mutation công khai đã áp dụng `checkRateLimitAsync`
+- [ ] Thay đổi schema DB có kèm Prisma migration và phương án triển khai an toàn (nếu có)
 
-## Verification Evidence
+## Bằng Chứng Kiểm Chứng
 
-<!-- Paste actual command outputs or screenshots — never claim tests pass without running them. -->
-- [ ] `npx tsc --noEmit` passes
-- [ ] `npm run lint:ci` passes
-- [ ] `npm run test:coverage` passes (coverage thresholds met)
-- [ ] `npm run build` passes
-- [ ] E2E / manual smoke tested (describe below)
+<!-- Dán kết quả chạy lệnh thực tế hoặc ảnh chụp màn hình — không đánh dấu pass nếu chưa chạy thật. -->
+- [ ] `npx tsc --noEmit` pass
+- [ ] `npm run lint:ci` pass
+- [ ] `npm run test:coverage` pass (đạt ngưỡng coverage)
+- [ ] `npm run build` pass
+- [ ] Đã kiểm thử E2E / smoke test thủ công (mô tả bên dưới)
 
-## Blast Radius & Rollback Plan
+## Phạm Vi Ảnh Hưởng & Kế Hoạch Rollback
 
-- **Affected areas:** <!-- e.g. checkout pricing, admin orders, CI workflow -->
-- **Rollback steps:** <!-- e.g. revert PR commit; no destructive DB migration -->
+- **Khu vực ảnh hưởng:** <!-- VD: tính giá checkout, quản lý đơn hàng admin, workflow CI -->
+- **Các bước rollback:** <!-- VD: revert commit PR; không có migration phá hủy dữ liệu -->

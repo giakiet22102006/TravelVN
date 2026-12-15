@@ -1,39 +1,39 @@
 ---
-name: Bug Report
-about: Report a reproducible defect, regression, or security issue in TravelVN
+name: Báo Lỗi (Bug Report)
+about: Báo cáo lỗi có thể tái hiện, hồi quy (regression) hoặc vấn đề bảo mật trong TravelVN
 title: "[Bug]: "
 labels: ["bug", "triage"]
 assignees: []
 ---
 
-## Describe the Bug
+## Mô Tả Lỗi
 
-<!-- A clear and concise description of what went wrong. -->
+<!-- Mô tả ngắn gọn, rõ ràng vấn đề đang gặp phải. -->
 
-## Steps to Reproduce
+## Các Bước Tái Hiện
 
-1. Go to '...'
-2. Click on '...'
-3. Submit / trigger '...'
-4. Observe error: '...'
+1. Truy cập '...'
+2. Nhấn vào '...'
+3. Gửi form / thực hiện '...'
+4. Quan sát lỗi: '...'
 
-## Expected Behavior
+## Kết Quả Mong Đợi
 
-<!-- What should have happened instead? -->
+<!-- Hệ thống đáng lẽ phải hoạt động như thế nào? -->
 
-## Actual Behavior / Evidence
+## Kết Quả Thực Tế / Bằng Chứng
 
-<!-- Include HTTP status code, `x-request-id` header, console/server logs (redacted), or screenshots. -->
+<!-- Đính kèm mã HTTP status, header `x-request-id`, log trình duyệt/server (đã che thông tin nhạy cảm) hoặc ảnh chụp màn hình. -->
 
-## Environment
+## Môi Trường
 
-- **Area:** Storefront / Client Account / Admin Portal / API / Docker / CI
+- **Phân hệ:** Storefront / Tài khoản khách hàng / Cổng Admin / API / Docker / CI
 - **URL / Endpoint:**
-- **Browser & Viewport:** (e.g. Chrome 130 Desktop / Pixel 5 Mobile)
-- **Commit / Release:**
+- **Trình duyệt & Khổ màn hình:** (VD: Chrome 130 Desktop / Pixel 5 Mobile)
+- **Commit / Phiên bản Release:**
 
-## Severity
+## Mức Độ Nghiêm Trọng
 
-- [ ] P0 — Outage, data corruption, or security vulnerability
-- [ ] P1 — Broken core booking/auth/admin workflow
-- [ ] P2 — Non-blocking UX or minor functional defect
+- [ ] P0 — Gián đoạn hệ thống, sai lệch dữ liệu hoặc lỗ hổng bảo mật
+- [ ] P1 — Hỏng luồng đặt tour / xác thực / quản trị cốt lõi
+- [ ] P2 — Lỗi giao diện hoặc lỗi chức năng nhỏ không chặn luồng chính
