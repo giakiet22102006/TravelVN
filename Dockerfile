@@ -19,7 +19,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Provide syntactic placeholders for prisma generate / Next build without baking real secrets into layers
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn"
 ENV JWT_SECRET="ci-build-placeholder-secret-at-least-32-chars"
-RUN npx prisma generate && npm run build
+RUN npm run build
 
 # Stage 3: Minimal production runtime image under unprivileged user
 FROM base AS runner
