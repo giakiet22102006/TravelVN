@@ -20,11 +20,13 @@ export default defineConfig({
       include: [
         "src/lib/admin-api.ts",
         "src/lib/ai/fallback.ts",
+        "src/lib/ai/gemini-client.ts",
         "src/lib/ai/intent-scoring.ts",
         "src/lib/ai-tools/classifiers.ts",
         "src/lib/ai-tools/guardrails.ts",
         "src/lib/audit.ts",
         "src/lib/cancellation-policy.ts",
+        "src/lib/client-splash.ts",
         "src/lib/csv-export.ts",
         "src/lib/email-templates.ts",
         "src/lib/env.ts",

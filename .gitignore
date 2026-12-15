@@ -20,8 +20,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env
-.env*.local
+.env*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -32,9 +32,11 @@ next-env.d.ts
 !/public/uploads/.gitkeep
 
 .vercel
-.env*
 
-!.env.example
+# editor & agent configs
+.vscode/
+.claude/
+.agents/
 
 
 # test & coverage artifacts
