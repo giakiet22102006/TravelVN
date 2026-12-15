@@ -14,11 +14,11 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 | **Styling** | Tailwind CSS + `clsx` + `tailwind-merge` + `lucide-react` | `^3.4.17` | Design System responsive & icon |
 | **ORM & Database** | Prisma ORM + PostgreSQL | `^6.5.0` / PG `16` | Versioned SQL Migrations (`migrate deploy`), Row-level locking |
 | **Validation** | Zod | `^4.6.7` | Schema validation cho API & cấu hình |
-| **Auth & Crypto** | `jose` (HS256 JWT) + `bcryptjs` + Web Crypto / Node `crypto` | `^6.0.10` / `^3.0.2` | Dual-Portal JWT, OTP SHA-256, HMAC-SHA256 Webhook |
+| **Auth & Crypto** | `jose` (HS256 JWT) + `bcryptjs` + Web Crypto / Node `crypto` | `^6.3.1` / `^3.0.2` | Dual-Portal JWT, OTP SHA-256, HMAC-SHA256 Webhook |
 | **Rate Limit** | Upstash Redis REST (`/pipeline`) + Bounded In-Memory Fallback | Native `fetch` | Atomic `INCR` + `PEXPIRE NX` + IPv6 `/64` |
-| **Observability** | `@sentry/nextjs` (Optional Dynamic) + Structured JSON Logger | `^11.24.0` | Error tracking, secret redaction, `X-Request-Id` |
-| **AI & Media** | Google Gemini API (Tool Calling) + Cloudinary + `qrcode` + Resend | — | Trợ lý AI, kiểm duyệt review, lưu ảnh, e-Voucher QR, Email |
-| **Quality & Testing** | ESLint 10 (0 warnings) + Vitest 5 (V8 Coverage, 130 tests) + Playwright + 5-Tier E2E (`scripts/e2e/`) | — | Typecheck, Unit, Security Contract, Browser E2E & Adversarial QA |
+| **Observability** | `@sentry/nextjs` (Optional Dynamic) + Structured JSON Logger | `^11.26.0` | Error tracking, secret redaction, `X-Request-Id` |
+| **AI & Media** | `@google/genai` Interactions API (SSE Streaming + Tool Calling) + Cloudinary + `qrcode` + Resend | `^3.9.0` | Trợ lý AI streaming, kiểm duyệt review, lưu ảnh, e-Voucher QR, Email |
+| **Quality & Testing** | ESLint 10 (0 warnings) + Vitest 5 (V8 Coverage, 141 tests) + Playwright + 5-Tier E2E (`scripts/e2e/`) | — | Typecheck, Unit, Security Contract, Browser E2E & Adversarial QA |
 | **Container & Hosting** | Docker Multi-stage (`node:22-alpine`) + Docker Compose + Vercel (`sin1`) | — | Non-root user `nextjs`, `HEALTHCHECK`, SIGTERM Exit-0 |
 
 ---
