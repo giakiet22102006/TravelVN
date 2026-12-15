@@ -18,13 +18,10 @@ import {
   formatDateTimeVN,
   formatDateVN,
 } from "@/lib/format";
+import { normalizePhone } from "@/lib/phone";
 import type { OrderPassengerInput } from "@/types/ota";
 
 export const dynamic = "force-dynamic";
-
-function normalizePhone(input: string): string {
-  return input.trim().replace(/[\s.-]/g, "");
-}
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: "Tiền mặt khi đi tour",

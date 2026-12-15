@@ -1,17 +1,9 @@
-import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { isValidBearerToken } from "@/lib/cron-auth";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
-
-function isValidBearerToken(header: string, secret: string): boolean {
-  const expected = `Bearer ${secret}`;
-  const a = Buffer.from(header, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
 
 export async function GET(req: NextRequest) {
   try {

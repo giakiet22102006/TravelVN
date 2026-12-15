@@ -15,15 +15,12 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
+import { normalizePhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
 const GENERIC_NOT_FOUND_MESSAGE =
   "Không tìm thấy đơn hàng khớp với mã và số điện thoại đã nhập";
-
-function normalizePhone(input: string): string {
-  return input.trim().replace(/[\s.-]/g, "");
-}
 
 async function parseCancelPhone(req: NextRequest): Promise<string | null> {
   try {

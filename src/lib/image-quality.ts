@@ -1,4 +1,4 @@
-export const DEFAULT_FALLBACK_IMAGE =
+const DEFAULT_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=82";
 
 function enhanceCloudinaryUrl(parsed: URL, targetWidth: number): string {

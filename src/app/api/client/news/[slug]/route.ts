@@ -44,7 +44,8 @@ export async function POST(
       },
     });
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    logger.error("POST /api/client/news/[slug] error:", error);
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

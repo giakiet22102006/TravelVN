@@ -7,13 +7,10 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
+import { normalizePhone } from "@/lib/phone";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VN_PHONE_REGEX = /^(\+84|0)[0-9]{8,10}$/;
-
-function normalizePhone(raw: string): string {
-  return raw.trim().replace(/[\s.-]/g, "");
-}
 
 function parseContactType(raw: unknown): ContactType | null {
   if (raw === undefined || raw === null || raw === "") {

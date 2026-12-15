@@ -5,23 +5,9 @@ import {
   isSuperAdmin,
   requireAdmin,
 } from "@/lib/auth";
-import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
+import { sanitizePermissions } from "@/lib/admin-parsers";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
-
-const VALID_PERMISSIONS = new Set(ALL_PERMISSION_KEYS);
-
-function sanitizePermissions(input: unknown): string[] {
-  if (!Array.isArray(input)) return [];
-  const unique = new Set<string>();
-  for (const val of input) {
-    const key = String(val);
-    if (VALID_PERMISSIONS.has(key)) {
-      unique.add(key);
-    }
-  }
-  return Array.from(unique);
-}
 
 export async function GET(
   _req: NextRequest,

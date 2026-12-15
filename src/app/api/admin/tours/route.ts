@@ -9,6 +9,12 @@ import {
   validateTourPrices,
 } from "@/lib/admin-api";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import {
+  parseClampedInt,
+  parseNonNegativeInt,
+  parsePolicyList,
+  parseTourTags,
+} from "@/lib/admin-parsers";
 import { logger } from "@/lib/logger";
 
 const PRICE_RANGE_FILTERS: Record<string, Prisma.IntFilter> = {
@@ -111,40 +117,6 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-function parseNonNegativeInt(value: unknown, fallback = 0): number {
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
-}
-
-function parseClampedInt(
-  value: unknown,
-  min: number,
-  max: number,
-  fallback: number
-): number {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, Math.min(max, Math.floor(n)));
-}
-
-function parseTourTags(raw: unknown): string[] {
-  const list = Array.isArray(raw)
-    ? raw.map((v) => String(v))
-    : typeof raw === "string"
-      ? raw.split(",")
-      : [];
-  const normalized = list.map((s) => s.trim()).filter(Boolean);
-  return Array.from(new Set(normalized)).slice(0, 20);
-}
-
-function parsePolicyList(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((v) => String(v || "").trim())
-    .filter(Boolean)
-    .slice(0, 30);
 }
 
 function buildNewTourCreateFields(

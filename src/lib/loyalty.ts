@@ -9,8 +9,8 @@ import type { MemberTierInfo } from "@/types/ota";
 
 export const WELCOME_BONUS_POINTS = 100;
 export const POINT_VALUE_VND = 1_000;
-export const SILVER_TIER_MIN_POINTS = 500;
-export const GOLD_TIER_MIN_POINTS = 1_500;
+const SILVER_TIER_MIN_POINTS = 500;
+const GOLD_TIER_MIN_POINTS = 1_500;
 const MAX_PG_INT32 = 2_147_483_647;
 
 export class InsufficientPointsError extends Error {

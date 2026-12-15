@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { CouponDiscountType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { parseOptionalDate } from "@/lib/admin-parsers";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
@@ -22,17 +23,6 @@ interface ParsedCouponPayload {
   startsAt: Date | null;
   expiresAt: Date | null;
   active: boolean;
-}
-
-function parseOptionalDate(raw: unknown, fieldLabel: string): Date | null | { error: string } {
-  if (raw === null || raw === undefined || String(raw).trim() === "") {
-    return null;
-  }
-  const parsed = new Date(String(raw));
-  if (Number.isNaN(parsed.getTime())) {
-    return { error: `${fieldLabel} không hợp lệ` };
-  }
-  return parsed;
 }
 
 function parseCouponDiscountFields(body: Record<string, unknown>) {
