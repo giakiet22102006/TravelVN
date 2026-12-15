@@ -18,6 +18,12 @@ const AiTravelAssistant = dynamic(
   { ssr: false }
 );
 
+// Load the member splash curtain only on the client and only when signed in (0 B for guests).
+const ClientSplashHost = dynamic(
+  () => import("./splash/ClientSplashHost").then((mod) => mod.ClientSplashHost),
+  { ssr: false }
+);
+
 export interface ClientCategoryFlatItem {
   id: string;
   name: string;
@@ -270,6 +276,13 @@ export function ClientLayoutShell({
             <main className="flex-1">{children}</main>
             <ClientFooter websiteInfo={websiteInfo} />
             <AiTravelAssistant />
+            {currentUser && (
+              <ClientSplashHost
+                userId={currentUser.id}
+                fullName={currentUser.fullName}
+                brandName={websiteInfo.websiteName}
+              />
+            )}
           </div>
         </WishlistProvider>
       </CartProvider>

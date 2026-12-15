@@ -94,3 +94,290 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   VN.TRAVEL Member Splash Curtain
+   - Keeps scroll locked behind `<dialog>` using native `overscroll-behavior`
+     on both `:modal` and `::backdrop` (no `html`/`body` overflow mutation).
+   - Spatial motion is opt-in under `prefers-reduced-motion: no-preference`
+     so reduced-motion users immediately see the complete static welcome state.
+   ========================================================================== */
+
+dialog.vn-splash-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.vn-splash-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+
+.vn-splash-curtain {
+  transition: opacity 180ms ease-out;
+}
+
+.vn-splash-curtain--leaving {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vn-splash-curtain {
+    transition: translate 680ms cubic-bezier(0.7, 0, 0.2, 1);
+  }
+
+  .vn-splash-curtain--leaving {
+    opacity: 1;
+    translate: 0 calc(-100% - 5.25rem);
+  }
+
+  .vn-splash-content {
+    transition:
+      opacity 420ms ease-out,
+      translate 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .vn-splash-content--leaving {
+    opacity: 0;
+    translate: 0 -10vh;
+  }
+
+  /* Slow cinematic Ken Burns pull-back over the real Ha Long Bay photograph */
+  .vn-splash-photo {
+    animation: vn-splash-ken-burns 3.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Emblem container pops in, then gives a subtle tactile settle when all 3 parts lock */
+  .vn-splash-emblem-wrap {
+    animation: vn-splash-emblem-settle 420ms cubic-bezier(0.22, 1, 0.36, 1) 880ms both;
+  }
+
+  .vn-splash-emblem-box {
+    animation: vn-splash-box-in 380ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+  }
+
+  .vn-splash-halo {
+    animation: vn-splash-halo-pop 760ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both;
+  }
+
+  .vn-splash-lock-ring {
+    opacity: 0;
+    animation: vn-splash-lock-pulse 680ms cubic-bezier(0.22, 1, 0.36, 1) 860ms both;
+  }
+
+  /* Piece 1: Left sweeping white coastal wing glides in from upper-left */
+  .vn-splash-piece-left-wing {
+    transform-origin: 21.3px 18px;
+    animation: vn-splash-wing-left-in 480ms cubic-bezier(0.22, 1.2, 0.36, 1) 160ms both;
+  }
+
+  /* Piece 2: Right terracotta journey wing sweeps in symmetrically to interlock */
+  .vn-splash-piece-right-wing {
+    transform-origin: 47.3px 17px;
+    animation: vn-splash-wing-right-in 480ms cubic-bezier(0.22, 1.2, 0.36, 1) 300ms both;
+  }
+
+  /* Piece 3: 4-point dawn compass star rotates & locks cleanly into the V valley */
+  .vn-splash-piece-compass-star {
+    transform-origin: 32px 11.2px;
+    animation: vn-splash-compass-lock 500ms cubic-bezier(0.22, 1.32, 0.36, 1) 540ms both;
+  }
+
+  /* Wordmark pieces converge cleanly around the golden dot */
+  .vn-splash-word-left {
+    animation: vn-splash-word-left-in 440ms cubic-bezier(0.22, 1, 0.36, 1) 800ms both;
+  }
+
+  .vn-splash-word-right {
+    animation: vn-splash-word-right-in 440ms cubic-bezier(0.22, 1, 0.36, 1) 800ms both;
+  }
+
+  .vn-splash-word-dot {
+    transform-origin: center 75%;
+    animation: vn-splash-dot-drop 400ms cubic-bezier(0.22, 1.35, 0.36, 1) 860ms both;
+  }
+
+  .vn-splash-rise {
+    animation: vn-splash-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Multi-stop journey route sweeps smoothly left-to-right */
+  .vn-splash-route-stroke {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: vn-splash-stroke-draw 720ms cubic-bezier(0.22, 1, 0.36, 1) 1100ms forwards;
+  }
+
+  .vn-splash-route-dash {
+    animation: vn-splash-route-reveal 720ms cubic-bezier(0.22, 1, 0.36, 1) 1140ms both;
+  }
+
+  .vn-splash-stop-1 {
+    transform-origin: 136px 31px;
+    animation: vn-splash-halo-pop 300ms cubic-bezier(0.22, 1.3, 0.36, 1) 1320ms both;
+  }
+
+  .vn-splash-stop-2 {
+    transform-origin: 236px 27.5px;
+    animation: vn-splash-halo-pop 300ms cubic-bezier(0.22, 1.3, 0.36, 1) 1460ms both;
+  }
+
+  .vn-splash-destination {
+    transform-origin: 328px 20px;
+    animation: vn-splash-halo-pop 400ms cubic-bezier(0.22, 1.3, 0.36, 1) 1580ms both;
+  }
+}
+
+@keyframes vn-splash-ken-burns {
+  from {
+    transform: scale(1.09) translate3d(0, 1.2%, 0);
+  }
+  to {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vn-splash-box-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82) translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vn-splash-emblem-settle {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes vn-splash-lock-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes vn-splash-stroke-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vn-splash-wing-left-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, -11px, 0) rotate(-10deg) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes vn-splash-wing-right-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, -11px, 0) rotate(10deg) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes vn-splash-compass-lock {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -13px, 0) rotate(-45deg) scale(0.28);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes vn-splash-word-left-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vn-splash-word-right-in {
+  from {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vn-splash-dot-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vn-splash-halo-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes vn-splash-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vn-splash-route-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0);
+  }
+}

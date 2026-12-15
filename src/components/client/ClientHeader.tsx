@@ -12,6 +12,7 @@ import type { MemberTier } from "@/types/ota";
 import { HeaderTopBar } from "./header/HeaderTopBar";
 import { DesktopNav } from "./header/DesktopNav";
 import { MobileNavDrawer } from "./header/MobileNavDrawer";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export interface CategoryTreeItem {
   id: string;
@@ -177,14 +178,11 @@ export function ClientHeader({
                 className="h-9 w-auto object-contain"
               />
             ) : (
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-lg bg-client-primary text-white font-extrabold text-[14px] tracking-tight flex items-center justify-center shadow-sm">
-                  VN
-                </div>
-                <span className="text-[22px] sm:text-[24px] font-extrabold tracking-tight text-client-primary">
-                  {websiteInfo.websiteName || "VN.TRAVEL"}
-                </span>
-              </div>
+              <BrandLogo
+                variant="light"
+                size="md"
+                websiteName={websiteInfo.websiteName}
+              />
             )}
           </Link>
 

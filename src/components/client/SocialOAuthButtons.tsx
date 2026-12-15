@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, X } from "lucide-react";
 import { useClientMeta } from "./ClientLayoutShell";
+import { markSplashPending } from "@/lib/client-splash";
 
 const GOOGLE_PRESET_PROFILES = [
   {
@@ -93,6 +94,7 @@ export function SocialOAuthButtons({
   function handleGoogleLogin() {
     setError("");
     setRedirecting(true);
+    markSplashPending();
     window.location.href = `/api/client/auth/oauth/google?next=${encodeURIComponent(
       redirectTo
     )}`;
@@ -121,6 +123,7 @@ export function SocialOAuthButtons({
         setError(data.message || "Đăng nhập thất bại");
         return;
       }
+      markSplashPending();
       setCurrentUser(data.user);
       setShowSandboxModal(false);
       router.push(redirectTo);

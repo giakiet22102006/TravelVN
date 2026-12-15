@@ -1,4 +1,9 @@
 import { ImageResponse } from "next/og";
+import {
+  BRAND_MARK_PALETTE,
+  BRAND_MARK_PATHS,
+  BRAND_MARK_VIEWBOX,
+} from "@/components/brand/BrandLogo";
 
 export const alt =
   "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước & Quốc Tế Giá Tốt";
@@ -34,19 +39,36 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              width: "64px",
-              height: "64px",
+              width: "72px",
+              height: "72px",
               borderRadius: "16px",
-              background: "#F4C762",
-              color: "#133847",
+              background: "#133847",
+              border: "1.5px solid rgba(255, 255, 255, 0.2)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "28px",
-              fontWeight: 800,
             }}
           >
-            VN
+            <svg
+              width="58"
+              height="33"
+              viewBox={BRAND_MARK_VIEWBOX}
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d={BRAND_MARK_PATHS.leftWing}
+                fill={BRAND_MARK_PALETTE.dark.leftWing}
+              />
+              <path
+                d={BRAND_MARK_PATHS.rightWing}
+                fill={BRAND_MARK_PALETTE.dark.rightWing}
+              />
+              <path
+                d={BRAND_MARK_PATHS.compassStar}
+                fill={BRAND_MARK_PALETTE.dark.compassStar}
+              />
+            </svg>
           </div>
           <div
             style={{
@@ -54,23 +76,32 @@ export default function OpenGraphImage() {
               flexDirection: "column",
             }}
           >
-            <span
+            <div
               style={{
+                display: "flex",
+                alignItems: "baseline",
                 fontSize: "34px",
                 fontWeight: 800,
-                letterSpacing: "-0.02em",
+                letterSpacing: "0.02em",
               }}
             >
-              VN.TRAVEL
-            </span>
+              <span>VN</span>
+              <span style={{ color: "#F4C762" }}>.</span>
+              <span style={{ fontWeight: 600, letterSpacing: "0.05em" }}>
+                TRAVEL
+              </span>
+            </div>
             <span
               style={{
-                fontSize: "18px",
+                fontSize: "14px",
+                fontWeight: 600,
+                letterSpacing: "0.28em",
                 color: "#EAF2F5",
-                opacity: 0.9,
+                opacity: 0.85,
+                marginTop: "2px",
               }}
             >
-              TravelVN — Hành trình trọn gói chuẩn 5 sao
+              DU LỊCH VIỆT
             </span>
           </div>
         </div>

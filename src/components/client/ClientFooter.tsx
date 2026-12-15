@@ -14,6 +14,7 @@ import {
   Youtube,
 } from "lucide-react";
 import type { WebsiteInfoData } from "./ClientHeader";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) {
   const [email, setEmail] = useState("");
@@ -246,9 +247,13 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
 
           <Link
             href="/"
-            className="order-1 md:order-2 text-[24px] font-extrabold tracking-tight text-client-primary"
+            className="order-1 md:order-2 inline-flex items-center"
           >
-            {websiteInfo.websiteName || "VN.TRAVEL"}
+            <BrandLogo
+              variant="light"
+              size="md"
+              websiteName={websiteInfo.websiteName}
+            />
           </Link>
 
           <div className="order-2 md:order-3 flex items-center gap-6">

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Lock, Mail, Phone, Sparkles, User } from "lucide-react";
 import { useClientMeta } from "@/components/client/ClientLayoutShell";
 import { SocialOAuthButtons } from "@/components/client/SocialOAuthButtons";
+import { markSplashPending } from "@/lib/client-splash";
 
 const DUMMY_ORIGIN = "http://localhost";
 const SENTINEL_ORIGIN = "http://sentinel.invalid";
@@ -137,6 +138,7 @@ function RegisterFormContent() {
         setError(data.message || "Đăng ký thất bại");
         return;
       }
+      markSplashPending();
       setCurrentUser(data.user);
       router.push(redirectTo);
       router.refresh();

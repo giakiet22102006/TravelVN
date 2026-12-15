@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { CategoryTreeItem, WebsiteInfoData } from "../ClientHeader";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 interface MobileNavDrawerProps {
   open: boolean;
@@ -62,9 +63,13 @@ export function MobileNavDrawer({
         className="relative z-10 w-[290px] max-w-[85vw] bg-white h-full shadow-2xl flex flex-col overflow-y-auto"
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle">
-          <span className="text-[20px] font-extrabold text-client-primary">
-            {websiteInfo.websiteName || "VN.TRAVEL"}
-          </span>
+          <Link href="/" onClick={onClose} className="inline-flex items-center">
+            <BrandLogo
+              variant="light"
+              size="sm"
+              websiteName={websiteInfo.websiteName}
+            />
+          </Link>
           <button
             type="button"
             aria-label="Đóng menu"
