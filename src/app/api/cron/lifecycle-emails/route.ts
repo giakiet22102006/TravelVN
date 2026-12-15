@@ -1,7 +1,7 @@
-import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { OrderStatus, PaymentStatus, RefundStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isValidBearerToken, resolvePublicBaseUrl } from "@/lib/cron-auth";
 import {
   sendPostTripReviewInviteEmail,
   sendPreDepartureReminderEmail,
@@ -12,23 +12,6 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_PUBLIC_APP_URL = "https://travel-vn-kappa.vercel.app";
-
-function resolvePublicBaseUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    DEFAULT_PUBLIC_APP_URL;
-  return raw.replace(/\/+$/, "");
-}
-
-function isValidBearerToken(header: string, secret: string): boolean {
-  const expected = `Bearer ${secret}`;
-  const a = Buffer.from(header, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
 
 async function processPreDepartureReminders(now: Date): Promise<{
   sent: number;

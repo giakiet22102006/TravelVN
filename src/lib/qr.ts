@@ -1,14 +1,5 @@
 import QRCode from "qrcode";
-
-const DEFAULT_PUBLIC_APP_URL = "https://travel-vn-kappa.vercel.app";
-
-function resolvePublicBaseUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    DEFAULT_PUBLIC_APP_URL;
-  return raw.replace(/\/+$/, "");
-}
+import { resolvePublicBaseUrl } from "./cron-auth";
 
 /**
  * Builds the e-Voucher verification URL encoded inside the QR code.

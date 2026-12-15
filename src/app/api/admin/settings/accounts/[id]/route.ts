@@ -7,60 +7,14 @@ import {
   hashPassword,
   requireAdmin,
 } from "@/lib/auth";
+import {
+  authorizeAssignedRole,
+  parseOptionalTrimmed,
+  toRoleDescriptor,
+} from "@/lib/admin-accounts";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
-
-type RoleDescriptor = { id: string; permissions: unknown } | null;
-
-function toRoleDescriptor(
-  roleId: string | null,
-  role: { id: string; permissions: unknown } | null
-): RoleDescriptor {
-  if (role) return role;
-  return roleId ? { id: roleId, permissions: [] } : null;
-}
-
-async function authorizeAssignedRole(
-  admin: CurrentAdminRecord,
-  targetRoleId: string | null
-): Promise<NextResponse | null> {
-  if (!targetRoleId) return null;
-
-  if (
-    targetRoleId === "role-admin" &&
-    !canManageRolePermissions(admin, { id: "role-admin", permissions: [] })
-  ) {
-    return NextResponse.json(
-      {
-        message:
-          "Chỉ Super Admin mới được phép gán nhóm quyền Quản trị viên hệ thống",
-      },
-      { status: 403 }
-    );
-  }
-
-  const targetRole = await prisma.role.findFirst({
-    where: { id: targetRoleId, deleted: false },
-    select: { id: true, permissions: true },
-  });
-  if (!targetRole) {
-    return NextResponse.json(
-      { message: "Nhóm quyền được chọn không tồn tại" },
-      { status: 400 }
-    );
-  }
-  if (!canManageRolePermissions(admin, targetRole)) {
-    return NextResponse.json(
-      {
-        message:
-          "Bạn không có quyền gán nhóm quyền chứa quyền vượt quá phạm vi của mình",
-      },
-      { status: 403 }
-    );
-  }
-  return null;
-}
 
 async function authorizeAccountUpdate(
   admin: CurrentAdminRecord,
@@ -133,10 +87,6 @@ export async function GET(
       { status: 500 }
     );
   }
-}
-
-function parseOptionalTrimmed(value: unknown): string | null {
-  return value ? String(value).trim() || null : null;
 }
 
 function resolveTargetRoleId(

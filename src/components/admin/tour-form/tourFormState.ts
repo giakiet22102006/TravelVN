@@ -170,22 +170,7 @@ export function extractHydratedTourPatch(
   return { ...extractMetaPatch(item), ...pricingPatch };
 }
 
-export function validateTourPrices(form: TourFormValues): string | null {
-  const pricePairs = [
-    { label: "Người lớn", oldVal: form.priceAdult, newVal: form.priceNewAdult },
-    { label: "Trẻ em", oldVal: form.priceChild, newVal: form.priceNewChild },
-    { label: "Em bé", oldVal: form.priceBaby, newVal: form.priceNewBaby },
-  ];
-  for (const { label, oldVal, newVal } of pricePairs) {
-    if (oldVal < 0 || newVal < 0) {
-      return `Giá ${label.toLowerCase()} không được là số âm.`;
-    }
-    if (oldVal > 0 && newVal > oldVal) {
-      return `Giá mới (${label}) không được lớn hơn giá cũ.`;
-    }
-  }
-  return null;
-}
+export { validateTourPrices } from "@/lib/tour-pricing";
 
 export function buildTourSubmitPayload(
   form: TourFormValues,

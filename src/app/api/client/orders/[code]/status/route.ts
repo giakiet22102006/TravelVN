@@ -13,12 +13,9 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
+import { normalizePhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
-
-function normalizePhone(input: string): string {
-  return input.trim().replace(/[\s.-]/g, "");
-}
 
 export async function GET(
   req: NextRequest,

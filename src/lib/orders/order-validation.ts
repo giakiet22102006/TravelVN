@@ -1,11 +1,14 @@
 import { PaymentMethod } from "@prisma/client";
 import type { OrderPassengerInput } from "@/types/ota";
+import { parseNonNegativeInt } from "@/lib/admin-parsers";
 import {
   OrderValidationError,
   type OrderRequestItem,
   type ValidatedOrderInput,
   type VatInvoiceInput,
 } from "@/lib/orders/order-errors";
+
+export { parseNonNegativeInt } from "@/lib/admin-parsers";
 
 const VALID_PAYMENT_METHODS = new Set<string>([
   PaymentMethod.CASH,
@@ -77,11 +80,6 @@ export function validateVatInvoice(raw: unknown): VatInvoiceInput | null {
   }
 
   return { companyName, taxCode, companyAddress, invoiceEmail };
-}
-
-export function parseNonNegativeInt(value: unknown): number {
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
 export function isValidCalendarBirthDate(birthDate: string): boolean {

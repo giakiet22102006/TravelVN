@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import type { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { awardOrderPointsIfEligibleTx } from "./loyalty";
+import { normalizePhone } from "./phone";
+
+export { normalizePhone } from "./phone";
 
 const ORDER_CLAIM_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -15,13 +18,6 @@ function getClaimSecret(): string {
     return secret;
   }
   return secret || "travelvn-fallback-dev-secret-change-in-prod";
-}
-
-export function normalizePhone(phone: string): string {
-  const cleaned = phone.trim().replace(/[\s.-]/g, "");
-  return cleaned
-    .replace(/^\+840?/, "0")
-    .replace(/^840?(?=\d{9,10}$)/, "0");
 }
 
 export interface OrderClaimTokenPayload {

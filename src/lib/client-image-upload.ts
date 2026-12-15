@@ -13,7 +13,7 @@ const OPTIMIZE_THRESHOLD_BYTES = 1.5 * 1024 * 1024;
  * Retina 2K crispness (up to 2048px, WebP quality 0.92) is preserved without blurry
  * server downscaling or oversized serverless payloads.
  */
-export async function prepareCrispUploadFile(file: File): Promise<File> {
+async function prepareCrispUploadFile(file: File): Promise<File> {
   if (
     typeof window === "undefined" ||
     file.type === "image/svg+xml" ||

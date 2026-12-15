@@ -2,24 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { CouponDiscountType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { parseOptionalDate } from "@/lib/admin-parsers";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
 const VALID_TIERS = new Set(["BRONZE", "SILVER", "GOLD"]);
-
-function parseOptionalDate(
-  raw: unknown,
-  label: string
-): Date | null | { error: string } {
-  if (raw === null || raw === undefined || String(raw).trim() === "") {
-    return null;
-  }
-  const d = new Date(String(raw));
-  if (Number.isNaN(d.getTime())) {
-    return { error: `${label} không hợp lệ` };
-  }
-  return d;
-}
 
 function parseUpdateDiscountFields(body: Record<string, unknown>) {
   const discountType: CouponDiscountType =

@@ -5,12 +5,8 @@ import { requireAdmin } from "@/lib/auth";
 import { validateTourPrices } from "@/lib/admin-api";
 import { syncTourSummaryFromDepartures } from "@/lib/departure-sync";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
+import { parseNonNegativeInt } from "@/lib/admin-parsers";
 import { logger } from "@/lib/logger";
-
-function parseNonNegativeInt(value: unknown, fallback = 0): number {
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
-}
 
 function resolveOptionalPatchString(
   raw: unknown,
