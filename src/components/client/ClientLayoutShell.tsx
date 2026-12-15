@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import dynamic from "next/dynamic";
 import type { MemberTier } from "@/types/ota";
 import { CartProvider } from "./CartContext";
@@ -11,16 +18,11 @@ import {
   type WebsiteInfoData,
 } from "./ClientHeader";
 import { ClientFooter } from "./ClientFooter";
+import { ClientSplashHost } from "./splash/ClientSplashHost";
 
 // Defer non-critical floating widgets out of the initial hydration bundle to keep TBT near 0ms.
 const AiTravelAssistant = dynamic(
   () => import("./AiTravelAssistant").then((mod) => mod.AiTravelAssistant),
-  { ssr: false }
-);
-
-// Load the member splash curtain only on the client and only when signed in (0 B for guests).
-const ClientSplashHost = dynamic(
-  () => import("./splash/ClientSplashHost").then((mod) => mod.ClientSplashHost),
   { ssr: false }
 );
 
@@ -179,6 +181,28 @@ interface ClientLayoutShellProps {
   initialUser?: ClientUserProfile | null;
 }
 
+function isSameClientUserProfile(
+  a: ClientUserProfile | null,
+  b: ClientUserProfile | null
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.fullName === b.fullName &&
+    a.email === b.email &&
+    a.phone === b.phone &&
+    a.address === b.address &&
+    a.avatar === b.avatar &&
+    a.provider === b.provider &&
+    a.status === b.status &&
+    a.hasPassword === b.hasPassword &&
+    a.loyaltyPoints === b.loyaltyPoints &&
+    a.lifetimePoints === b.lifetimePoints &&
+    a.memberTier === b.memberTier
+  );
+}
+
 export function ClientLayoutShell({
   children,
   initialCategories,
@@ -205,7 +229,10 @@ export function ClientLayoutShell({
   );
 
   useEffect(() => {
-    setCurrentUser(initialUser ?? null);
+    const nextUser = initialUser ?? null;
+    setCurrentUser((prev) =>
+      isSameClientUserProfile(prev, nextUser) ? prev : nextUser
+    );
   }, [initialUser]);
 
   const refreshUser = useCallback(async () => {
@@ -257,18 +284,21 @@ export function ClientLayoutShell({
     };
   }, [hasServerMeta]);
 
+  const contextValue = useMemo<ClientMetaContextValue>(
+    () => ({
+      categories,
+      categoryTree,
+      websiteInfo,
+      currentUser,
+      setCurrentUser,
+      refreshUser,
+      logoutUser,
+    }),
+    [categories, categoryTree, websiteInfo, currentUser, refreshUser, logoutUser]
+  );
+
   return (
-    <ClientMetaContext.Provider
-      value={{
-        categories,
-        categoryTree,
-        websiteInfo,
-        currentUser,
-        setCurrentUser,
-        refreshUser,
-        logoutUser,
-      }}
-    >
+    <ClientMetaContext.Provider value={contextValue}>
       <CartProvider>
         <WishlistProvider>
           <div className="min-h-screen flex flex-col bg-surface-page text-ink font-lexend-deca">

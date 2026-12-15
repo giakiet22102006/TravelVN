@@ -2,111 +2,147 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Compass } from "lucide-react";
 import type { CategoryTreeItem } from "../ClientHeader";
 
 interface DesktopNavProps {
   pathname: string;
   categoryTree: CategoryTreeItem[];
-  openDesktopCategory: string | null;
+  toursMenuOpen: boolean;
   desktopNavRef: React.RefObject<HTMLElement | null>;
-  onSelectCategory: (id: string | null) => void;
+  onToggleToursMenu: (open: boolean) => void;
 }
 
 export function DesktopNav({
   pathname,
   categoryTree,
-  openDesktopCategory,
+  toursMenuOpen,
   desktopNavRef,
-  onSelectCategory,
+  onToggleToursMenu,
 }: DesktopNavProps) {
+  const isToursActive = pathname === "/tours" || pathname.startsWith("/tours/");
   const isNewsActive = pathname === "/news" || pathname.startsWith("/news/");
+  const isLookupActive = pathname === "/orders/lookup";
+  const isContactActive = pathname === "/contact";
+
+  const hasCategories = categoryTree.length > 0;
+  const multiColumn = categoryTree.length >= 2;
 
   return (
     <nav
       ref={desktopNavRef}
-      className="hidden lg:flex items-center gap-4 xl:gap-6 text-[14px] xl:text-[15px] font-medium text-ink whitespace-nowrap"
+      aria-label="Điều hướng chính"
+      className="hidden lg:flex items-center gap-6 xl:gap-8 text-[14.5px] xl:text-[15px] font-medium text-ink whitespace-nowrap"
     >
-      <Link
-        href="/"
-        className={`py-2 transition-colors hover:text-client-primary ${
-          pathname === "/" ? "text-client-primary font-semibold" : ""
-        }`}
-      >
-        Trang Chủ
-      </Link>
-
-      {categoryTree.map((cat) => {
-        const isCatOpen = openDesktopCategory === cat.id;
-        return (
-          <div
-            key={cat.id}
-            className="relative group py-2 flex items-center gap-0.5"
+      {hasCategories ? (
+        <div className="relative group flex items-center">
+          <button
+            type="button"
+            aria-haspopup="true"
+            aria-expanded={toursMenuOpen}
+            onClick={() => onToggleToursMenu(!toursMenuOpen)}
+            className={`inline-flex items-center gap-1.5 h-10 px-2.5 rounded-lg transition-colors hover:text-client-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
+              isToursActive || toursMenuOpen
+                ? "text-client-primary font-semibold"
+                : "text-ink"
+            }`}
           >
-            <Link
-              href={`/tours?category=${encodeURIComponent(cat.slug)}`}
-              onClick={() => onSelectCategory(null)}
-              className="inline-flex items-center text-ink hover:text-client-primary transition-colors"
-            >
-              <span>{cat.name}</span>
-            </Link>
-            {cat.children.length > 0 && (
-              <button
-                type="button"
-                aria-label={`Danh mục con ${cat.name}`}
-                aria-expanded={isCatOpen}
-                onClick={() => onSelectCategory(isCatOpen ? null : cat.id)}
-                className="p-1 rounded text-ink hover:text-client-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
-              >
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform ${
-                    isCatOpen
-                      ? "rotate-180"
-                      : "group-hover:rotate-180 group-focus-within:rotate-180"
-                  }`}
-                />
-              </button>
-            )}
+            <span>Khám Phá Tour</span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+                toursMenuOpen
+                  ? "rotate-180"
+                  : "group-hover:rotate-180 group-focus-within:rotate-180"
+              }`}
+            />
+          </button>
 
-            {cat.children.length > 0 && (
+          {/* 2-Column Mega-Menu driven dynamically by categoryTree */}
+          <div
+            className={`transition-opacity duration-150 absolute left-0 top-full pt-2 z-50 ${
+              multiColumn ? "w-[480px]" : "w-[260px]"
+            } ${
+              toursMenuOpen
+                ? "visible opacity-100 pointer-events-auto"
+                : "invisible opacity-0 pointer-events-none group-hover:visible group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
+            }`}
+          >
+            <div className="bg-white rounded-[14px] shadow-[0_18px_40px_rgba(22,34,41,0.14)] border border-border-subtle overflow-hidden">
               <div
-                className={`transition-opacity duration-75 absolute left-0 top-full pt-1 w-[240px] z-50 ${
-                  isCatOpen
-                    ? "visible opacity-100"
-                    : "invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                className={`p-5 grid gap-6 ${
+                  multiColumn ? "grid-cols-2" : "grid-cols-1"
                 }`}
               >
-                <div className="bg-white rounded-[10px] shadow-[0_14px_34px_rgba(22,34,41,0.14)] border border-border-subtle py-2 overflow-hidden">
-                  {cat.children.map((child) => (
+                {categoryTree.map((cat) => (
+                  <div key={cat.id} className="min-w-0">
                     <Link
-                      key={child.id}
-                      href={`/tours?category=${encodeURIComponent(child.slug)}`}
-                      onClick={() => onSelectCategory(null)}
-                      className="block px-4 py-2.5 text-[14px] text-ink hover:bg-client-soft hover:text-client-primary focus:bg-client-soft focus:text-client-primary transition-colors"
+                      href={`/tours?category=${encodeURIComponent(cat.slug)}`}
+                      onClick={() => onToggleToursMenu(false)}
+                      className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-client-primary hover:underline pb-2 mb-2 border-b border-border-subtle w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 rounded"
                     >
-                      {child.name}
+                      <span className="truncate">{cat.name}</span>
                     </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
 
-      <Link
-        href="/tours"
-        prefetch={false}
-        className={`py-2 transition-colors hover:text-client-primary ${
-          pathname === "/tours" ? "text-client-primary font-semibold" : ""
-        }`}
-      >
-        Tất Cả Tour
-      </Link>
+                    {cat.children.length > 0 ? (
+                      <ul className="space-y-0.5">
+                        {cat.children.map((child) => (
+                          <li key={child.id}>
+                            <Link
+                              href={`/tours?category=${encodeURIComponent(child.slug)}`}
+                              onClick={() => onToggleToursMenu(false)}
+                              className="block px-2.5 py-2 -mx-2.5 rounded-lg text-[13.5px] font-medium text-ink hover:bg-client-soft hover:text-client-primary focus-visible:bg-client-soft focus-visible:text-client-primary focus-visible:outline-none transition-colors truncate"
+                            >
+                              {child.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <Link
+                        href={`/tours?category=${encodeURIComponent(cat.slug)}`}
+                        onClick={() => onToggleToursMenu(false)}
+                        className="block px-2.5 py-2 -mx-2.5 rounded-lg text-[13.5px] font-medium text-ink-muted hover:bg-client-soft hover:text-client-primary transition-colors"
+                      >
+                        Xem tất cả {cat.name.toLowerCase()}
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="px-5 py-3 bg-surface-muted/70 border-t border-border-subtle flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-muted">
+                  <Compass className="w-3.5 h-3.5 text-client-primary shrink-0" />
+                  <span>Hành trình khởi hành liên tục</span>
+                </span>
+                <Link
+                  href="/tours"
+                  prefetch={false}
+                  onClick={() => onToggleToursMenu(false)}
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-client-primary hover:text-client-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 rounded"
+                >
+                  <span>Xem tất cả tour</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <Link
+          href="/tours"
+          prefetch={false}
+          className={`inline-flex items-center h-10 px-2.5 rounded-lg transition-colors hover:text-client-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
+            isToursActive ? "text-client-primary font-semibold" : "text-ink"
+          }`}
+        >
+          Khám Phá Tour
+        </Link>
+      )}
 
       <Link
         href="/news"
-        className={`py-2 transition-colors hover:text-client-primary ${
+        className={`inline-flex items-center h-10 px-2.5 rounded-lg transition-colors hover:text-client-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
           isNewsActive ? "text-client-primary font-semibold" : "text-ink"
         }`}
       >
@@ -115,10 +151,8 @@ export function DesktopNav({
 
       <Link
         href="/orders/lookup"
-        className={`py-2 transition-colors hover:text-client-primary ${
-          pathname === "/orders/lookup"
-            ? "text-client-primary font-semibold"
-            : "text-ink"
+        className={`inline-flex items-center h-10 px-2.5 rounded-lg transition-colors hover:text-client-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
+          isLookupActive ? "text-client-primary font-semibold" : "text-ink"
         }`}
       >
         Tra Cứu Đơn
@@ -126,10 +160,8 @@ export function DesktopNav({
 
       <Link
         href="/contact"
-        className={`py-2 transition-colors hover:text-client-primary ${
-          pathname === "/contact"
-            ? "text-client-primary font-semibold"
-            : "text-ink"
+        className={`inline-flex items-center h-10 px-2.5 rounded-lg transition-colors hover:text-client-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
+          isContactActive ? "text-client-primary font-semibold" : "text-ink"
         }`}
       >
         Liên Hệ

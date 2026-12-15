@@ -186,12 +186,12 @@ export function LoyaltyOverviewSection({
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[6px] bg-client-soft border border-client-border text-client-primary text-[12px] font-bold tracking-wide">
+                      <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-[6px] bg-client-soft border border-client-border text-client-primary text-[12px] font-bold leading-none tracking-wide">
                         <Tag className="w-3.5 h-3.5 shrink-0" />
                         <span>{coupon.code}</span>
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                        className={`inline-flex items-center gap-1 h-6 text-[11px] font-semibold leading-none px-2.5 rounded-full border ${
                           unlocked
                             ? "bg-status-success-bg border-status-success-border text-status-success"
                             : "bg-status-warn-bg border-status-warn-border text-status-warn"

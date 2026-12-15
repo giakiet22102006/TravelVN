@@ -16,7 +16,7 @@ import {
   UserCircle,
   Users,
 } from "lucide-react";
-import { enhanceImageUrl } from "@/lib/image-quality";
+import { SafeAvatar } from "@/components/client/SafeAvatar";
 import type { WebsiteInfoData } from "../ClientHeader";
 
 interface HeaderUserInfo {
@@ -30,10 +30,8 @@ interface HeaderTopBarProps {
   currentUser: HeaderUserInfo | null;
   loyaltyPoints: number;
   tierBadge: { label: string; cls: string };
-  avatarError: boolean;
   accountMenuOpen: boolean;
   accountMenuRef: React.RefObject<HTMLDivElement | null>;
-  onAvatarError: () => void;
   onToggleAccountMenu: () => void;
   onCloseAccountMenu: () => void;
   onLogout: () => void;
@@ -44,29 +42,27 @@ export function HeaderTopBar({
   currentUser,
   loyaltyPoints,
   tierBadge,
-  avatarError,
   accountMenuOpen,
   accountMenuRef,
-  onAvatarError,
   onToggleAccountMenu,
   onCloseAccountMenu,
   onLogout,
 }: HeaderTopBarProps) {
   return (
-    <div className="bg-client-primary text-white text-[12px] py-2">
+    <div className="bg-client-primary text-white text-[12px] py-1.5">
       <div className="max-w-[1184px] mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 leading-none tabular-nums">
             <Phone className="w-3.5 h-3.5 shrink-0" />
             <span>{websiteInfo.phone || "1900 6868"}</span>
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1.5">
+          <span className="hidden sm:inline-flex items-center gap-1.5 leading-none">
             <Mail className="w-3.5 h-3.5 shrink-0" />
             <span>{websiteInfo.email || "contact@vn.travel.com"}</span>
           </span>
-          <span className="hidden md:inline-flex items-center gap-1.5">
+          <span className="hidden md:inline-flex items-center gap-1.5 leading-none">
             <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate max-w-[320px]">
+            <span className="truncate max-w-[300px] lg:max-w-[320px]">
               {websiteInfo.address ||
                 "285 Cách Mạng Tháng Tám, Quận 10, TP.HCM"}
             </span>
@@ -78,35 +74,34 @@ export function HeaderTopBar({
             <Link
               href="/account"
               aria-label={`Ví điểm thưởng: ${loyaltyPoints.toLocaleString("vi-VN")} điểm`}
-              className="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-full font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold leading-none tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <Coins className="w-3.5 h-3.5 text-client-sun shrink-0" />
               <span>{loyaltyPoints.toLocaleString("vi-VN")} điểm</span>
             </Link>
 
-            <div ref={accountMenuRef} className="relative">
+            {/* Flex wrapper prevents inline-block descender baseline shift against sibling pills */}
+            <div ref={accountMenuRef} className="relative flex items-center">
               <button
                 type="button"
                 onClick={onToggleAccountMenu}
                 aria-expanded={accountMenuOpen}
                 aria-label="Menu tài khoản khách hàng"
-                className="inline-flex items-center gap-1.5 text-white hover:bg-white/20 bg-white/15 px-3 py-1 rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 sm:px-3 rounded-full bg-white/15 hover:bg-white/25 text-white font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
-                {currentUser.avatar && !avatarError ? (
-                  <img
-                    src={enhanceImageUrl(currentUser.avatar, 120, 85)}
-                    alt={currentUser.fullName}
-                    onError={onAvatarError}
-                    className="w-4 h-4 rounded-full object-cover"
-                  />
-                ) : (
-                  <UserCircle className="w-4 h-4 shrink-0" />
-                )}
+                <SafeAvatar
+                  src={currentUser.avatar}
+                  alt={currentUser.fullName}
+                  targetWidth={120}
+                  quality={85}
+                  className="w-4 h-4 rounded-full object-cover shrink-0 ring-1 ring-white/30"
+                  fallback={<UserCircle className="w-4 h-4 shrink-0" />}
+                />
                 <span className="max-w-[105px] sm:max-w-[150px] truncate">
                   Xin chào, {currentUser.fullName}
                 </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                     accountMenuOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -123,7 +118,7 @@ export function HeaderTopBar({
                     </p>
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-semibold ${tierBadge.cls}`}
+                        className={`inline-flex items-center gap-1 h-6 px-2 rounded-full border font-semibold leading-none ${tierBadge.cls}`}
                       >
                         <Award className="w-3 h-3 shrink-0" />
                         <span>{tierBadge.label}</span>
@@ -178,17 +173,17 @@ export function HeaderTopBar({
             </div>
           </div>
         ) : (
-          <div className="inline-flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-white/95 hover:text-white font-medium bg-white/15 hover:bg-white/25 px-3 py-0.5 rounded-full transition-colors"
+              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white/95 hover:text-white font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <User className="w-3.5 h-3.5" />
+              <User className="w-3.5 h-3.5 shrink-0" />
               <span>Đăng nhập</span>
             </Link>
             <Link
               href="/register"
-              className="hidden sm:inline-flex items-center text-white/90 hover:text-white font-medium hover:underline px-1.5 py-0.5 transition-colors"
+              className="hidden sm:inline-flex items-center h-7 px-2 rounded-full text-white/90 hover:text-white font-medium leading-none hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               Đăng ký
             </Link>

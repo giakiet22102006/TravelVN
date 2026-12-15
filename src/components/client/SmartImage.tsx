@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image, { type ImageLoader } from "next/image";
 import { Compass } from "lucide-react";
 import {
@@ -126,10 +126,20 @@ export function SmartImage({
   const cdnLoader = getCdnLoader(finalSrc);
   const canOptimize = Boolean(cdnLoader) || isNextImageOptimizable(finalSrc);
   const [hasError, setHasError] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     setHasError(false);
   }, [finalSrc]);
+
+  // Catch images that already failed during SSR before React attached `onError`
+  useEffect(() => {
+    if (hasError || !finalSrc) return;
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      setHasError(true);
+    }
+  }, [finalSrc, hasError]);
 
   if (hasError || !finalSrc) {
     return (
@@ -157,8 +167,16 @@ export function SmartImage({
   };
 
   if (!fill && width && height) {
-    return <Image {...commonProps} alt={alt} width={width} height={height} />;
+    return (
+      <Image
+        ref={imgRef}
+        {...commonProps}
+        alt={alt}
+        width={width}
+        height={height}
+      />
+    );
   }
 
-  return <Image {...commonProps} alt={alt} fill />;
+  return <Image ref={imgRef} {...commonProps} alt={alt} fill />;
 }

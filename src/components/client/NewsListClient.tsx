@@ -194,12 +194,12 @@ export function NewsListClient({
       {/* Main Content */}
       <section className="max-w-[1184px] mx-auto px-4 py-8 space-y-7">
         {/* Search & Category Tabs Bar */}
-        <div className="bg-white rounded-[14px] border border-border-subtle p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-white rounded-[14px] border border-border-subtle p-4 shadow-sm flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => navigateWithParams({ category: null, page: 1 })}
-              className={`px-3.5 py-2 min-h-[40px] rounded-[8px] text-[13px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center justify-center px-3.5 h-[42px] rounded-[8px] text-[13px] font-semibold leading-none whitespace-nowrap transition-colors ${
                 !urlCategory
                   ? "bg-client-primary text-white shadow-sm"
                   : "bg-surface-muted text-ink hover:bg-client-soft hover:text-client-primary"
@@ -214,7 +214,7 @@ export function NewsListClient({
                   key={cat}
                   type="button"
                   onClick={() => navigateWithParams({ category: cat, page: 1 })}
-                  className={`px-3.5 py-2 min-h-[40px] rounded-[8px] text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                  className={`inline-flex items-center justify-center px-3.5 h-[42px] rounded-[8px] text-[13px] font-semibold leading-none whitespace-nowrap transition-colors ${
                     active
                       ? "bg-client-primary text-white shadow-sm"
                       : "bg-surface-muted text-ink hover:bg-client-soft hover:text-client-primary"
@@ -238,12 +238,12 @@ export function NewsListClient({
                 onChange={(e) => setKeywordDraft(e.target.value)}
                 placeholder="Tìm bài viết, điểm đến..."
                 aria-label="Tìm kiếm tin tức"
-                className="w-full h-[42px] pl-9 pr-3 rounded-[8px] border border-border-strong text-[13px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
+                className="block w-full h-[42px] pl-9 pr-3 rounded-[8px] border border-border-strong text-[13px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
               />
             </div>
             <button
               type="submit"
-              className="px-4 h-[42px] rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold whitespace-nowrap transition-colors shrink-0"
+              className="inline-flex items-center justify-center px-4 h-[42px] rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold leading-none whitespace-nowrap transition-colors shrink-0"
             >
               Tìm
             </button>

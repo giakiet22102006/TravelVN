@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { ImagePlus, Loader2, UserCircle, X } from "lucide-react";
 import { uploadImageFile } from "@/lib/client-image-upload";
 import { enhanceImageUrl } from "@/lib/image-quality";
+import { SafeAvatar } from "@/components/client/SafeAvatar";
 
 interface ClientAvatarUploaderProps {
   value: string;
@@ -17,11 +18,7 @@ export function ClientAvatarUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
-  const [previewError, setPreviewError] = useState(false);
-
-  useEffect(() => {
-    setPreviewError(false);
-  }, [value]);
+  const trimmedValue = value.trim();
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -64,20 +61,22 @@ export function ClientAvatarUploader({
           >
             {uploading ? (
               <Loader2 className="w-6 h-6 text-client-primary animate-spin" />
-            ) : value && !previewError ? (
-              <img
-                src={enhanceImageUrl(value, 320, 88)}
+            ) : trimmedValue ? (
+              <SafeAvatar
+                src={trimmedValue}
                 alt="Ảnh đại diện hiện tại"
-                onError={() => setPreviewError(true)}
+                targetWidth={320}
+                quality={88}
                 className="w-full h-full object-cover"
+                fallback={
+                  <div className="flex flex-col items-center text-client-primary px-2 text-center">
+                    <UserCircle className="w-8 h-8 mb-1 opacity-70" />
+                    <span className="text-[11px] font-medium">
+                      Ảnh lỗi, đổi ảnh
+                    </span>
+                  </div>
+                }
               />
-            ) : value && previewError ? (
-              <div className="flex flex-col items-center text-client-primary px-2 text-center">
-                <UserCircle className="w-8 h-8 mb-1 opacity-70" />
-                <span className="text-[11px] font-medium">
-                  Ảnh lỗi, đổi ảnh
-                </span>
-              </div>
             ) : (
               <div className="flex flex-col items-center text-client-primary px-2 text-center">
                 <ImagePlus className="w-6 h-6 mb-1" />
@@ -86,7 +85,7 @@ export function ClientAvatarUploader({
             )}
           </button>
 
-          {value && !uploading && (
+          {trimmedValue && !uploading && (
             <button
               type="button"
               onClick={() => onChange("")}

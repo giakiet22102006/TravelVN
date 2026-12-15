@@ -4,13 +4,13 @@ import { ADMIN_TOKEN_COOKIE, verifyAdminToken } from "@/lib/jwt";
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const SAFE_REQUEST_ID_REGEX = /^[A-Za-z0-9._:/-]{4,128}$/;
 
-function buildCspHeader(nonce: string): string {
+export function buildCspHeader(nonce: string): string {
   const isDev = process.env.NODE_ENV === "development";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://img.vietqr.io",
+    "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://img.vietqr.io https://*.googleusercontent.com",
     "font-src 'self' data:",
     "connect-src 'self'",
     "frame-ancestors 'none'",

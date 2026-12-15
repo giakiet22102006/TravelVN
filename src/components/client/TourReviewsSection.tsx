@@ -42,7 +42,6 @@ export function TourReviewsSection({
   const [ratingFilter, setRatingFilter] = useState<string>("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
-  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
 
   const [isVerifiedBooking, setIsVerifiedBooking] = useState(false);
   const [existingReview, setExistingReview] =
@@ -403,14 +402,10 @@ export function TourReviewsSection({
         hasMore={hasMore}
         loadingMore={loadingMore}
         currentUserId={currentUser?.id ?? null}
-        failedAvatars={failedAvatars}
         confirmDeleteId={confirmDeleteId}
         deletingReviewId={deletingReviewId}
         lightboxImage={lightboxImage}
         onApplyFilter={(r, v) => void applyFilter(r, v)}
-        onAvatarError={(id) =>
-          setFailedAvatars((prev) => ({ ...prev, [id]: true }))
-        }
         onStartEdit={startEditReview}
         onRequestDelete={setConfirmDeleteId}
         onConfirmDelete={(id) => void handleDeleteReview(id)}

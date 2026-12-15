@@ -1,12 +1,12 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Lock, Mail, Phone, Sparkles, User } from "lucide-react";
 import { useClientMeta } from "@/components/client/ClientLayoutShell";
 import { SocialOAuthButtons } from "@/components/client/SocialOAuthButtons";
-import { markSplashPending } from "@/lib/client-splash";
+import { markSplashPending, preloadSplashBackdrop } from "@/lib/client-splash";
 
 const DUMMY_ORIGIN = "http://localhost";
 const SENTINEL_ORIGIN = "http://sentinel.invalid";
@@ -102,6 +102,12 @@ function RegisterFormContent() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Preload decoded Ha Long backdrop and target route while the user types.
+  useEffect(() => {
+    void preloadSplashBackdrop();
+    router.prefetch(redirectTo);
+  }, [router, redirectTo]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -231,7 +231,7 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
             {["VietQR Chuyển khoản 24/7", "Tiền mặt"].map((method) => (
               <span
                 key={method}
-                className="px-2.5 py-1 rounded-[6px] bg-surface-muted border border-border-subtle text-ink"
+                className="inline-flex items-center h-7 px-2.5 rounded-[6px] bg-white border border-border-subtle text-ink shadow-[0_1px_2px_rgba(22,34,41,0.04)]"
               >
                 {method}
               </span>

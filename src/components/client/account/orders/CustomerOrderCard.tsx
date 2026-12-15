@@ -44,29 +44,29 @@ function OrderHeaderBadges({ order }: { order: CustomerOrder }) {
         #{order.code}
       </span>
       <span
-        className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full border ${badge.cls}`}
+        className={`inline-flex items-center h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border ${badge.cls}`}
       >
         {badge.label}
       </span>
       {order.refundStatus === "REFUND_REQUIRED" && (
-        <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full border bg-status-warn-bg text-status-warn border-status-warn-border">
+        <span className="inline-flex items-center h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border bg-status-warn-bg text-status-warn border-status-warn-border">
           Cần hoàn tiền
         </span>
       )}
       {order.refundStatus === "REFUNDED" && (
-        <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full border bg-status-success-bg text-status-success border-status-success-border">
+        <span className="inline-flex items-center h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border bg-status-success-bg text-status-success border-status-success-border">
           Đã hoàn tiền
         </span>
       )}
       {cancelReqBadge && (
         <span
-          className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full border ${cancelReqBadge.cls}`}
+          className={`inline-flex items-center h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border ${cancelReqBadge.cls}`}
         >
           {cancelReqBadge.label}
         </span>
       )}
       {(order.pointsEarned ?? 0) > 0 && (
-        <span className="inline-flex items-center gap-1 text-[12px] font-semibold px-2.5 py-0.5 rounded-full border bg-status-success-bg text-status-success border-status-success-border tabular-nums">
+        <span className="inline-flex items-center gap-1 h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border bg-status-success-bg text-status-success border-status-success-border tabular-nums">
           <Sparkles className="w-3 h-3 shrink-0" />
           <span>
             +{(order.pointsEarned ?? 0).toLocaleString("vi-VN")} điểm thưởng

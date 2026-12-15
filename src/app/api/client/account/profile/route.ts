@@ -41,7 +41,8 @@ export async function PUT(req: NextRequest) {
     const fullName = String(body.fullName || "").trim();
     const phone = String(body.phone || "").trim();
     const address = String(body.address || "").trim();
-    const avatar = body.avatar ? String(body.avatar).trim() : null;
+    const rawAvatar = typeof body.avatar === "string" ? body.avatar.trim() : "";
+    const avatar = rawAvatar || null;
 
     if (!fullName) {
       return NextResponse.json(

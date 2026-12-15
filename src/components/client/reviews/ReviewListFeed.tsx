@@ -3,6 +3,7 @@
 import { CheckCircle2, Edit3, Loader2, Star, Trash2, X } from "lucide-react";
 import { formatDateVN } from "@/lib/format";
 import type { TourReviewItem } from "@/lib/client-data";
+import { SafeAvatar } from "@/components/client/SafeAvatar";
 
 const SENTIMENT_BADGE: Record<string, { label: string; className: string }> = {
   POSITIVE: {
@@ -36,12 +37,10 @@ interface ReviewListFeedProps {
   hasMore: boolean;
   loadingMore: boolean;
   currentUserId: string | null;
-  failedAvatars: Record<string, boolean>;
   confirmDeleteId: string | null;
   deletingReviewId: string | null;
   lightboxImage: string | null;
   onApplyFilter: (nextRating: string, nextVerified: boolean) => void;
-  onAvatarError: (reviewId: string) => void;
   onStartEdit: (rev: TourReviewItem) => void;
   onRequestDelete: (reviewId: string | null) => void;
   onConfirmDelete: (reviewId: string) => void;
@@ -57,12 +56,10 @@ export function ReviewListFeed({
   hasMore,
   loadingMore,
   currentUserId,
-  failedAvatars,
   confirmDeleteId,
   deletingReviewId,
   lightboxImage,
   onApplyFilter,
-  onAvatarError,
   onStartEdit,
   onRequestDelete,
   onConfirmDelete,
@@ -80,7 +77,7 @@ export function ReviewListFeed({
               key={pill.label}
               type="button"
               onClick={() => onApplyFilter(pill.rating, false)}
-              className={`h-[34px] px-3.5 rounded-full text-[12px] font-semibold border tabular-nums transition-colors ${
+              className={`inline-flex items-center justify-center h-[34px] px-3.5 rounded-full text-[12px] font-semibold leading-none border tabular-nums transition-colors ${
                 active
                   ? "bg-client-primary text-white border-client-primary"
                   : "bg-white text-ink-muted border-border-strong hover:border-client-primary hover:text-client-primary"
@@ -94,7 +91,7 @@ export function ReviewListFeed({
         <button
           type="button"
           onClick={() => onApplyFilter("", !verifiedOnly)}
-          className={`h-[34px] px-3.5 rounded-full text-[12px] font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+          className={`h-[34px] px-3.5 rounded-full text-[12px] font-semibold leading-none border inline-flex items-center justify-center gap-1.5 transition-colors ${
             verifiedOnly
               ? "bg-client-primary text-white border-client-primary"
               : "bg-white text-client-primary border-client-border hover:bg-client-soft"
@@ -122,10 +119,8 @@ export function ReviewListFeed({
               key={rev.id}
               rev={rev}
               isOwner={Boolean(currentUserId && currentUserId === rev.userId)}
-              avatarFailed={Boolean(failedAvatars[rev.id])}
               isConfirmingDelete={confirmDeleteId === rev.id}
               isDeleting={deletingReviewId === rev.id}
-              onAvatarError={() => onAvatarError(rev.id)}
               onStartEdit={() => onStartEdit(rev)}
               onRequestDelete={() => onRequestDelete(rev.id)}
               onCancelDelete={() => onRequestDelete(null)}
@@ -178,10 +173,8 @@ export function ReviewListFeed({
 interface ReviewCardProps {
   rev: TourReviewItem;
   isOwner: boolean;
-  avatarFailed: boolean;
   isConfirmingDelete: boolean;
   isDeleting: boolean;
-  onAvatarError: () => void;
   onStartEdit: () => void;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
@@ -192,10 +185,8 @@ interface ReviewCardProps {
 function ReviewCard({
   rev,
   isOwner,
-  avatarFailed,
   isConfirmingDelete,
   isDeleting,
-  onAvatarError,
   onStartEdit,
   onRequestDelete,
   onCancelDelete,
@@ -210,16 +201,14 @@ function ReviewCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full overflow-hidden bg-client-soft text-client-primary font-bold flex items-center justify-center shrink-0">
-            {rev.user.avatar && !avatarFailed ? (
-              <img
-                src={rev.user.avatar}
-                alt={rev.user.fullName}
-                onError={onAvatarError}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              rev.user.fullName.charAt(0).toUpperCase()
-            )}
+            <SafeAvatar
+              src={rev.user.avatar}
+              alt={rev.user.fullName}
+              targetWidth={120}
+              quality={85}
+              className="w-full h-full object-cover"
+              fallback={rev.user.fullName.charAt(0).toUpperCase()}
+            />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">

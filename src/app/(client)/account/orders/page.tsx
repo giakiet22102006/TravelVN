@@ -18,6 +18,7 @@ import {
 
 export default function CustomerOrdersPage() {
   const { currentUser, refreshUser } = useClientMeta();
+  const currentUserId = currentUser?.id ?? null;
   const [statusFilter, setStatusFilter] = useState("");
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,7 @@ export default function CustomerOrdersPage() {
   } | null>(null);
 
   const fetchOrders = useCallback(async () => {
-    if (!currentUser) {
+    if (!currentUserId) {
       setLoading(false);
       return;
     }
@@ -65,7 +66,7 @@ export default function CustomerOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentUser, statusFilter]);
+  }, [currentUserId, statusFilter]);
 
   useEffect(() => {
     void fetchOrders();

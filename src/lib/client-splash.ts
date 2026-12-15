@@ -8,11 +8,11 @@
  */
 
 export const SPLASH_COOLDOWN_MS = 30 * 60 * 1000;
-export const SPLASH_SHOW_MS = 2650;
+export const SPLASH_SHOW_MS = 2300;
 export const SPLASH_REDUCED_SHOW_MS = 650;
 export const SPLASH_LEAVE_MS = 680;
 export const SPLASH_REDUCED_LEAVE_MS = 180;
-export const SPLASH_BACKDROP_IMAGE = "/images/splash-halong-sunrise.webp";
+export const SPLASH_BACKDROP_IMAGE = "/images/splash-halong-mist.webp";
 
 const SPLASH_LAST_PREFIX = "travelvn_splash_last:";
 const SPLASH_PENDING_KEY = "travelvn_splash_pending";
@@ -91,11 +91,11 @@ export function shouldAutoShowSplash(input: AutoSplashInput): boolean {
   if (!input.userId) {
     return false;
   }
-  if (isAuthFormRoute(input.pathname)) {
-    return false;
-  }
   if (input.hasPendingAuthTrigger) {
     return true;
+  }
+  if (isAuthFormRoute(input.pathname)) {
+    return false;
   }
   return isMemberSplashRoute(input.pathname) && isSplashDue(input.lastShownRaw, input.now);
 }
@@ -143,19 +143,54 @@ export function writeLastSplashAt(
   }
 }
 
+let backdropPreloadPromise: Promise<void> | null = null;
+
+/**
+ * Warms both HTTP cache and the browser's decoded bitmap cache for the Ha Long Bay
+ * backdrop while the user is still filling out `/login` or `/register`, eliminating
+ * frame-0 decode stalls when the splash curtain mounts.
+ */
+export function preloadSplashBackdrop(): Promise<void> {
+  if (typeof window === "undefined" || typeof window.Image !== "function") {
+    return Promise.resolve();
+  }
+  if (backdropPreloadPromise) {
+    return backdropPreloadPromise;
+  }
+
+  backdropPreloadPromise = new Promise<void>((resolve) => {
+    const preloadImg = new window.Image();
+    preloadImg.decoding = "async";
+    preloadImg.src = SPLASH_BACKDROP_IMAGE;
+
+    if (typeof preloadImg.decode === "function") {
+      preloadImg
+        .decode()
+        .then(() => resolve())
+        .catch(() => resolve());
+      return;
+    }
+
+    if (preloadImg.complete) {
+      resolve();
+      return;
+    }
+    preloadImg.onload = () => resolve();
+    preloadImg.onerror = () => resolve();
+  });
+
+  return backdropPreloadPromise;
+}
+
 /**
  * Marks a one-shot auth transition (login / register / OAuth) so the splash opens
- * automatically once the user lands on their destination page.
+ * automatically immediately upon sign-in (covering the route transition cleanly).
  */
 export function markSplashPending(storage: StorageLike | null = getSessionStorage()): void {
   if (!storage) return;
   try {
     storage.setItem(SPLASH_PENDING_KEY, "1");
-    // Warm browser image cache during auth redirect so the Ha Long Bay backdrop paints immediately.
-    if (typeof window !== "undefined" && typeof window.Image === "function") {
-      const preloadImg = new window.Image();
-      preloadImg.src = SPLASH_BACKDROP_IMAGE;
-    }
+    void preloadSplashBackdrop();
   } catch {
     // Ignore when sessionStorage is restricted.
   }

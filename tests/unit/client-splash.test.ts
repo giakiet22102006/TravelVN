@@ -93,12 +93,23 @@ describe("client-splash domain logic", () => {
       })
     ).toBe(false);
 
-    // Signed-in user still on /login while redirect is pending -> deferred until destination
+    // Fresh sign-in on /login opens splash immediately to cover the route transition cleanly
     expect(
       shouldAutoShowSplash({
         userId: "user-1",
         pathname: "/login",
         hasPendingAuthTrigger: true,
+        lastShownRaw: null,
+        now,
+      })
+    ).toBe(true);
+
+    // Already signed-in user visiting /login without a fresh auth trigger -> never auto-shows
+    expect(
+      shouldAutoShowSplash({
+        userId: "user-1",
+        pathname: "/login",
+        hasPendingAuthTrigger: false,
         lastShownRaw: null,
         now,
       })

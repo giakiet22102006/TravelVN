@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import {
   SPLASH_LEAVE_MS,
   SPLASH_REDUCED_LEAVE_MS,
@@ -32,10 +32,14 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 /**
  * Manages the lifecycle of the member splash curtain (`shown` -> `leaving` -> `gone`)
  * entirely on the client so SSR HTML never diverges from initial hydration.
- * Automatically activates on sign-in (and on returning to `/account` after 30 minutes).
+ * Uses layout effect so the curtain activates before the first paint after sign-in,
+ * preventing any flash of the underlying page during the auth redirect.
  */
 export function useClientSplash({
   userId,
@@ -47,7 +51,7 @@ export function useClientSplash({
     setPhase((current) => (current === "shown" ? "leaving" : current));
   }, []);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!userId) {
       setPhase("gone");
       return;

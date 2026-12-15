@@ -25,7 +25,7 @@ import {
   normalizeClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
-import { resolveRequestId, validateCsrfOrigin } from "@/middleware";
+import { buildCspHeader, resolveRequestId, validateCsrfOrigin } from "@/middleware";
 import {
   logger,
   redactSensitiveData,
@@ -1054,5 +1054,19 @@ describe("Additional security invariants (env caching, JWT malformed, logger dep
       }
     );
     expect(warnSpy.mock.calls.length).toBeGreaterThanOrEqual(0);
+  });
+
+  it("allows Google OAuth avatars in CSP img-src without opening wildcard https:", () => {
+    const csp = buildCspHeader("test-nonce-123");
+    const imgDirective = csp
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("img-src "));
+
+    expect(imgDirective).toBeDefined();
+    expect(imgDirective).toContain("https://*.googleusercontent.com");
+    expect(imgDirective).not.toMatch(/\bhttps:(?!\/\/)/);
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
   });
 });

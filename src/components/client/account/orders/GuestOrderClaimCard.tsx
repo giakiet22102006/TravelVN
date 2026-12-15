@@ -66,7 +66,7 @@ export function GuestOrderClaimCard({
             value={claimCode}
             onChange={(e) => onCodeChange(e.target.value)}
             placeholder="Ví dụ: OD123456"
-            className="w-full h-[40px] px-3 rounded-[8px] border border-strong text-[13px] text-ink uppercase tabular-nums placeholder:normal-case placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40"
+            className="block w-full h-[40px] px-3 rounded-[8px] border border-strong text-[13px] text-ink uppercase tabular-nums placeholder:normal-case placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40"
           />
         </div>
         <div className="sm:col-span-4">
@@ -83,14 +83,14 @@ export function GuestOrderClaimCard({
             value={claimPhone}
             onChange={(e) => onPhoneChange(e.target.value)}
             placeholder="0912345678"
-            className="w-full h-[40px] px-3 rounded-[8px] border border-strong text-[13px] text-ink tabular-nums placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40"
+            className="block w-full h-[40px] px-3 rounded-[8px] border border-strong text-[13px] text-ink tabular-nums placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40"
           />
         </div>
         <div className="sm:col-span-3">
           <button
             type="submit"
             disabled={claiming}
-            className="w-full h-[40px] px-4 rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 disabled:opacity-60"
+            className="w-full h-[40px] px-4 rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 disabled:opacity-60"
           >
             {claiming && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Liên kết đơn</span>

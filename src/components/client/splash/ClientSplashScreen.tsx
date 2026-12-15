@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef } from "react";
 import {
   BRAND_MARK_PALETTE,
   BRAND_MARK_PATHS,
@@ -15,15 +15,17 @@ interface ClientSplashScreenProps {
   brandName?: string;
   /** True while the Ha Long Bay curtain is lifting upward. */
   isLeaving: boolean;
-  /** Dismisses the curtain smoothly (click anywhere, Skip button, or Esc). */
+  /** Dismisses the curtain smoothly (click anywhere, Enter/Space on SR control, or Esc). */
   onLeave: () => void;
 }
 
 const JOURNEY_ARC = "M28 38 C98 12, 166 48, 242 26 C276 16, 304 14, 326 20";
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
- * VN.TRAVEL member entrance curtain backed by a real Ha Long Bay twilight/sunrise
- * photograph and a 3-piece choreographed assembly of the official VN.TRAVEL
+ * VN.TRAVEL member entrance curtain backed by a real Ha Long Bay coastal-teal morning
+ * mist photograph and a 3-piece choreographed assembly of the official VN.TRAVEL
  * coastal V & compass star emblem (`BRAND_MARK_PATHS`) + wordmark + route arc.
  *
  * Uses native `<dialog>` + `showModal()` for top-layer rendering, focus containment,
@@ -44,7 +46,7 @@ export function ClientSplashScreen({
   const brandPrefix = hasBrandDot ? normalizedBrand.slice(0, dotIndex) : normalizedBrand;
   const brandSuffix = hasBrandDot ? normalizedBrand.slice(dotIndex + 1) : "";
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) {
@@ -74,24 +76,24 @@ export function ClientSplashScreen({
           isLeaving ? "vn-splash-curtain--leaving cursor-default" : ""
         }`}
       >
-        {/* Real Ha Long Bay Nature Photography Backdrop (local optimized WebP, zero external hotlink lag) */}
+        {/* Real Ha Long Bay Coastal-Teal Photography Backdrop (local optimized WebP, pre-decoded on auth pages) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 isolate overflow-hidden bg-[#0E2433]"
+          className="absolute inset-0 isolate overflow-hidden bg-[#133847] [contain:layout_style_paint]"
         >
           <img
             src={SPLASH_BACKDROP_IMAGE}
             alt=""
-            decoding="sync"
+            decoding="async"
             fetchPriority="high"
             className="vn-splash-photo absolute inset-0 h-full w-full object-cover object-center"
           />
 
-          {/* Cinematic atmospheric veil keeping sunset warmth vivid while guaranteeing high text contrast */}
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(9_22_34/0.56)_0%,rgb(12_27_40/0.24)_38%,rgb(12_27_40/0.22)_66%,rgb(8_20_30/0.68)_100%)]" />
+          {/* Coastal-teal atmospheric veil (#133847 --brand-deep) harmonizing bright dawn mist with brand palette & text contrast */}
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(19_56_71/0.74)_0%,rgb(19_56_71/0.46)_34%,rgb(19_56_71/0.28)_66%,rgb(19_56_71/0.72)_100%)]" />
 
-          {/* Soft center vignette behind assembled logo & copy */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_56%_46%_at_50%_40%,rgb(8_22_34/0.46),transparent_72%)]" />
+          {/* Soft coastal-teal center vignette behind assembled logo & copy */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_56%_46%_at_50%_40%,rgb(19_56_71/0.44),transparent_72%)]" />
         </div>
 
         {/* Rolling ocean wave trailing edge attached below the curtain as it lifts */}
@@ -102,12 +104,12 @@ export function ClientSplashScreen({
           className="pointer-events-none absolute top-[calc(100%-1px)] left-0 h-20 w-full"
         >
           <path
-            fill="#0A1B29"
+            fill="#133847"
             d="M0 0H1600V24C1470 62 1350 74 1210 44C1070 14 960 68 810 58C660 48 560 14 420 46C280 78 140 60 0 28Z"
           />
         </svg>
 
-        {/* Visible Skip control with autofocus for keyboard accessibility */}
+        {/* Visually hidden dismissal control keeping native <dialog> keyboard & screen-reader accessibility intact */}
         <button
           type="button"
           autoFocus
@@ -115,14 +117,14 @@ export function ClientSplashScreen({
             event.stopPropagation();
             onLeave();
           }}
-          className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 min-h-[44px] min-w-[44px] cursor-pointer rounded-[11px] border border-white/35 bg-[#0C2131]/55 px-4 text-[13.5px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-[#0C2131]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-sun"
+          className="sr-only"
         >
-          Bỏ qua
+          Bỏ qua màn hình chào mừng
         </button>
 
         {/* Center Official VN.TRAVEL Brand Assembly Showcase */}
         <div
-          className={`vn-splash-content relative z-10 grid h-full -translate-y-[5vh] content-center justify-items-center px-6 text-center ${
+          className={`vn-splash-content relative z-10 grid h-full content-center justify-items-center px-6 text-center ${
             isLeaving ? "vn-splash-content--leaving" : ""
           }`}
         >
@@ -139,7 +141,7 @@ export function ClientSplashScreen({
               className="vn-splash-lock-ring pointer-events-none absolute inset-[-5px] rounded-[31px] border-2 border-[#F4C762]/90 opacity-0"
             />
 
-            <div className="vn-splash-emblem-box relative flex h-[min(6.4rem,22vw)] w-[min(9rem,32vw)] items-center justify-center overflow-hidden rounded-[26px] border border-white/85 bg-[#FFFDF8]/95 px-4 py-3 shadow-[0_24px_60px_rgb(5_15_24/0.55),0_0_0_1px_rgb(244_199_98/0.32)] backdrop-blur-md">
+            <div className="vn-splash-emblem-box relative flex h-[min(6.4rem,22vw)] w-[min(9rem,32vw)] items-center justify-center overflow-hidden rounded-[26px] border border-white/90 bg-[#FFFDF8] px-4 py-3 shadow-[0_24px_60px_rgb(10_32_42/0.52),0_0_0_1px_rgb(244_199_98/0.34)]">
               <svg
                 viewBox={BRAND_MARK_VIEWBOX}
                 fill="none"
@@ -175,7 +177,7 @@ export function ClientSplashScreen({
           <h1
             id={headingId}
             aria-label={normalizedBrand}
-            className="font-lexend-deca inline-flex items-baseline py-1 text-[clamp(2.4rem,8.5vw,4.35rem)] tracking-[0.02em] leading-[1.08] text-white drop-shadow-[0_6px_22px_rgb(6_18_28/0.62)]"
+            className="font-lexend-deca inline-flex items-baseline py-1 text-[clamp(2.4rem,8.5vw,4.35rem)] tracking-[0.02em] leading-[1.08] text-white [text-shadow:0_6px_22px_rgb(12_36_46/0.58)]"
           >
             {hasBrandDot ? (
               <>
@@ -203,20 +205,20 @@ export function ClientSplashScreen({
           </h1>
 
           <p
-            className="vn-splash-rise mt-1 text-[clamp(0.96rem,2.3vw,1.14rem)] font-medium text-[#F2F8FA] drop-shadow-[0_3px_14px_rgb(6_18_28/0.65)]"
+            className="vn-splash-rise mt-1 text-[clamp(0.96rem,2.3vw,1.14rem)] font-medium text-[#F2F8FA] [text-shadow:0_3px_14px_rgb(12_36_46/0.62)]"
             style={{ animationDelay: "1000ms" }}
           >
             Hành trình Việt Nam, trọn vẹn từng khoảnh khắc
           </p>
 
           <p
-            className="vn-splash-rise mt-3.5 text-[15px] sm:text-[16px] font-semibold text-[#FFEBB8] drop-shadow-[0_3px_14px_rgb(6_18_28/0.7)]"
+            className="vn-splash-rise mt-3.5 text-[15px] sm:text-[16px] font-semibold text-[#FFEBB8] [text-shadow:0_3px_14px_rgb(12_36_46/0.68)]"
             style={{ animationDelay: "1120ms" }}
           >
             Chào {givenName}, đang mở hành trình của bạn
           </p>
 
-          {/* Multi-Stop Journey Route Line drawing smoothly underneath */}
+          {/* Multi-Stop Journey Route Line sweeping smoothly left-to-right on the GPU compositor */}
           <svg
             viewBox="0 0 360 56"
             fill="none"
@@ -224,26 +226,25 @@ export function ClientSplashScreen({
             className="vn-splash-rise mt-2.5 h-12 w-[min(21rem,80vw)] overflow-visible"
             style={{ animationDelay: "1080ms" }}
           >
-            {/* Subtle golden glow under-path */}
-            <path
-              d={JOURNEY_ARC}
-              stroke="#F4C762"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              opacity="0.28"
-              pathLength={1}
-              className="vn-splash-route-stroke"
-            />
-            {/* Crisp dashed travel trajectory */}
-            <path
-              d={JOURNEY_ARC}
-              stroke="#FFF8E6"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeDasharray="6 7"
-              opacity="0.95"
-              className="vn-splash-route-dash"
-            />
+            <g className="vn-splash-route-sweep">
+              {/* Subtle golden glow under-path */}
+              <path
+                d={JOURNEY_ARC}
+                stroke="#F4C762"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                opacity="0.28"
+              />
+              {/* Crisp dashed travel trajectory */}
+              <path
+                d={JOURNEY_ARC}
+                stroke="#FFF8E6"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeDasharray="6 7"
+                opacity="0.95"
+              />
+            </g>
 
             {/* Departure origin compass dot */}
             <circle cx="28" cy="38" r="6.5" stroke="#FFF8E6" strokeWidth="1.5" opacity="0.65" />

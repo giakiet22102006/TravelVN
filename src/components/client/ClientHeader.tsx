@@ -55,6 +55,113 @@ const HEADER_TIER_BADGES: Record<MemberTier, { label: string; cls: string }> = {
   },
 };
 
+function formatBadgeCount(value: number): string {
+  return value > 99 ? "99+" : String(value);
+}
+
+function HeaderBrandLink({ websiteInfo }: { websiteInfo: WebsiteInfoData }) {
+  const customLogoUrl = websiteInfo.logo?.trim() || "";
+  const [logoError, setLogoError] = useState(false);
+  const logoImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [customLogoUrl]);
+
+  // Catch custom brand logos that failed during SSR before React attached `onError`
+  useEffect(() => {
+    if (!customLogoUrl || logoError) return;
+    const img = logoImgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      setLogoError(true);
+    }
+  }, [customLogoUrl, logoError]);
+
+  return (
+    <Link
+      href="/"
+      aria-label={`${websiteInfo.websiteName || "VN.TRAVEL"} — Trang chủ`}
+      className="flex items-center justify-center lg:justify-start gap-2 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
+    >
+      {customLogoUrl && !logoError ? (
+        <img
+          ref={logoImgRef}
+          src={customLogoUrl}
+          alt={websiteInfo.websiteName || "VN.TRAVEL"}
+          referrerPolicy="no-referrer"
+          onError={() => setLogoError(true)}
+          className="h-9 w-auto object-contain"
+        />
+      ) : (
+        <>
+          <BrandLogo
+            variant="light"
+            size="sm"
+            websiteName={websiteInfo.websiteName}
+            className="sm:hidden"
+          />
+          <BrandLogo
+            variant="light"
+            size="md"
+            websiteName={websiteInfo.websiteName}
+            className="hidden sm:inline-flex"
+          />
+        </>
+      )}
+    </Link>
+  );
+}
+
+function HeaderActionIcons({
+  wishlistCount,
+  wishlistHydrated,
+  totalItemCount,
+  hydrated,
+}: {
+  wishlistCount: number;
+  wishlistHydrated: boolean;
+  totalItemCount: number;
+  hydrated: boolean;
+}) {
+  const showWishlistBadge = wishlistHydrated && wishlistCount > 0;
+  const cartLabelCount = hydrated ? totalItemCount : 0;
+
+  return (
+    <div className="flex items-center justify-end gap-1.5 shrink-0">
+      <Link
+        href="/account/wishlist"
+        aria-label={`Tour yêu thích${showWishlistBadge ? ` (${wishlistCount})` : ""}`}
+        className="relative inline-flex items-center justify-center w-10 h-10 rounded-[10px] hover:bg-client-soft text-client-primary transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
+      >
+        <Heart className="w-5 h-5" />
+        {showWishlistBadge && (
+          <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-client-primary text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white">
+            {formatBadgeCount(wishlistCount)}
+          </span>
+        )}
+      </Link>
+
+      <Link
+        href="/checkout"
+        aria-label={`Chuyến đi đang đặt (${cartLabelCount})`}
+        className="relative inline-flex items-center justify-center w-10 h-10 rounded-[10px] hover:bg-client-soft text-client-primary transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
+      >
+        <ShoppingCart className="w-5 h-5" />
+        <span
+          aria-hidden={!hydrated}
+          className={`absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-client-accent text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white transition-opacity duration-150 ${
+            hydrated
+              ? "opacity-100 visible"
+              : "opacity-0 invisible pointer-events-none"
+          }`}
+        >
+          {formatBadgeCount(cartLabelCount)}
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 export function ClientHeader({
   categoryTree,
   websiteInfo,
@@ -68,12 +175,8 @@ export function ClientHeader({
   const [openMobileCategory, setOpenMobileCategory] = useState<string | null>(
     null
   );
-  const [openDesktopCategory, setOpenDesktopCategory] = useState<string | null>(
-    null
-  );
+  const [toursMenuOpen, setToursMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
-  const [logoError, setLogoError] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const desktopNavRef = useRef<HTMLElement>(null);
 
@@ -84,27 +187,19 @@ export function ClientHeader({
   const tierBadge = HEADER_TIER_BADGES[memberTier];
 
   useEffect(() => {
-    setAvatarError(false);
-  }, [currentUser?.avatar]);
-
-  useEffect(() => {
-    setLogoError(false);
-  }, [websiteInfo.logo]);
-
-  useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
       if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
         setAccountMenuOpen(false);
       }
       if (desktopNavRef.current && !desktopNavRef.current.contains(target)) {
-        setOpenDesktopCategory(null);
+        setToursMenuOpen(false);
       }
     }
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       setAccountMenuOpen(false);
-      setOpenDesktopCategory(null);
+      setToursMenuOpen(false);
       if (
         document.activeElement instanceof HTMLElement &&
         desktopNavRef.current?.contains(document.activeElement)
@@ -142,16 +237,14 @@ export function ClientHeader({
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full font-lexend-deca">
+    <header className="sticky top-0 z-50 w-full font-lexend-deca">
       <HeaderTopBar
         websiteInfo={websiteInfo}
         currentUser={currentUser}
         loyaltyPoints={loyaltyPoints}
         tierBadge={tierBadge}
-        avatarError={avatarError}
         accountMenuOpen={accountMenuOpen}
         accountMenuRef={accountMenuRef}
-        onAvatarError={() => setAvatarError(true)}
         onToggleAccountMenu={() => setAccountMenuOpen((v) => !v)}
         onCloseAccountMenu={() => setAccountMenuOpen(false)}
         onLogout={() => void handleLogout()}
@@ -159,78 +252,34 @@ export function ClientHeader({
 
       {/* Main Navigation Bar */}
       <div className="bg-white border-b border-border-subtle shadow-[0_2px_10px_rgba(22,34,41,0.04)]">
-        <div className="max-w-[1184px] mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
-          <button
-            type="button"
-            aria-label="Mở menu điều hướng"
-            onClick={() => setMobileMenuOpen(true)}
-            className="lg:hidden w-11 h-11 -ml-2 rounded-lg flex items-center justify-center text-ink hover:text-client-primary hover:bg-client-soft transition-colors"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
+        <div className="max-w-[1184px] mx-auto px-4 h-[68px] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:flex items-center lg:justify-between gap-2 sm:gap-3 lg:gap-6">
+          <div className="flex items-center justify-start lg:hidden">
+            <button
+              type="button"
+              aria-label="Mở menu điều hướng"
+              onClick={() => setMobileMenuOpen(true)}
+              className="w-10 h-10 -ml-1.5 rounded-lg flex items-center justify-center text-ink hover:text-client-primary hover:bg-client-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+          </div>
 
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            {websiteInfo.logo && !logoError ? (
-              <img
-                src={websiteInfo.logo}
-                alt={websiteInfo.websiteName || "VN.TRAVEL"}
-                onError={() => setLogoError(true)}
-                className="h-9 w-auto object-contain"
-              />
-            ) : (
-              <BrandLogo
-                variant="light"
-                size="md"
-                websiteName={websiteInfo.websiteName}
-              />
-            )}
-          </Link>
+          <HeaderBrandLink websiteInfo={websiteInfo} />
 
           <DesktopNav
             pathname={pathname}
             categoryTree={categoryTree}
-            openDesktopCategory={openDesktopCategory}
+            toursMenuOpen={toursMenuOpen}
             desktopNavRef={desktopNavRef}
-            onSelectCategory={setOpenDesktopCategory}
+            onToggleToursMenu={setToursMenuOpen}
           />
 
-          <div className="flex items-center gap-1 shrink-0">
-            <Link
-              href="/account/wishlist"
-              aria-label="Tour yêu thích"
-              className="relative inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] rounded-[10px] hover:bg-client-soft text-client-primary transition-colors shrink-0"
-            >
-              <Heart className="w-5 h-5" />
-              <span
-                aria-hidden={!(wishlistHydrated && wishlistCount > 0)}
-                className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-client-primary text-white text-[11px] font-bold tabular-nums transition-opacity duration-150 ${
-                  wishlistHydrated && wishlistCount > 0
-                    ? "opacity-100 visible"
-                    : "opacity-0 invisible pointer-events-none"
-                }`}
-              >
-                {wishlistHydrated ? wishlistCount : 0}
-              </span>
-            </Link>
-
-            <Link
-              href="/checkout"
-              aria-label="Chuyến đi đang đặt"
-              className="relative inline-flex items-center gap-2 px-2.5 sm:px-3 py-2 min-h-[44px] rounded-[10px] hover:bg-client-soft text-client-primary transition-colors shrink-0"
-            >
-              <ShoppingCart className="w-6 h-6" />
-              <span
-                aria-hidden={!hydrated}
-                className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-client-accent text-white text-[11px] font-bold tabular-nums transition-opacity duration-150 ${
-                  hydrated
-                    ? "opacity-100 visible"
-                    : "opacity-0 invisible pointer-events-none"
-                }`}
-              >
-                {hydrated ? totalItemCount : 0}
-              </span>
-            </Link>
-          </div>
+          <HeaderActionIcons
+            wishlistCount={wishlistCount}
+            wishlistHydrated={wishlistHydrated}
+            totalItemCount={totalItemCount}
+            hydrated={hydrated}
+          />
         </div>
       </div>
 

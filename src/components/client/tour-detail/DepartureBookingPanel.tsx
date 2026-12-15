@@ -135,7 +135,7 @@ export function DepartureBookingPanel({
   return (
     <div
       id="booking-box"
-      className="lg:col-span-5 lg:sticky lg:top-[112px] scroll-mt-28"
+      className="lg:col-span-5 lg:sticky lg:top-[124px] scroll-mt-32"
     >
       <div className="bg-white rounded-[14px] p-4 sm:p-5 border border-border-subtle shadow-md">
         <h2 className="text-[19px] font-bold text-ink mb-3">

@@ -302,7 +302,7 @@ export function HomePageClient({
               <div className="md:col-span-2">
                 <button
                   type="submit"
-                  className="w-full h-[54px] rounded-[10px] bg-client-primary hover:bg-client-primary-hover text-white font-semibold text-[15px] inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  className="w-full h-[54px] rounded-[10px] bg-client-primary hover:bg-client-primary-hover text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition-colors shadow-sm"
                 >
                   <Search className="w-4 h-4" />
                   <span>Tìm Kiếm</span>

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useClientMeta } from "./ClientLayoutShell";
-import { enhanceImageUrl } from "@/lib/image-quality";
+import { SafeAvatar } from "./SafeAvatar";
 import { computeMemberTier } from "@/lib/loyalty";
 import type { MemberTier } from "@/types/ota";
 
@@ -37,11 +36,6 @@ export function AccountSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { currentUser, logoutUser } = useClientMeta();
-  const [avatarError, setAvatarError] = useState(false);
-
-  useEffect(() => {
-    setAvatarError(false);
-  }, [currentUser?.avatar]);
 
   async function handleLogout() {
     await logoutUser();
@@ -60,18 +54,18 @@ export function AccountSidebar() {
       {currentUser && (
         <div className="pb-4 border-b border-subtle space-y-3">
           <div className="flex items-center gap-3">
-            {currentUser.avatar && !avatarError ? (
-              <img
-                src={enhanceImageUrl(currentUser.avatar, 200, 90)}
-                alt={currentUser.fullName}
-                onError={() => setAvatarError(true)}
-                className="w-12 h-12 rounded-full object-cover border border-subtle shrink-0"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-full bg-client-soft text-client-primary flex items-center justify-center shrink-0">
-                <UserCircle className="w-7 h-7" />
-              </div>
-            )}
+            <SafeAvatar
+              src={currentUser.avatar}
+              alt={currentUser.fullName}
+              targetWidth={200}
+              quality={90}
+              className="w-12 h-12 rounded-full object-cover border border-subtle shrink-0"
+              fallback={
+                <div className="w-12 h-12 rounded-full bg-client-soft text-client-primary flex items-center justify-center shrink-0">
+                  <UserCircle className="w-7 h-7" />
+                </div>
+              }
+            />
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-bold text-ink truncate">
                 {currentUser.fullName}
@@ -84,14 +78,14 @@ export function AccountSidebar() {
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${tierBadge.cls}`}
+              className={`inline-flex items-center gap-1 h-6 px-2.5 rounded-full border text-[11px] font-semibold leading-none ${tierBadge.cls}`}
             >
               <Award className="w-3.5 h-3.5 shrink-0" />
               <span>{tierBadge.label}</span>
             </span>
             <Link
               href="/account"
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-client-soft border border-client-border text-client-primary hover:bg-client-border/40 text-[12px] font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
+              className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-client-soft border border-client-border text-client-primary hover:bg-client-border/40 text-[11px] font-bold leading-none tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40"
             >
               <Coins className="w-3.5 h-3.5 shrink-0" />
               <span>{loyaltyPoints.toLocaleString("vi-VN")} điểm</span>
