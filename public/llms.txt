@@ -3,15 +3,15 @@
 > Full-stack Vietnamese online travel agency (Mini-OTA) and RBAC Admin Portal built on Next.js 15 App Router, React 19, TypeScript 5.7, Prisma 6, PostgreSQL 16, Upstash Redis, and Google Gemini AI.
 
 - Live Production (Vercel `sin1`): https://travel-vn-kappa.vercel.app
-- Source Repository: https://github.com/giakiet22102006/TravelVN
+- Source Repository: https://github.com/giakietdev/TravelVN
 - OpenAPI 3.0.3 Specification (85 route handlers): /openapi.json
 
 ## Engineering Documentation
 
-- [Reviewer Guide](https://github.com/giakiet22102006/TravelVN/blob/main/docs/REVIEWER_GUIDE.md): 1-minute Docker Compose quickstart, 4-portal architecture diagram, seat-hold/late-payment sequence diagram, and 10-minute verification checklist.
-- [System Specifications](https://github.com/giakiet22102006/TravelVN/blob/main/docs/SPECIFICATIONS.md): Tech stack, 19 Prisma models, 85 API route handlers matrix, defense-in-depth security pipeline, caching, and SRE probes.
-- [Architectural Decision Records (12 ADRs)](https://github.com/giakiet22102006/TravelVN/blob/main/docs/DECISIONS.md): Key architectural choices and trade-offs across concurrency, payment webhooks, JWT separation, CSRF/CSP, Upstash Redis, AuditLog, and Gemini AI.
-- [Performance & Database Benchmark](https://github.com/giakiet22102006/TravelVN/blob/main/docs/PERFORMANCE.md): PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` benchmark guide (`scripts/benchmark.ts`), full index matrix, cache tags, bundle budget (~103 kB First Load JS), and Neon connection pooling.
+- [Reviewer Guide](https://github.com/giakietdev/TravelVN/blob/main/docs/REVIEWER_GUIDE.md): 1-minute Docker Compose quickstart, 4-portal architecture diagram, seat-hold/late-payment sequence diagram, and 10-minute verification checklist.
+- [System Specifications](https://github.com/giakietdev/TravelVN/blob/main/docs/SPECIFICATIONS.md): Tech stack, 19 Prisma models, 85 API route handlers matrix, defense-in-depth security pipeline, caching, and SRE probes.
+- [Architectural Decision Records (12 ADRs)](https://github.com/giakietdev/TravelVN/blob/main/docs/DECISIONS.md): Key architectural choices and trade-offs across concurrency, payment webhooks, JWT separation, CSRF/CSP, Upstash Redis, AuditLog, and Gemini AI.
+- [Performance & Database Benchmark](https://github.com/giakietdev/TravelVN/blob/main/docs/PERFORMANCE.md): PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` benchmark guide (`scripts/benchmark.ts`), full index matrix, cache tags, bundle budget (~103 kB First Load JS), and Neon connection pooling.
 
 ## Core Domain Capabilities
 

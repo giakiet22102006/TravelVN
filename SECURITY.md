@@ -22,6 +22,6 @@ TravelVN (`VN.TRAVEL`) áp dụng các lớp kiểm soát bảo mật từ biên
 
 Nếu bạn phát hiện lỗ hổng bảo mật trên **TravelVN**, vui lòng **không** mở GitHub Issue công khai.
 
-1. Sử dụng tính năng **Private Vulnerability Reporting** (tab *Security* → *Report a vulnerability*) hoặc liên hệ trực tiếp qua trang GitHub [@giakiet22102006](https://github.com/giakiet22102006).
+1. Sử dụng tính năng **Private Vulnerability Reporting** (tab *Security* → *Report a vulnerability*) hoặc liên hệ trực tiếp qua trang GitHub [@giakietdev](https://github.com/giakietdev).
 2. Đính kèm các bước tái hiện chi tiết, endpoint/file bị ảnh hưởng và mức độ tác động dự kiến.
 3. Maintainer sẽ phản hồi xác nhận trong vòng **48 giờ** và cung cấp kế hoạch khắc phục sau khi tái hiện thành công.

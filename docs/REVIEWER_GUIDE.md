@@ -10,7 +10,7 @@ Yêu cầu: Đã cài **Docker** & **Docker Compose** (hoặc Node.js `>= 20` + 
 
 ```bash
 # 1. Clone repo và tạo file môi trường mẫu
-git clone https://github.com/giakiet22102006/TravelVN.git
+git clone https://github.com/giakietdev/TravelVN.git
 cd TravelVN
 cp .env.example .env
 
