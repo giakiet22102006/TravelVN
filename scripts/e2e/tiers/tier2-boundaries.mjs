@@ -1762,4 +1762,85 @@ export const tier2Cases = [
       assert.equal(res.status, 200);
     },
   },
+
+  // =========================================================================
+  // M1: Milestone 1 Hardening Regressions (4 cases)
+  // =========================================================================
+  {
+    id: "T2-M1-01",
+    feature: "M1",
+    name: "GET /openapi.json returns 200 valid OpenAPI 3.0.3 JSON with Cache-Control",
+    async run({ baseUrl, assert }) {
+      const guest = createSession({ baseUrl, ip: freshIp() });
+      const res = await guest.get("/openapi.json");
+      assert.equal(res.status, 200);
+      assert.equal(res.json?.openapi, "3.0.3");
+      assert.ok(Object.keys(res.json?.paths || {}).length >= 85);
+      assert.ok(Boolean(res.headers.get("cache-control")));
+    },
+  },
+  {
+    id: "T2-M1-02",
+    feature: "M1",
+    name: "Anti-enumeration returns uniform 403 on non-existent order status & manual claim",
+    async run({ baseUrl, tracker, assert }) {
+      const guest = createSession({ baseUrl, ip: freshIp() });
+      const statusRes = await guest.get("/api/client/orders/OD99999999/status?phone=0999999999");
+      assert.equal(statusRes.status, 403);
+
+      const { session } = await registerFreshMember({ baseUrl, tracker });
+      const claimRes = await session.post("/api/client/orders/claim", {
+        mode: "link",
+        orderCode: "OD99999999",
+        phone: "0999999999",
+      });
+      assert.equal(claimRes.status, 403);
+    },
+  },
+  {
+    id: "T2-M1-03",
+    feature: "M1",
+    name: "Malformed JSON returns 400 (never 500) on coupons/validate and ai/chat",
+    async run({ baseUrl, assert }) {
+      const guest = createSession({ baseUrl, ip: freshIp() });
+      const couponRes = await guest.postRaw("/api/client/coupons/validate", "{bad");
+      assert.equal(couponRes.status, 400);
+
+      const chatRes = await guest.postRaw("/api/client/ai/chat", "{bad");
+      assert.equal(chatRes.status, 400);
+    },
+  },
+  {
+    id: "T2-M1-04",
+    feature: "M1",
+    name: "Admin-hidden review (INACTIVE) cannot be self-unhidden via POST reviews (403)",
+    async run({ baseUrl, prisma, tracker, assert }) {
+      const { tour } = await tracker.createEphemeralTour();
+      const { session, user } = await registerFreshMember({ baseUrl, tracker });
+
+      const hiddenReview = await prisma.review.create({
+        data: {
+          tourId: tour.id,
+          userId: user.id,
+          rating: 4,
+          comment: "Đánh giá ban đầu trước khi quản trị viên ẩn nội dung.",
+          status: "INACTIVE",
+          deleted: false,
+        },
+      });
+
+      const editRes = await session.post(`/api/client/tours/${tour.slug}/reviews`, {
+        reviewId: hiddenReview.id,
+        rating: 5,
+        comment: "Chuyến đi rất tuyệt vời, hướng dẫn viên nhiệt tình và lịch trình hợp lý.",
+      });
+      assert.equal(editRes.status, 403);
+
+      const dbReview = await prisma.review.findUnique({
+        where: { id: hiddenReview.id },
+        select: { status: true },
+      });
+      assert.equal(dbReview?.status, "INACTIVE");
+    },
+  },
 ];
