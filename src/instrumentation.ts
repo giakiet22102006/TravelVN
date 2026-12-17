@@ -1,10 +1,9 @@
 import type { Instrumentation } from "next";
+import { getValidatedEnv } from "@/lib/env";
 import { redactUrlSecrets } from "@/lib/logger";
 import { markShuttingDown } from "@/lib/runtime-state";
 
-const SIGNALS_REGISTERED_KEY = Symbol.for(
-  "travelvn.runtime.signalsRegistered"
-);
+const SIGNALS_REGISTERED_KEY = Symbol.for("travelvn.runtime.signalsRegistered");
 const SENSITIVE_HEADER_KEYS = new Set([
   "authorization",
   "cookie",
@@ -74,6 +73,9 @@ function registerNodeShutdownHooks(): void {
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Fail fast at runtime boot on missing/weak secrets or invalid URLs
+    // (automatically bypassed during `next build` when NEXT_PHASE === "phase-production-build").
+    getValidatedEnv();
     registerNodeShutdownHooks();
   }
 
@@ -85,8 +87,7 @@ export async function register(): Promise<void> {
   const Sentry = await import("@sentry/nextjs");
   Sentry.init({
     dsn,
-    environment:
-      process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || "development",
+    environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || "development",
     tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE || 0.1),
     // @sentry/nextjs v11 replaced `sendDefaultPii: false` with granular `dataCollection` controls
     dataCollection: {

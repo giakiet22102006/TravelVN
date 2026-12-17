@@ -4,15 +4,36 @@ import { ADMIN_TOKEN_COOKIE, verifyAdminToken } from "@/lib/jwt";
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const SAFE_REQUEST_ID_REGEX = /^[A-Za-z0-9._:/-]{4,128}$/;
 
-export function buildCspHeader(nonce: string): string {
+function resolveSentryConnectOrigin(sentryDsn?: string): string | null {
+  const trimmed = sentryDsn?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.origin;
+    }
+  } catch {
+    // Ignore malformed Sentry DSN so strict connect-src 'self' remains active
+  }
+  return null;
+}
+
+export function buildCspHeader(
+  nonce: string,
+  sentryDsn: string | undefined = process.env.NEXT_PUBLIC_SENTRY_DSN
+): string {
   const isDev = process.env.NODE_ENV === "development";
+  const sentryOrigin = resolveSentryConnectOrigin(sentryDsn);
+  const connectSrc = sentryOrigin ? `connect-src 'self' ${sentryOrigin}` : "connect-src 'self'";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://img.vietqr.io https://*.googleusercontent.com",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    connectSrc,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -21,8 +42,7 @@ export function buildCspHeader(nonce: string): string {
 }
 
 export function resolveRequestId(headers: Headers): string {
-  const candidate =
-    headers.get("x-request-id")?.trim() || headers.get("x-vercel-id")?.trim();
+  const candidate = headers.get("x-request-id")?.trim() || headers.get("x-vercel-id")?.trim();
   if (candidate && SAFE_REQUEST_ID_REGEX.test(candidate)) {
     return candidate;
   }
@@ -50,15 +70,9 @@ function collectAllowedOrigins(req: CsrfCheckRequest): Set<string> {
     allowed.add(req.nextUrl.origin.toLowerCase());
   }
 
-  const forwardedHost = req.headers
-    .get("x-forwarded-host")
-    ?.split(",")[0]
-    ?.trim();
+  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const host = forwardedHost || req.headers.get("host")?.trim();
-  const forwardedProto = req.headers
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim();
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
 
   if (host) {
     const cleanHost = host.toLowerCase();
