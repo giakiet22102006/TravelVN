@@ -67,7 +67,30 @@
 
 ---
 
-## 4. Nhật ký Quyết định & Tiến độ (Decision & Progress Log)
+## 4. Active Milestone — Milestone 2A: Production Audit & Showcase Polish (`AUD-1..5`)
+
+**Trạng thái:** `IN PROGRESS — Chốt phạm vi sau Production Web Audit Read-only trên https://travel-vn-kappa.vercel.app (giao Chat Lính thực thi)`
+
+### Baseline Audit Live (`2026-12-17`, commit `4d772f4` / `4fddc6f`)
+- **Google PageSpeed Insights:** Desktop **100 / 100 / 100 / 100** (FCP `0.3s`, LCP `0.6s`, TBT `20ms`, CLS `0`) · Mobile **99 / 100 / 100 / 100** (FCP `0.9s`, LCP `2.2s`, TBT `10ms`, CLS `0.005`)
+- **MDN HTTP Observatory:** Grade **`A+` (`125 / 100`, 12/12 passed)**
+- **WAVE (WebAIM):** AIM Score **`9.6 / 10`** (`0` Errors, `0` Contrast Errors, `21` Alerts *Very small text*)
+- **OpenGraph.xyz:** `0` Errors, `0` Warnings, `12` Good checks (trang chủ)
+- **Live Browser QA (Desktop `1440×900` & Mobile `390×844`):** `0` console errors, `0` HTTP ≥ 400, `0` horizontal overflow
+
+### Backlog Milestone 2A (`AUD-1..5`)
+
+| ID | Mức độ | Hạng mục | File mục tiêu | Trạng thái |
+| :--- | :-: | :--- | :--- | :---: |
+| **AUD-1** | **P1 (SEO)** | **Sửa lỗi kế thừa sai `canonical="/"` & đồng bộ Metadata/OG cho mọi trang công khai** (gỡ `alternates.canonical` khỏi root `layout.tsx`, chuyển về `(client)/page.tsx`, bổ sung `canonical` + `openGraph` + `title`/`description` cho `/tours`, `/tours/[slug]`, `/news`, `/news/[slug]`, `/contact`, `/privacy`, `/terms`) | `src/app/layout.tsx`, `src/app/(client)/page.tsx`, `tours/page.tsx`, `tours/[slug]/page.tsx`, `news/page.tsx`, `news/[slug]/page.tsx`, `contact/page.tsx`, `privacy/page.tsx`, `terms/page.tsx` | `[ ]` |
+| **AUD-2** | **P1 (UI)** | **Sửa lỗi cắt chữ rating (`5.0 (1)` → `5...`) trên `TourCard`** (nhất là lưới 3 cột "Tour Giờ Chót" card ~270px) bằng cách tối ưu bố cục hàng đáy để rating, sao khách sạn và số chỗ còn hiển thị gọn không cắt cụt | `src/components/client/TourCard.tsx` | `[ ]` |
+| **AUD-3** | **P1 (Perf)** | **Chặn tải quá khổ ảnh Unsplash `w=3840` (`817 KiB` dư thừa Desktop / `174 KiB` Mobile):** clamp `width` trong `getCdnLoader()` theo `targetWidth` (có tính HiDPI hợp lý, VD `Math.min(width, targetWidth * 2)` hoặc trần an toàn) và rà lại prop `sizes`/`targetWidth` của ảnh card & thumbnail Tour Detail | `src/components/client/SmartImage.tsx`, `src/components/client/TourCard.tsx`, các component gallery/thumbnail tour detail | `[ ]` |
+| **AUD-4** | **P2 (A11y)** | **Triệt tiêu 21 cảnh báo `Very small text` trên WAVE (đẩy AIM Score gần `10/10`):** nâng toàn bộ chữ `text-[10px]` / `text-[10.5px]` / `text-[11px]` hiển thị trên trang chủ & `TourCard` lên tối thiểu `text-[12px]` (vẫn giữ thẩm mỹ, không tràn card) | `TourCard.tsx`, `HomeDealSection.tsx`, `HomeHeroSearch.tsx`, `HomeNewsSection.tsx` (+ rà các component hiển thị trên `/` nếu còn `< 12px`) | `[ ]` |
+| **AUD-5** | **P2 (UX)** | **Đánh bóng 3 hạt sạn bố cục:** (1) Thanh 6 nút sort trên `/tours` Desktop nằm gọn 1 hàng không rớt lẻ `Khởi hành gần nhất`; (2) Select `Khởi Hành Tại:` trên Tour Detail cân chiều cao & căn giữa dọc chuẩn; (3) Thay fallback trắng trơn của `/news` bằng skeleton layout có cấu trúc | `src/components/client/tours-catalog/CatalogToolbar.tsx`, `src/components/client/tour-detail/DepartureBookingPanel.tsx`, `src/app/(client)/news/page.tsx` | `[ ]` |
+
+---
+
+## 5. Nhật ký Quyết định & Tiến độ (Decision & Progress Log)
 
 | Ngày | Sự kiện / Quyết định | Ghi chú / Bằng chứng |
 | :--- | :--- | :--- |
@@ -75,3 +98,4 @@
 | **2026-12-17** | Chốt North Star & Milestone 1 | Mục tiêu: Portfolio / Interview Showcase chuẩn Production-grade. Phạm vi Đợt 1: Dập lửa P0 + P1 & Vệ sinh Repo. Tạo `docs/LEAD_PLAYBOOK.md`, `docs/LEAD_STATUS.md`, `AGENTS.md` (`77fa996`). |
 | **2026-12-17** | Lập `/plan`, chốt Option A (`DIRECT_URL`) & chạy `/swarm` 3 Wave | Hoàn tất 17/17 hạng mục (`P0-1..7`, `P1-1..7`, `HYG-1..3`) qua 22 atomic commits sạch trên `main`. Pass 100% local gates (181/181 unit, `payment-webhook.ts` 100% lines), Docker Quickstart (`migrator` + `/openapi.json` `200`) & 133/133 API E2E (zero stock drift). |
 | **2026-12-17** | **Phát hành & Chốt đóng Milestone 1** | Thêm `PAYMENT_WEBHOOK_SECRET` & `DIRECT_URL` (type `Secret`) trên Vercel, áp migration `20261217000000_loyalty_seq_and_review_partial_unique` qua Neon non-pooler `DIRECT_URL`, push `origin/main` (`4d772f4`). CI run `49971669907` **5/5 jobs XANH** (Lint 38s, API E2E 2m25s, Playwright 2m34s, Docker Smoke 5m28s, Deploy 4s; 0 warnings). Live `https://travel-vn-kappa.vercel.app` PASS `/api/healthz` (200), `/api/health` (200, `db: connected`), `/openapi.json` (200, `126,861 B`). Dọn sạch 7 worktree/nhánh `swarm-w*`. |
+| **2026-12-17** | **Production Web Audit & Mở Milestone 2A (`AUD-1..5`)** | Chạy audit live 4 công cụ + Live UI QA (PageSpeed Desktop 100/100/100/100, Mobile 99/100/100/100, MDN Observatory A+ 125/100, WAVE 9.6/10, OpenGraph 0 lỗi). Soi ra 5 mục polish (`AUD-1..5`: SEO canonical trang con, cắt chữ rating, `SmartImage` `w=3840`, 21 WAVE very small text, 3 hạt sạn UI `/tours` & `/news`) và giao Chat Lính xử lý gọn trước khi tag `v1.0.0`. |
