@@ -1,10 +1,20 @@
-import { CouponDiscountType, type Coupon, type Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import {
-  evaluateCouponEligibility,
-  type CouponDefinition,
-} from "@/lib/knowledge/coupons";
+  CouponDiscountType,
+  OrderStatus,
+  PaymentStatus,
+  RefundStatus,
+  type Coupon,
+  type Prisma,
+} from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { evaluateCouponEligibility, type CouponDefinition } from "@/lib/knowledge/coupons";
 import type { MemberTier } from "@/types/ota";
+
+export interface CouponPricedItem {
+  tourId: string;
+  categoryId?: string;
+  lineTotal: number;
+}
 
 export interface DbCouponSummary extends CouponDefinition {
   id: string;
@@ -27,6 +37,7 @@ export interface ValidateDbCouponParams {
   paidOrderCount?: number;
   tourIds?: string[];
   categoryIds?: string[];
+  items?: CouponPricedItem[];
   tx?: Prisma.TransactionClient;
   now?: Date;
 }
@@ -60,8 +71,7 @@ function mapCouponRecord(row: Coupon): DbCouponSummary {
     code: row.code,
     title: row.title,
     description: row.description,
-    discountType:
-      row.discountType === CouponDiscountType.PERCENT ? "percent" : "fixed",
+    discountType: row.discountType === CouponDiscountType.PERCENT ? "percent" : "fixed",
     value: row.value,
     maxDiscountVND: row.maxDiscountVND,
     minOrderVND: row.minOrderVND,
@@ -78,37 +88,82 @@ function mapCouponRecord(row: Coupon): DbCouponSummary {
   };
 }
 
-function computeDiscountAmount(
-  coupon: DbCouponSummary,
-  subTotal: number
-): number {
+function computeDiscountAmount(coupon: DbCouponSummary, subTotal: number): number {
   if (!Number.isFinite(subTotal) || subTotal <= 0) return 0;
   const rawDiscount =
-    coupon.discountType === "fixed"
-      ? coupon.value
-      : Math.round((subTotal * coupon.value) / 100);
+    coupon.discountType === "fixed" ? coupon.value : Math.round((subTotal * coupon.value) / 100);
   return Math.min(rawDiscount, coupon.maxDiscountVND, subTotal);
 }
 
-function checkCouponScopeAndWindow(
+export async function countUserEligiblePaidOrders(
+  client: Prisma.TransactionClient | typeof prisma,
+  userId: string
+): Promise<number> {
+  return client.order.count({
+    where: {
+      userId,
+      deleted: false,
+      status: OrderStatus.APPROVED,
+      paymentStatus: PaymentStatus.PAID,
+      refundStatus: { not: RefundStatus.REFUNDED },
+    },
+  });
+}
+
+function computeScopedItemsSubTotal(
   coupon: DbCouponSummary,
-  params: ValidateDbCouponParams,
-  now: Date
-): { ok: true } | { ok: false; status: number; reason: string } {
-  if (coupon.startsAt && coupon.startsAt > now) {
-    return { ok: false, status: 400, reason: "Mã giảm giá chưa đến thời gian áp dụng." };
+  items: CouponPricedItem[]
+): { ok: true; eligibleSubTotal: number } | { ok: false; status: number; reason: string } {
+  const hasTourScope = coupon.applicableTourIds.length > 0;
+  const hasCategoryScope = coupon.applicableCategoryIds.length > 0;
+  const allowedTours = new Set(coupon.applicableTourIds);
+  const allowedCategories = new Set(coupon.applicableCategoryIds);
+
+  let eligibleSubTotal = 0;
+  let anyTourMatch = !hasTourScope;
+  let anyCategoryMatch = !hasCategoryScope;
+
+  for (const item of items) {
+    const tourOk = !hasTourScope || allowedTours.has(item.tourId);
+    const catOk =
+      !hasCategoryScope || Boolean(item.categoryId && allowedCategories.has(item.categoryId));
+    if (tourOk) anyTourMatch = true;
+    if (catOk) anyCategoryMatch = true;
+    if (tourOk && catOk && Number.isFinite(item.lineTotal) && item.lineTotal > 0) {
+      eligibleSubTotal += item.lineTotal;
+    }
   }
-  if (coupon.expiresAt && coupon.expiresAt < now) {
-    return { ok: false, status: 400, reason: "Mã giảm giá đã hết hạn sử dụng." };
+
+  if (eligibleSubTotal > 0) {
+    return { ok: true, eligibleSubTotal };
   }
-  if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
-    return { ok: false, status: 409, reason: "Mã giảm giá đã hết lượt sử dụng." };
+
+  if (!anyTourMatch) {
+    return {
+      ok: false,
+      status: 400,
+      reason: "Mã giảm giá không áp dụng cho tour đã chọn.",
+    };
   }
-  if (
-    coupon.applicableTourIds.length > 0 &&
-    params.tourIds &&
-    params.tourIds.length > 0
-  ) {
+  if (!anyCategoryMatch) {
+    return {
+      ok: false,
+      status: 400,
+      reason: "Mã giảm giá không áp dụng cho danh mục tour đã chọn.",
+    };
+  }
+  return {
+    ok: false,
+    status: 400,
+    reason: "Mã giảm giá không áp dụng cho các tour đã chọn.",
+  };
+}
+
+function checkLegacyScopeIds(
+  coupon: DbCouponSummary,
+  params: ValidateDbCouponParams
+): { ok: true; eligibleSubTotal: number } | { ok: false; status: number; reason: string } {
+  if (coupon.applicableTourIds.length > 0 && params.tourIds?.length) {
     const allowed = new Set(coupon.applicableTourIds);
     if (!params.tourIds.some((id) => allowed.has(id))) {
       return {
@@ -118,11 +173,7 @@ function checkCouponScopeAndWindow(
       };
     }
   }
-  if (
-    coupon.applicableCategoryIds.length > 0 &&
-    params.categoryIds &&
-    params.categoryIds.length > 0
-  ) {
+  if (coupon.applicableCategoryIds.length > 0 && params.categoryIds?.length) {
     const allowed = new Set(coupon.applicableCategoryIds);
     if (!params.categoryIds.some((id) => allowed.has(id))) {
       return {
@@ -132,7 +183,43 @@ function checkCouponScopeAndWindow(
       };
     }
   }
-  return { ok: true };
+  return { ok: true, eligibleSubTotal: params.subTotal };
+}
+
+function checkCouponScopeAndWindow(
+  coupon: DbCouponSummary,
+  params: ValidateDbCouponParams,
+  now: Date
+): { ok: true; eligibleSubTotal: number } | { ok: false; status: number; reason: string } {
+  if (coupon.startsAt && coupon.startsAt > now) {
+    return {
+      ok: false,
+      status: 400,
+      reason: "Mã giảm giá chưa đến thời gian áp dụng.",
+    };
+  }
+  if (coupon.expiresAt && coupon.expiresAt < now) {
+    return {
+      ok: false,
+      status: 400,
+      reason: "Mã giảm giá đã hết hạn sử dụng.",
+    };
+  }
+  if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+    return {
+      ok: false,
+      status: 409,
+      reason: "Mã giảm giá đã hết lượt sử dụng.",
+    };
+  }
+
+  const hasScope = coupon.applicableTourIds.length > 0 || coupon.applicableCategoryIds.length > 0;
+
+  if (hasScope && params.items?.length) {
+    return computeScopedItemsSubTotal(coupon, params.items);
+  }
+
+  return checkLegacyScopeIds(coupon, params);
 }
 
 export async function findActiveCouponInDb(
@@ -164,14 +251,12 @@ export async function listActivePublicCouponsInDb(
     orderBy: [{ createdAt: "asc" }],
   });
 
-  return rows
-    .map(mapCouponRecord)
-    .filter((c) => {
-      if (c.startsAt && c.startsAt > now) return false;
-      if (c.expiresAt && c.expiresAt < now) return false;
-      if (c.usageLimit !== null && c.usedCount >= c.usageLimit) return false;
-      return true;
-    });
+  return rows.map(mapCouponRecord).filter((c) => {
+    if (c.startsAt && c.startsAt > now) return false;
+    if (c.expiresAt && c.expiresAt < now) return false;
+    if (c.usageLimit !== null && c.usedCount >= c.usageLimit) return false;
+    return true;
+  });
 }
 
 export async function validateAndCalculateDbCoupon(
@@ -217,8 +302,9 @@ export async function validateAndCalculateDbCoupon(
     };
   }
 
+  const eligibleSubTotal = scopeCheck.eligibleSubTotal;
   const eligibility = evaluateCouponEligibility(coupon, {
-    subTotal: params.subTotal,
+    subTotal: eligibleSubTotal,
     isAuthenticated: params.isAuthenticated,
     memberTier: params.memberTier,
     paidOrderCount: params.paidOrderCount,
@@ -242,7 +328,7 @@ export async function validateAndCalculateDbCoupon(
     };
   }
 
-  const discount = computeDiscountAmount(coupon, params.subTotal);
+  const discount = computeDiscountAmount(coupon, eligibleSubTotal);
   return {
     valid: true,
     normalizedCode: normalized,
@@ -300,4 +386,42 @@ export async function releaseCouponUsageTx(
       usedCount: { decrement: 1 },
     },
   });
+}
+
+/**
+ * Re-claims a coupon usage slot under a row-level `FOR UPDATE` lock when a
+ * previously cancelled unpaid order is reopened (admin reopen or late webhook).
+ */
+export async function reclaimCouponUsageOnReopenTx(
+  tx: Prisma.TransactionClient,
+  couponCode: string | null | undefined,
+  options?: { enforceLimit?: boolean }
+): Promise<boolean> {
+  const normalized = couponCode?.trim().toUpperCase();
+  if (!normalized) return true;
+
+  await tx.$executeRaw`SELECT "id" FROM "Coupon" WHERE "code" = ${normalized} FOR UPDATE`;
+
+  const row = await tx.coupon.findUnique({
+    where: { code: normalized },
+    select: { id: true, usageLimit: true, usedCount: true },
+  });
+
+  if (!row) {
+    return true;
+  }
+
+  if (
+    options?.enforceLimit !== false &&
+    row.usageLimit !== null &&
+    row.usedCount >= row.usageLimit
+  ) {
+    return false;
+  }
+
+  await tx.coupon.update({
+    where: { id: row.id },
+    data: { usedCount: { increment: 1 } },
+  });
+  return true;
 }

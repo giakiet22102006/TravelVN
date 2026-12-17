@@ -9,9 +9,11 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
+  countUserEligiblePaidOrders,
   findActiveCouponInDb,
   reserveCouponUsageTx,
   validateAndCalculateDbCoupon,
+  type CouponPricedItem,
 } from "@/lib/coupons-service";
 import {
   calculateMaxRedeemablePoints,
@@ -22,10 +24,7 @@ import {
 } from "@/lib/loyalty";
 import { ORDER_HOLD_TTL_MS } from "@/lib/order-holds";
 import type { OrderPassengerInput } from "@/types/ota";
-import {
-  OrderValidationError,
-  type ValidatedOrderInput,
-} from "@/lib/orders/order-errors";
+import { OrderValidationError, type ValidatedOrderInput } from "@/lib/orders/order-errors";
 import { reserveAndSnapshotOrderItems } from "@/lib/orders/order-reservation";
 
 interface FreshMember {
@@ -73,13 +72,32 @@ async function fetchActiveMember(
     : null;
 
   if (requestedRedeemPoints > 0 && !freshUser) {
-    throw new OrderValidationError(
-      "Tài khoản thành viên không khả dụng để đổi điểm",
-      403
-    );
+    throw new OrderValidationError("Tài khoản thành viên không khả dụng để đổi điểm", 403);
   }
 
   return freshUser;
+}
+
+function buildPricedItemsFromSnapshots(
+  snapshotItems: Prisma.OrderItemCreateWithoutOrderInput[],
+  categoryByTourId: Map<string, string>
+): CouponPricedItem[] {
+  const pricedItems: CouponPricedItem[] = [];
+  for (const item of snapshotItems) {
+    const tourId = (item.tour as { connect?: { id?: string } } | undefined)?.connect?.id;
+    if (!tourId) continue;
+    const lineTotal =
+      (item.quantityAdult ?? 0) * (item.priceNewAdult ?? 0) +
+      (item.quantityChild ?? 0) * (item.priceNewChild ?? 0) +
+      (item.quantityBaby ?? 0) * (item.priceNewBaby ?? 0) +
+      (item.singleRoomCount ?? 0) * (item.singleRoomSurcharge ?? 0);
+    pricedItems.push({
+      tourId,
+      categoryId: categoryByTourId.get(tourId),
+      lineTotal,
+    });
+  }
+  return pricedItems;
 }
 
 async function resolveCouponDiscount(
@@ -87,7 +105,8 @@ async function resolveCouponDiscount(
   couponRaw: string,
   subTotal: number,
   freshUser: FreshMember | null,
-  tourIds: string[]
+  tourIds: string[],
+  snapshotItems: Prisma.OrderItemCreateWithoutOrderInput[]
 ): Promise<{ discount: number; normalizedCode: string | null }> {
   const normalized = couponRaw.trim().toUpperCase();
   if (!normalized) {
@@ -96,34 +115,24 @@ async function resolveCouponDiscount(
 
   const couponMeta = await findActiveCouponInDb(normalized, tx);
   const needsPaidCount =
-    Boolean(freshUser) &&
-    Boolean(couponMeta?.minTier) &&
-    Boolean(couponMeta?.allowPaidOrderBypass);
+    Boolean(freshUser) && Boolean(couponMeta?.minTier) && Boolean(couponMeta?.allowPaidOrderBypass);
 
   const [paidOrderCount, tourRows] = await Promise.all([
     needsPaidCount && freshUser
-      ? tx.order.count({
-          where: {
-            userId: freshUser.id,
-            deleted: false,
-            status: OrderStatus.APPROVED,
-            paymentStatus: PaymentStatus.PAID,
-            refundStatus: { not: RefundStatus.REFUNDED },
-          },
-        })
+      ? countUserEligiblePaidOrders(tx, freshUser.id)
       : Promise.resolve(0),
     tourIds.length > 0
       ? tx.tour.findMany({
           where: { id: { in: tourIds } },
-          select: { categoryId: true },
+          select: { id: true, categoryId: true },
         })
       : Promise.resolve([]),
   ]);
 
+  const categoryByTourId = new Map(tourRows.map((t) => [t.id, t.categoryId]));
   const categoryIds = Array.from(new Set(tourRows.map((t) => t.categoryId)));
-  const memberTier = freshUser
-    ? computeMemberTier(freshUser.lifetimePoints).tier
-    : null;
+  const pricedItems = buildPricedItemsFromSnapshots(snapshotItems, categoryByTourId);
+  const memberTier = freshUser ? computeMemberTier(freshUser.lifetimePoints).tier : null;
 
   const res = await validateAndCalculateDbCoupon({
     rawCode: normalized,
@@ -133,6 +142,7 @@ async function resolveCouponDiscount(
     paidOrderCount,
     tourIds,
     categoryIds,
+    items: pricedItems.length > 0 ? pricedItems : undefined,
     tx,
   });
 
@@ -146,10 +156,7 @@ async function resolveCouponDiscount(
   if (res.couponId) {
     const reserved = await reserveCouponUsageTx(tx, res.couponId);
     if (!reserved) {
-      throw new OrderValidationError(
-        "Mã giảm giá vừa hết lượt sử dụng, vui lòng thử mã khác",
-        409
-      );
+      throw new OrderValidationError("Mã giảm giá vừa hết lượt sử dụng, vui lòng thử mã khác", 409);
     }
   }
 
@@ -168,10 +175,7 @@ function validateRedeemablePoints(
     return { pointsRedeemed: 0, pointsDiscount: 0 };
   }
 
-  const maxBySubTotal = calculateMaxRedeemablePoints(
-    postCouponSubTotal,
-    Number.MAX_SAFE_INTEGER
-  );
+  const maxBySubTotal = calculateMaxRedeemablePoints(postCouponSubTotal, Number.MAX_SAFE_INTEGER);
   if (requestedRedeemPoints > maxBySubTotal) {
     throw new OrderValidationError(
       postCouponSubTotal === 0
@@ -181,10 +185,7 @@ function validateRedeemablePoints(
     );
   }
 
-  const maxRedeemable = calculateMaxRedeemablePoints(
-    postCouponSubTotal,
-    freshUser.loyaltyPoints
-  );
+  const maxRedeemable = calculateMaxRedeemablePoints(postCouponSubTotal, freshUser.loyaltyPoints);
   if (requestedRedeemPoints > maxRedeemable) {
     throw new InsufficientPointsError();
   }
@@ -205,9 +206,7 @@ async function generateNextOrderCode(
     select: { code: true },
   });
 
-  const lastNumber = latestOrder
-    ? parseInt(latestOrder.code.replace(/^OD/, ""), 10) || 0
-    : 0;
+  const lastNumber = latestOrder ? parseInt(latestOrder.code.replace(/^OD/, ""), 10) || 0 : 0;
   const baseCode = `OD${String(lastNumber + 1).padStart(6, "0")}`;
   return attempt === 2 ? `${baseCode}${randomUpperAlnum(2)}` : baseCode;
 }
@@ -230,32 +229,24 @@ async function createOrderInTransaction(
   createdOrder: CreatedOrderWithItems;
   allOrderPassengers: OrderPassengerInput[];
 }> {
-  const { subTotal, snapshotItems, allOrderPassengers } =
-    await reserveAndSnapshotOrderItems(
-      tx,
-      input.itemsInput,
-      input.validatedPassengers
-    );
-
-  const freshUser = await fetchActiveMember(
+  const { subTotal, snapshotItems, allOrderPassengers } = await reserveAndSnapshotOrderItems(
     tx,
-    currentUserId,
-    input.requestedRedeemPoints
+    input.itemsInput,
+    input.validatedPassengers
   );
 
+  const freshUser = await fetchActiveMember(tx, currentUserId, input.requestedRedeemPoints);
+
   const requestedTourIds = Array.from(
-    new Set(
-      input.itemsInput
-        .map((item) => String(item.tourId || "").trim())
-        .filter(Boolean)
-    )
+    new Set(input.itemsInput.map((item) => String(item.tourId || "").trim()).filter(Boolean))
   );
   const { discount, normalizedCode } = await resolveCouponDiscount(
     tx,
     input.couponRaw,
     subTotal,
     freshUser,
-    requestedTourIds
+    requestedTourIds,
+    snapshotItems
   );
 
   const postCouponSubTotal = Math.max(0, subTotal - discount);
@@ -267,9 +258,7 @@ async function createOrderInTransaction(
   const total = Math.max(0, postCouponSubTotal - pointsDiscount);
   const nextCode = await generateNextOrderCode(tx, attempt);
   const expiresAt =
-    input.paymentMethod === PaymentMethod.CASH
-      ? null
-      : new Date(Date.now() + ORDER_HOLD_TTL_MS);
+    input.paymentMethod === PaymentMethod.CASH ? null : new Date(Date.now() + ORDER_HOLD_TTL_MS);
 
   const createdOrder = await tx.order.create({
     data: {

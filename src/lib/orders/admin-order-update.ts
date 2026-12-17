@@ -8,7 +8,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { restoreOrderInventory } from "@/lib/admin-api";
 import { reserveOrderItemStock } from "@/lib/order-holds";
-import { releaseCouponUsageTx } from "@/lib/coupons-service";
+import { reclaimCouponUsageOnReopenTx, releaseCouponUsageTx } from "@/lib/coupons-service";
 import {
   awardOrderPointsIfEligibleTx,
   refundRedeemedPointsIfAnyTx,
@@ -25,9 +25,7 @@ import {
 export { OrderUpdateError, parseOrderUpdateInput } from "./admin-order-parsing";
 
 type OrderWithItems = NonNullable<
-  Awaited<
-    ReturnType<typeof prisma.order.findFirst<{ include: { items: true } }>>
-  >
+  Awaited<ReturnType<typeof prisma.order.findFirst<{ include: { items: true } }>>>
 >;
 
 export async function approveCancelRequestTx(
@@ -36,10 +34,7 @@ export async function approveCancelRequestTx(
   adminId: string
 ) {
   if (existing.cancelRequestStatus !== CancelRequestStatus.REQUESTED) {
-    throw new OrderUpdateError(
-      "Đơn hàng không có yêu cầu hủy đang chờ duyệt.",
-      409
-    );
+    throw new OrderUpdateError("Đơn hàng không có yêu cầu hủy đang chờ duyệt.", 409);
   }
 
   const startOfToday = new Date();
@@ -52,12 +47,11 @@ export async function approveCancelRequestTx(
     await restoreOrderInventory(tx, restorableItems);
   }
   await revokeEarnedPointsOnRefundTx(tx, existing.id);
-  await refundRedeemedPointsIfAnyTx(
-    tx,
-    existing.id,
-    "Hoàn điểm do duyệt yêu cầu hủy tour"
-  );
-  if (existing.paymentStatus === PaymentStatus.UNPAID) {
+  await refundRedeemedPointsIfAnyTx(tx, existing.id, "Hoàn điểm do duyệt yêu cầu hủy tour");
+  if (
+    existing.status !== OrderStatus.CANCELLED &&
+    existing.paymentStatus === PaymentStatus.UNPAID
+  ) {
     await releaseCouponUsageTx(tx, existing.couponCode);
   }
 
@@ -93,10 +87,7 @@ export async function rejectCancelRequestTx(
   adminId: string
 ) {
   if (existing.cancelRequestStatus !== CancelRequestStatus.REQUESTED) {
-    throw new OrderUpdateError(
-      "Đơn hàng không có yêu cầu hủy đang chờ duyệt.",
-      409
-    );
+    throw new OrderUpdateError("Đơn hàng không có yêu cầu hủy đang chờ duyệt.", 409);
   }
 
   const resetRefund =
@@ -132,11 +123,7 @@ async function syncInventoryOnOrderTransitionTx(
 ) {
   if (existing.status !== "CANCELLED" && nextStatus === "CANCELLED") {
     await restoreOrderInventory(tx, existing.items);
-    await refundRedeemedPointsIfAnyTx(
-      tx,
-      existing.id,
-      "Hoàn điểm do Admin hủy đơn"
-    );
+    await refundRedeemedPointsIfAnyTx(tx, existing.id, "Hoàn điểm do Admin hủy đơn");
     if (existing.paymentStatus === PaymentStatus.UNPAID) {
       await releaseCouponUsageTx(tx, existing.couponCode);
     }
@@ -159,6 +146,18 @@ async function syncInventoryOnOrderTransitionTx(
     if (!ok) {
       throw new OrderUpdateError(
         `Tour "${item.name}" không còn đủ chỗ trống để kích hoạt lại đơn hàng`,
+        409
+      );
+    }
+  }
+
+  if (existing.couponCode && existing.paymentStatus === PaymentStatus.UNPAID) {
+    const couponReclaimed = await reclaimCouponUsageOnReopenTx(tx, existing.couponCode, {
+      enforceLimit: true,
+    });
+    if (!couponReclaimed) {
+      throw new OrderUpdateError(
+        `Mã giảm giá "${existing.couponCode}" đã hết lượt sử dụng, không thể kích hoạt lại đơn hàng.`,
         409
       );
     }
@@ -190,8 +189,7 @@ function buildOrderTransitionPatches(
         : {};
 
   const paidAtUpdate =
-    existing.paymentStatus !== PaymentStatus.PAID &&
-    paymentStatus === PaymentStatus.PAID
+    existing.paymentStatus !== PaymentStatus.PAID && paymentStatus === PaymentStatus.PAID
       ? { paidAt: existing.paidAt ?? new Date() }
       : {};
 
@@ -228,11 +226,7 @@ export async function applyStandardOrderUpdateTx(
 
   await syncInventoryOnOrderTransitionTx(tx, existing, nextStatus);
 
-  const transitionPatches = buildOrderTransitionPatches(
-    existing,
-    nextStatus,
-    paymentStatus
-  );
+  const transitionPatches = buildOrderTransitionPatches(existing, nextStatus, paymentStatus);
 
   const savedOrder = await tx.order.update({
     where: { id: existing.id },
@@ -243,9 +237,7 @@ export async function applyStandardOrderUpdateTx(
       note,
       paymentMethod,
       paymentStatus,
-      ...(nextRefundStatus !== undefined
-        ? { refundStatus: nextRefundStatus }
-        : {}),
+      ...(nextRefundStatus !== undefined ? { refundStatus: nextRefundStatus } : {}),
       status: nextStatus,
       ...transitionPatches,
       updatedById: adminId,
@@ -279,10 +271,7 @@ export async function applyStandardOrderUpdateTx(
     return { item: savedOrder, emailKind };
   }
 
-  if (
-    nextStatus === OrderStatus.APPROVED &&
-    paymentStatus === PaymentStatus.PAID
-  ) {
+  if (nextStatus === OrderStatus.APPROVED && paymentStatus === PaymentStatus.PAID) {
     const award = await awardOrderPointsIfEligibleTx(tx, existing.id);
     if (award.awarded) {
       return {
