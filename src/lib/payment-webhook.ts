@@ -1,8 +1,9 @@
 import crypto from "crypto";
-import { OrderStatus, PaymentStatus, RefundStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus, type Prisma, RefundStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { awardOrderPointsIfEligibleTx } from "@/lib/loyalty";
+import { checkRateLimitAsync } from "@/lib/rate-limit";
 import {
   LatePaidRollbackError,
   logInvalidSignatureAttempt,
@@ -10,6 +11,7 @@ import {
   parseWebhookJson,
   sendWebhookConfirmationEmail,
   upsertWebhookLog,
+  type ParsedWebhookFields,
   type WebhookTxResult,
 } from "./payment-webhook-helpers";
 import {
@@ -20,30 +22,22 @@ import {
 export { reconcileRedeemedPointsOnReopenTx } from "./payment-webhook-reconcile";
 
 export function getPaymentWebhookSecret(): string {
-  const secret =
-    process.env.PAYMENT_WEBHOOK_SECRET || process.env.JWT_SECRET;
-  if (secret) {
-    return secret;
+  const dedicated = process.env.PAYMENT_WEBHOOK_SECRET?.trim();
+  if (dedicated) {
+    return dedicated;
   }
   if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "PAYMENT_WEBHOOK_SECRET or JWT_SECRET must be configured in production"
-    );
+    throw new Error("PAYMENT_WEBHOOK_SECRET must be configured in production");
   }
-  return "dev-payment-webhook-secret";
+  const fallback = process.env.JWT_SECRET?.trim();
+  return fallback || "dev-payment-webhook-secret";
 }
 
 export function signWebhookPayload(rawBody: string): string {
-  return crypto
-    .createHmac("sha256", getPaymentWebhookSecret())
-    .update(rawBody)
-    .digest("hex");
+  return crypto.createHmac("sha256", getPaymentWebhookSecret()).update(rawBody).digest("hex");
 }
 
-export function verifyWebhookSignature(
-  rawBody: string,
-  providedSig: string
-): boolean {
+export function verifyWebhookSignature(rawBody: string, providedSig: string): boolean {
   const normalized = providedSig.trim().replace(/^sha256=/i, "");
   if (!/^[0-9a-f]+$/i.test(normalized) || normalized.length % 2 !== 0) {
     return false;
@@ -61,10 +55,7 @@ export function verifyWebhookSignature(
 }
 
 export function isPaymentSandboxEnabled(): boolean {
-  return (
-    process.env.ENABLE_PAYMENT_SANDBOX === "true" ||
-    process.env.NODE_ENV !== "production"
-  );
+  return process.env.ENABLE_PAYMENT_SANDBOX === "true" || process.env.NODE_ENV !== "production";
 }
 
 export interface WebhookProcessResult {
@@ -72,18 +63,170 @@ export interface WebhookProcessResult {
   body: Record<string, unknown>;
 }
 
+export interface WebhookProcessOptions {
+  clientIp?: string;
+}
+
+async function handleInvalidWebhookSignature(
+  parsed: Record<string, unknown> | null,
+  rawBody: string,
+  clientIp?: string
+): Promise<WebhookProcessResult> {
+  let shouldLog = true;
+  if (clientIp) {
+    const invalidBucket = await checkRateLimitAsync(
+      `webhook:payment-invalid:${clientIp}`,
+      10,
+      5 * 60_000
+    );
+    shouldLog = invalidBucket.allowed;
+  }
+
+  if (shouldLog) {
+    await logInvalidSignatureAttempt(parsed, Buffer.byteLength(rawBody, "utf8"));
+  }
+
+  return {
+    status: 401,
+    body: { message: "Chữ ký webhook không hợp lệ" },
+  };
+}
+
+async function processWebhookInTx(
+  tx: Prisma.TransactionClient,
+  fields: ParsedWebhookFields
+): Promise<WebhookTxResult> {
+  const { eventId, orderCode, amount, provider, payloadJson } = fields;
+
+  await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "code" = ${orderCode} AND "deleted" = false FOR UPDATE`;
+
+  const existingLog = await tx.paymentWebhookLog.findUnique({
+    where: { eventId },
+  });
+  if (existingLog?.signatureValid) {
+    return {
+      status: 200,
+      body: { ok: true, duplicate: true, outcome: existingLog.outcome },
+      shouldRevalidate: false,
+    };
+  }
+
+  const order = await tx.order.findFirst({
+    where: { code: orderCode, deleted: false },
+    include: { items: true },
+  });
+
+  if (!order) {
+    await upsertWebhookLog(tx, {
+      provider,
+      eventId,
+      orderCode,
+      amount,
+      signatureValid: true,
+      outcome: "ORDER_NOT_FOUND",
+      payload: payloadJson,
+    });
+    return {
+      status: 404,
+      body: {
+        ok: false,
+        outcome: "ORDER_NOT_FOUND",
+        message: "Không tìm thấy đơn hàng",
+      },
+      shouldRevalidate: false,
+    };
+  }
+
+  if (amount < order.total) {
+    await upsertWebhookLog(tx, {
+      provider,
+      eventId,
+      orderCode,
+      amount,
+      signatureValid: true,
+      outcome: "INSUFFICIENT_AMOUNT",
+      payload: payloadJson,
+    });
+    return {
+      status: 400,
+      body: {
+        ok: false,
+        outcome: "INSUFFICIENT_AMOUNT",
+        message: "Số tiền thanh toán chưa đủ tổng đơn hàng",
+      },
+      shouldRevalidate: false,
+    };
+  }
+
+  if (order.paymentStatus === PaymentStatus.PAID) {
+    await upsertWebhookLog(tx, {
+      provider,
+      eventId,
+      orderCode,
+      amount,
+      signatureValid: true,
+      outcome: "ALREADY_PAID",
+      payload: payloadJson,
+    });
+    return {
+      status: 200,
+      body: { ok: true, duplicate: true, outcome: "ALREADY_PAID" },
+      shouldRevalidate: false,
+    };
+  }
+
+  if (order.status === OrderStatus.CANCELLED) {
+    return reopenCancelledOrderOnLatePaidTx(tx, order, fields);
+  }
+
+  const updated = await tx.order.update({
+    where: { id: order.id },
+    data: {
+      status: OrderStatus.APPROVED,
+      paymentStatus: PaymentStatus.PAID,
+      refundStatus: RefundStatus.NONE,
+      paidAt: new Date(),
+      paymentRef: eventId,
+    },
+  });
+
+  await awardOrderPointsIfEligibleTx(tx, updated.id);
+
+  await upsertWebhookLog(tx, {
+    provider,
+    eventId,
+    orderCode,
+    amount,
+    signatureValid: true,
+    outcome: "PAID_APPROVED",
+    payload: payloadJson,
+  });
+
+  return {
+    status: 200,
+    body: { ok: true, outcome: "PAID_APPROVED", orderCode },
+    shouldRevalidate: true,
+    emailTarget: {
+      to: updated.email,
+      orderCode: updated.code,
+      fullName: updated.fullName,
+      phone: updated.phone,
+      total: updated.total,
+      paymentStatus: updated.paymentStatus,
+      items: order.items,
+    },
+  };
+}
+
 export async function processSignedPaymentWebhook(
   rawBody: string,
-  signatureHeader: string
+  signatureHeader: string,
+  options?: WebhookProcessOptions
 ): Promise<WebhookProcessResult> {
   const parsed = parseWebhookJson(rawBody);
 
   if (!verifyWebhookSignature(rawBody, signatureHeader)) {
-    await logInvalidSignatureAttempt(parsed);
-    return {
-      status: 401,
-      body: { message: "Chữ ký webhook không hợp lệ" },
-    };
+    return handleInvalidWebhookSignature(parsed, rawBody, options?.clientIp);
   }
 
   if (!parsed) {
@@ -103,130 +246,10 @@ export async function processSignedPaymentWebhook(
     };
   }
 
-  const { eventId, orderCode, amount, provider, payloadJson } = fields;
-
-  const existing = await prisma.paymentWebhookLog.findUnique({
-    where: { eventId },
-  });
-  if (existing && existing.signatureValid) {
-    return {
-      status: 200,
-      body: { ok: true, duplicate: true, outcome: existing.outcome },
-    };
-  }
-
   let txResult: WebhookTxResult;
 
   try {
-    txResult = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "code" = ${orderCode} AND "deleted" = false FOR UPDATE`;
-
-      const order = await tx.order.findFirst({
-        where: { code: orderCode, deleted: false },
-        include: { items: true },
-      });
-
-      if (!order) {
-        await upsertWebhookLog(tx, {
-          provider,
-          eventId,
-          orderCode,
-          amount,
-          signatureValid: true,
-          outcome: "ORDER_NOT_FOUND",
-          payload: payloadJson,
-        });
-        return {
-          status: 404,
-          body: {
-            ok: false,
-            outcome: "ORDER_NOT_FOUND",
-            message: "Không tìm thấy đơn hàng",
-          },
-          shouldRevalidate: false,
-        };
-      }
-
-      if (amount < order.total) {
-        await upsertWebhookLog(tx, {
-          provider,
-          eventId,
-          orderCode,
-          amount,
-          signatureValid: true,
-          outcome: "INSUFFICIENT_AMOUNT",
-          payload: payloadJson,
-        });
-        return {
-          status: 400,
-          body: {
-            ok: false,
-            outcome: "INSUFFICIENT_AMOUNT",
-            message: "Số tiền thanh toán chưa đủ tổng đơn hàng",
-          },
-          shouldRevalidate: false,
-        };
-      }
-
-      if (order.paymentStatus === PaymentStatus.PAID) {
-        await upsertWebhookLog(tx, {
-          provider,
-          eventId,
-          orderCode,
-          amount,
-          signatureValid: true,
-          outcome: "ALREADY_PAID",
-          payload: payloadJson,
-        });
-        return {
-          status: 200,
-          body: { ok: true, duplicate: true, outcome: "ALREADY_PAID" },
-          shouldRevalidate: false,
-        };
-      }
-
-      if (order.status !== OrderStatus.CANCELLED) {
-        const updated = await tx.order.update({
-          where: { id: order.id },
-          data: {
-            status: OrderStatus.APPROVED,
-            paymentStatus: PaymentStatus.PAID,
-            refundStatus: RefundStatus.NONE,
-            paidAt: new Date(),
-            paymentRef: eventId,
-          },
-        });
-
-        await awardOrderPointsIfEligibleTx(tx, updated.id);
-
-        await upsertWebhookLog(tx, {
-          provider,
-          eventId,
-          orderCode,
-          amount,
-          signatureValid: true,
-          outcome: "PAID_APPROVED",
-          payload: payloadJson,
-        });
-
-        return {
-          status: 200,
-          body: { ok: true, outcome: "PAID_APPROVED", orderCode },
-          shouldRevalidate: true,
-          emailTarget: {
-            to: updated.email,
-            orderCode: updated.code,
-            fullName: updated.fullName,
-            phone: updated.phone,
-            total: updated.total,
-            paymentStatus: updated.paymentStatus,
-            items: order.items,
-          },
-        };
-      }
-
-      return reopenCancelledOrderOnLatePaidTx(tx, order, fields);
-    });
+    txResult = await prisma.$transaction((tx) => processWebhookInTx(tx, fields));
   } catch (err) {
     if (!(err instanceof LatePaidRollbackError)) {
       throw err;

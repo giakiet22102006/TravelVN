@@ -1,6 +1,13 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendOrderConfirmationEmail } from "@/lib/email";
+import { buildVoucherVerificationUrl } from "@/lib/qr";
+
+const TERMINAL_SUCCESS_OUTCOMES = new Set([
+  "PAID_APPROVED",
+  "LATE_PAID_REAPPROVED",
+  "LATE_PAID_REFUND_REQUIRED",
+]);
 
 export class LatePaidRollbackError extends Error {
   constructor() {
@@ -52,6 +59,15 @@ export async function upsertWebhookLog(
     payload: Prisma.InputJsonValue;
   }
 ): Promise<void> {
+  const existing = await client.paymentWebhookLog.findUnique({
+    where: { eventId: data.eventId },
+    select: { signatureValid: true, outcome: true },
+  });
+
+  if (existing?.signatureValid && TERMINAL_SUCCESS_OUTCOMES.has(existing.outcome)) {
+    return;
+  }
+
   await client.paymentWebhookLog.upsert({
     where: { eventId: data.eventId },
     create: data,
@@ -66,9 +82,7 @@ export async function upsertWebhookLog(
   });
 }
 
-export function parseWebhookJson(
-  rawBody: string
-): Record<string, unknown> | null {
+export function parseWebhookJson(rawBody: string): Record<string, unknown> | null {
   try {
     const raw = JSON.parse(rawBody);
     if (raw && typeof raw === "object" && !Array.isArray(raw)) {
@@ -81,20 +95,30 @@ export function parseWebhookJson(
 }
 
 export async function logInvalidSignatureAttempt(
-  parsed: Record<string, unknown> | null
+  parsed: Record<string, unknown> | null,
+  rawByteLength = 0
 ): Promise<void> {
   if (!parsed || typeof parsed.eventId !== "string" || !parsed.eventId.trim()) {
     return;
   }
-  const eventId = parsed.eventId.trim();
+  const eventId = parsed.eventId.trim().slice(0, 128);
   const orderCode =
-    typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
+    typeof parsed.orderCode === "string" ? parsed.orderCode.trim().slice(0, 64) : "";
   const rawAmt = Number(parsed.amount);
   const amount = Number.isFinite(rawAmt) && rawAmt > 0 ? Math.floor(rawAmt) : 0;
   const provider =
     typeof parsed.provider === "string" && parsed.provider.trim()
-      ? parsed.provider.trim()
+      ? parsed.provider.trim().slice(0, 64)
       : "SEPAY_VIETQR";
+
+  const boundedPayload: Prisma.InputJsonValue = {
+    truncated: true,
+    eventId,
+    orderCode,
+    amount,
+    provider,
+    bodyBytes: rawByteLength,
+  };
 
   try {
     await prisma.paymentWebhookLog.create({
@@ -105,7 +129,7 @@ export async function logInvalidSignatureAttempt(
         amount,
         signatureValid: false,
         outcome: "INVALID_SIGNATURE",
-        payload: parsed as Prisma.InputJsonValue,
+        payload: boundedPayload,
       },
     });
   } catch {
@@ -113,13 +137,9 @@ export async function logInvalidSignatureAttempt(
   }
 }
 
-export function parseWebhookFields(
-  parsed: Record<string, unknown>
-): ParsedWebhookFields | null {
-  const eventId =
-    typeof parsed.eventId === "string" ? parsed.eventId.trim() : "";
-  const orderCode =
-    typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
+export function parseWebhookFields(parsed: Record<string, unknown>): ParsedWebhookFields | null {
+  const eventId = typeof parsed.eventId === "string" ? parsed.eventId.trim() : "";
+  const orderCode = typeof parsed.orderCode === "string" ? parsed.orderCode.trim() : "";
   const rawAmount = Number(parsed.amount);
   const provider =
     typeof parsed.provider === "string" && parsed.provider.trim()
@@ -139,14 +159,9 @@ export function parseWebhookFields(
   };
 }
 
-export async function sendWebhookConfirmationEmail(
-  emailTarget: WebhookEmailTarget
-): Promise<void> {
+export async function sendWebhookConfirmationEmail(emailTarget: WebhookEmailTarget): Promise<void> {
   if (!emailTarget.to) return;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const voucherUrl = `${baseUrl}/orders/${encodeURIComponent(
-    emailTarget.orderCode
-  )}/voucher?phone=${encodeURIComponent(emailTarget.phone)}`;
+  const voucherUrl = buildVoucherVerificationUrl(emailTarget.orderCode);
 
   try {
     await sendOrderConfirmationEmail({

@@ -1,15 +1,8 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { PaymentMethod, RecordStatus } from "@prisma/client";
-import {
-  buildVoucherVerificationUrl,
-  generateQrSvgMarkup,
-} from "@/lib/qr";
-import {
-  canManageRolePermissions,
-  hasAllPermissions,
-  type CurrentAdminRecord,
-} from "@/lib/auth";
+import { buildVoucherVerificationUrl, generateQrSvgMarkup } from "@/lib/qr";
+import { canManageRolePermissions, hasAllPermissions, type CurrentAdminRecord } from "@/lib/auth";
 import { getPaymentWebhookSecret } from "@/lib/payment-webhook";
 import {
   ACTIVE_COUPONS,
@@ -20,10 +13,7 @@ import { TRAVELVN_POLICIES } from "@/lib/knowledge/policies";
 import { parseAndValidateOrderRequest } from "@/lib/orders/order-validation";
 import { OrderValidationError } from "@/lib/orders/order-errors";
 
-function createMockAdmin(
-  roleId: string | null,
-  permissions: string[]
-): CurrentAdminRecord {
+function createMockAdmin(roleId: string | null, permissions: string[]): CurrentAdminRecord {
   return {
     id: `admin-${roleId || "none"}`,
     fullName: "Test Admin",
@@ -114,10 +104,7 @@ describe("e-Voucher ISO/IEC 18004 QR generator (no phone PII)", () => {
 describe("RBAC privilege escalation guards", () => {
   it("allows SuperAdmin to manage any role including role-admin", () => {
     const superAdmin = createMockAdmin("role-admin", []);
-    assert.equal(
-      hasAllPermissions(superAdmin, ["tour_delete", "role_edit"]),
-      true
-    );
+    assert.equal(hasAllPermissions(superAdmin, ["tour_delete", "role_edit"]), true);
     assert.equal(
       canManageRolePermissions(superAdmin, {
         id: "role-admin",
@@ -172,7 +159,7 @@ describe("RBAC privilege escalation guards", () => {
 });
 
 describe("Payment webhook secret fail-closed in production", () => {
-  it("throws when NODE_ENV is production and both secrets are missing", () => {
+  it("requires dedicated PAYMENT_WEBHOOK_SECRET in production and rejects JWT_SECRET fallback", () => {
     const mutableEnv = process.env as Record<string, string | undefined>;
     const prevNodeEnv = mutableEnv.NODE_ENV;
     const prevWebhookSecret = mutableEnv.PAYMENT_WEBHOOK_SECRET;
@@ -185,14 +172,20 @@ describe("Payment webhook secret fail-closed in production", () => {
 
       assert.throws(
         () => getPaymentWebhookSecret(),
-        /PAYMENT_WEBHOOK_SECRET or JWT_SECRET/
+        /PAYMENT_WEBHOOK_SECRET must be configured in production/
+      );
+
+      mutableEnv.JWT_SECRET = "prod-jwt-fallback";
+      assert.throws(
+        () => getPaymentWebhookSecret(),
+        /PAYMENT_WEBHOOK_SECRET must be configured in production/
       );
 
       mutableEnv.PAYMENT_WEBHOOK_SECRET = "prod-secret-value";
       assert.equal(getPaymentWebhookSecret(), "prod-secret-value");
 
+      mutableEnv.NODE_ENV = "test";
       delete mutableEnv.PAYMENT_WEBHOOK_SECRET;
-      mutableEnv.JWT_SECRET = "prod-jwt-fallback";
       assert.equal(getPaymentWebhookSecret(), "prod-jwt-fallback");
     } finally {
       if (prevNodeEnv === undefined) delete mutableEnv.NODE_ENV;
@@ -230,14 +223,10 @@ describe("MoMo soft-deprecation & stale coupon removal", () => {
       (err: unknown) => err instanceof OrderValidationError && err.status === 400
     );
 
-    const cashOrder = parseAndValidateOrderRequest(
-      createValidOrderPayload("CASH")
-    );
+    const cashOrder = parseAndValidateOrderRequest(createValidOrderPayload("CASH"));
     assert.equal(cashOrder.paymentMethod, PaymentMethod.CASH);
 
-    const bankOrder = parseAndValidateOrderRequest(
-      createValidOrderPayload("BANK_TRANSFER")
-    );
+    const bankOrder = parseAndValidateOrderRequest(createValidOrderPayload("BANK_TRANSFER"));
     assert.equal(bankOrder.paymentMethod, PaymentMethod.BANK_TRANSFER);
   });
 
