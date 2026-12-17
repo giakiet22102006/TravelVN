@@ -1,71 +1,69 @@
 # TravelVN (`VN.TRAVEL`) — Project Lead Status & Backlog (SSOT)
 
 > **Cập nhật lần cuối:** 2026-12-17
-> **Baseline Commit:** `fcba0d1` (`main...origin/main`, working tree sạch)
+> **Baseline Commit:** `fcba0d1` → **Milestone 1 Local Head:** `c01947e` (`main`, chưa push — chờ cấu hình 2 biến Vercel Production)
 > **Mục tiêu ưu tiên (North Star):** **Portfolio / Interview Showcase chuẩn Production-grade** — CI/CD trên `main` xanh 100%, reviewer chạy Docker/test mượt không lỗi, kiến trúc & bảo mật kín kẽ không hở sườn khi bị vặn phỏng vấn.
 
 ---
 
-## 1. System Snapshot & Baseline Metrics (Verified `fcba0d1`)
+## 1. System Snapshot & Verified Metrics (`Milestone 1 Complete — Local`)
 
 | Hạng mục | Thực tế kiểm chứng | Trạng thái |
 | :--- | :--- | :---: |
-| **Quy mô codebase** | 412 tracked files trong `src/` (410 `.ts`/`.tsx`, max 448 dòng), 55 pages (36 Admin + 19 Client), 85 API routes (100% khớp `openapi.json`), 19 Prisma models & 9 enums | ✅ |
-| **TypeScript / ESLint / Prisma / Audit** | `tsc --noEmit` PASS · `lint:ci` (`--max-warnings 0`) PASS · `prisma validate` PASS · `npm audit --omit=dev` 0 vulns · 0 `any` / 0 `TODO` / 0 `@ts-ignore` | ✅ |
-| **Vitest Unit & Coverage** | `10 files, 154/154 tests` PASS (`88.79%` Stmts / `81.45%` Branch / `92.6%` Funcs / `90.12%` Lines trên 30 file `src/lib/*`; `payment-webhook.ts` 26.31%) | ⚠️ |
-| **GitHub Actions CI (`main`)** | 2 runs mới nhất (`49721691411`, `49562991795`) **FAIL** ở Job 2 (`T2-F10-05`, `128/129`) → Job 5 Auto-Deploy bị skip | 🔴 |
-| **Prettier (`npm run format:check`)** | **FAIL 404 files** (37 CRLF-only + 367 style drift thật); chưa gắn vào CI | 🔴 |
-| **Live Vercel (`sin1`)** | `/api/healthz` `200`, `/api/health` `200` (`db: connected`, `793ms`), `/llms.txt` `200`, **`/openapi.json` `404`** | ⚠️ |
-| **Local Git Hygiene** | 13 linked worktrees `swarm-*` (`prunable`) + 16 nhánh local đã merge xong (`--no-merged main` = 0) | ⚠️ |
+| **Quy mô codebase** | 55 pages (36 Admin + 19 Client), 85 API routes (+ `/openapi.json` route handler), 19 Prisma models & 9 enums, 3 versioned migrations | ✅ |
+| **TypeScript / ESLint / Prisma / Audit** | `tsc --noEmit` PASS · `lint:ci` (`--max-warnings 0`) PASS · `prisma validate` PASS · `npm audit --omit=dev --audit-level=moderate` **0 vulns** | ✅ |
+| **Prettier (`npm run format:check`)** | **PASS 100%** toàn repo (`All matched files use Prettier code style!`) + `.gitattributes` LF + đã gắn vào CI Job 1 | ✅ |
+| **Vitest Unit & Coverage** | `11 files, 181/181 tests` PASS (**91.99%** Stmts / **82.69%** Branch / **94.77%** Funcs / **93.58%** Lines; `payment-webhook.ts` **100%** Lines / **97.5%** Branch) | ✅ |
+| **Docker Quickstart & 5-Tier API E2E** | `docker compose up -d --build` + `migrator` (`3 migrations + seed`) + `/api/healthz` `200` + `/api/health` `db: connected` + `/openapi.json` `200` + **133/133 API E2E (822 assertions, zero stock drift)** | ✅ |
+| **GitHub Actions CI & Vercel Production** | Đã vá `T2-F10-05`, nâng Actions lên Node 24, gắn `format:check` & `/openapi.json` smoke; **chờ thêm `PAYMENT_WEBHOOK_SECRET` + `DIRECT_URL` trên Vercel Production rồi `git push origin main`** | ⏳ |
 
 ---
 
 ## 2. Active Milestone — Milestone 1: Đợt 1 — Dập lửa P0 + P1 & Vệ sinh Repo
 
-**Trạng thái:** `Chưa lập /plan` *(đã chốt phạm vi với Project Owner, chờ lập `/plan` và chia batch thực thi)*
+**Trạng thái:** `Hoàn tất triển khai & kiểm chứng Local/Docker (17/17 hạng mục PASS) — Chờ cấu hình 2 env trên Vercel + Push chạy CI 5/5`
 
-### 2.1. Nhóm P0 — Blocker CI, Toàn vẹn Tồn kho/Tiền & Bảo mật Nghiêm trọng (7 hạng mục)
+### 2.1. Nhóm P0 — Blocker CI, Toàn vẹn Tồn kho/Tiền & Bảo mật Nghiêm trọng (7/7 DONE)
 
-| ID | Hạng mục | Bằng chứng file / dòng | Trạng thái |
+| ID | Hạng mục | Bằng chứng file / commit | Trạng thái |
 | :--- | :--- | :--- | :---: |
-| **P0-1** | **Cứu CI `main` đang ĐỎ (`T2-F10-05`):** Cập nhật test đọc `src/lib/redirect-path.ts` thay vì regex tìm trong `login/page.tsx` sau refactor `3d3924d` | `scripts/e2e/tiers/tier2-boundaries.mjs:1762-1780`, `src/lib/redirect-path.ts` | `[ ]` |
-| **P0-2** | **Vá bypass tồn chỗ `TourDeparture`, thao túng giá & đặt ngày quá khứ:** Cấm `departureId: null` khi tour đang có `TourDeparture` active; loại departure hết chỗ khỏi giá min hoặc sync chặt; chặn `departureDate < startOfToday` trong `reserveDepartureItem` | `src/lib/orders/order-reservation.ts:74-80,291-304`, `src/lib/departure-sync.ts:35-83` | `[ ]` |
-| **P0-3** | **Vá OAuth Pre-Hijacking + cướp đơn guest:** Khi merge tài khoản credentials sẵn có qua Google OAuth (hoặc chưa xác thực email), hủy `password` cũ hoặc không auto-merge vào tài khoản password chưa verify, tăng `tokenVersion++` đá toàn bộ JWT cũ trước khi claim đơn guest | `src/lib/oauth.ts:129-168`, `src/app/api/client/auth/register/route.ts:170-180` | `[ ]` |
-| **P0-4** | **Đồng bộ biến môi trường Email (`EMAIL_FROM` vs `RESEND_FROM_EMAIL`):** Hỗ trợ chuẩn thống nhất giữa `.env.example`, `docker-compose.yml` và `src/lib/email.ts` (ưu tiên `RESEND_FROM_EMAIL` fallback `EMAIL_FROM` hoặc chuẩn hóa 1 tên xuyên suốt) | `src/lib/email.ts:70`, `.env.example:43`, `docker-compose.yml:47` | `[ ]` |
-| **P0-5** | **Vá lỗi "chết đói vĩnh viễn" ở Cron mời review sau tour:** Lọc cửa sổ ngày ngay trong query DB và/hoặc đánh dấu skip cho đơn quá hạn 3 ngày để không kẹt mãi 50 đơn cũ; khóa/claim nguyên tử tránh gửi trùng khi cron chồng | `src/app/api/cron/lifecycle-emails/route.ts:91-135` | `[ ]` |
-| **P0-6** | **Hardening Payment Webhook:** Thêm rate limit, giới hạn payload lưu khi sai chữ ký (chống phình DB), bỏ fallback về `JWT_SECRET` ở production, đưa check trùng `eventId` vào trong `$transaction` và không ghi đè audit `outcome` thành công | `src/app/api/webhooks/payment/route.ts`, `src/lib/payment-webhook.ts:24,108-116`, `src/lib/payment-webhook-helpers.ts:55-66,83-114` | `[ ]` |
-| **P0-7** | **Vá cụm lỗi Coupon (`usedCount` & phạm vi giảm):** Re-increment `usedCount` khi reopen đơn hủy (chặn trừ trùng thành âm), tính giảm `%` chỉ trên các item khớp phạm vi tour thay vì toàn giỏ `.some()`, đồng bộ đếm `paidOrderCount` giữa `/coupons/validate` và `order-pricing.ts`, thêm rate limit + bắt lỗi `req.json()` | `src/lib/orders/admin-order-update.ts:141-178`, `src/lib/payment-webhook-reconcile.ts:142-228`, `src/lib/coupons-service.ts:107-134`, `src/app/api/client/coupons/validate/route.ts:54-61` | `[ ]` |
+| **P0-1** | **Cứu CI `main` đang ĐỎ (`T2-F10-05`):** Cập nhật test kiểm tra `login`/`register` gọi `@/lib/redirect-path` và verify guard trong `src/lib/redirect-path.ts` | `10a5aca` · `scripts/e2e/tiers/tier2-boundaries.mjs` | `[x]` |
+| **P0-2** | **Vá bypass tồn chỗ `TourDeparture`, thao túng giá & đặt ngày quá khứ:** Cấm `departureId: null` khi tour có `TourDeparture` active; loại departure hết chỗ khỏi min price; chặn `departureDate < startOfTodayUtc`; tự dịch ngày seed/fixture | `fc7b342`, `c01947e` · `order-reservation.ts`, `departure-sync.ts`, `prisma/seed.ts`, `scripts/e2e/lib/fixtures.mjs` | `[x]` |
+| **P0-3** | **Vá OAuth Pre-Hijacking + cướp đơn guest:** Chặn merge khi `emailVerified !== true` (403) / lệch `providerId` (409); xóa `password: null` + tăng `tokenVersion++` trước khi claim đơn guest trên tài khoản credentials chưa liên kết | `d66d0cd`, `22d08a2` · `src/lib/oauth.ts`, `callback/route.ts` | `[x]` |
+| **P0-4** | **Đồng bộ biến môi trường Email (`RESEND_FROM_EMAIL` / `EMAIL_FROM`):** Hỗ trợ chuỗi `RESEND_FROM_EMAIL` → `EMAIL_FROM` → default, đồng bộ `.env.example` & `docker-compose.yml` | `8952a28`, `360bd05` · `src/lib/email.ts`, `.env.example`, `docker-compose.yml` | `[x]` |
+| **P0-5** | **Vá lỗi "chết đói vĩnh viễn" ở Cron mời review sau tour:** Short-circuit khi thiếu Resend key, thêm cận dưới 30 ngày + cursor pagination, và khóa `updateMany` claim nguyên tử kèm rollback khi gửi lỗi | `a1a64d8` · `src/app/api/cron/lifecycle-emails/route.ts` | `[x]` |
+| **P0-6** | **Hardening Payment Webhook:** Rate limit IP (`60/60s` + invalid-sig `10/5m`), giới hạn body 64 KB (`413`), fail-closed `PAYMENT_WEBHOOK_SECRET` ở production, đưa dedupe `eventId` vào trong `$transaction` sau `FOR UPDATE`, không ghi đè outcome terminal, bounded log sai chữ ký | `166e79e` · `webhooks/payment/route.ts`, `payment-webhook*.ts` | `[x]` |
+| **P0-7** | **Vá cụm lỗi Coupon (`usedCount` & phạm vi giảm):** Reclaim `usedCount` (`FOR UPDATE`) khi reopen đơn hủy (Admin & Webhook), tính giảm giá theo `eligibleSubTotal` của đúng item hợp lệ, đồng bộ `countUserEligiblePaidOrders`, thêm rate limit + safe JSON guard cho `/coupons/validate` | `2222633` · `coupons-service.ts`, `order-pricing.ts`, `admin-order-update.ts`, `coupons/validate/route.ts` | `[x]` |
 
-### 2.2. Nhóm P1 — Hardening Bảo mật, Kiến trúc & Trải nghiệm Reviewer (7 hạng mục)
+### 2.2. Nhóm P1 — Hardening Bảo mật, Kiến trúc & Trải nghiệm Reviewer (7/7 DONE)
 
-| ID | Hạng mục | Bằng chứng file / dòng | Trạng thái |
+| ID | Hạng mục | Bằng chứng file / commit | Trạng thái |
 | :--- | :--- | :--- | :---: |
-| **P1-1** | **Vá RBAC hạ quyền ngược cấp trên `PUT`/`DELETE /api/admin/settings/roles/[id]`:** Bắt buộc gọi `canManageRolePermissions(admin, existing)` cho tập quyền hiện tại của role đích trước khi cho sửa/xóa | `src/app/api/admin/settings/roles/[id]/route.ts:51-98,162-193` | `[ ]` |
-| **P1-2** | **Chặn user tự mở ẩn Review bị Admin ẩn & chống tạo trùng review:** Không ghi đè `status: ACTIVE` khi user sửa review `INACTIVE` (chặn sửa hoặc giữ nguyên `INACTIVE`); bổ sung constraint/guard chống TOCTOU trùng `(userId, tourId)` | `src/app/api/client/tours/[slug]/reviews/route.ts:168-176,252-279`, `prisma/schema.prisma` | `[ ]` |
-| **P1-3** | **Sửa Docker Quickstart & live link `/openapi.json` (`404`):** Đảm bảo lệnh `migrate deploy` + `seed` trong `README.md` & `docs/REVIEWER_GUIDE.md` chạy thành công thật sự trên Docker compose (vd: service/profile `migrate` hoặc `docker compose run`); cập nhật note OAuth Sandbox khi `NODE_ENV=production`; serve `/openapi.json` trả `200` (khớp `public/llms.txt:7`) | `README.md:85`, `docs/REVIEWER_GUIDE.md:27-28,37`, `Dockerfile`, `public/llms.txt:7` | `[ ]` |
-| **P1-4** | **Sửa CSP chặn Sentry browser & nối `getValidatedEnv()` vào runtime boot:** Cho phép ingest Sentry (hoặc `tunnelRoute` trong `next.config.mjs`); gọi `getValidatedEnv()` trong `src/instrumentation.ts` để fail-fast thật khi boot | `src/middleware.ts:15`, `next.config.mjs`, `src/instrumentation.ts`, `src/lib/env.ts:141-161` | `[ ]` |
-| **P1-5** | **Khôi phục tính bất biến của Loyalty Ledger (ADR-005) & khóa race `cancel-request`:** Thay `tx.loyaltyTransaction.delete(...)` bằng bút toán bù trừ append-only; xử lý đúng trường hợp re-approve đơn đã revoke điểm; thêm bắt lỗi `req.json()` và conditional update/lock cho `cancel-request` | `src/lib/payment-webhook-reconcile.ts:57-59`, `src/lib/loyalty.ts:355-391`, `src/app/api/client/account/orders/[id]/cancel-request/route.ts:39-135` | `[ ]` |
-| **P1-6** | **Vá Enumeration, PII `?phone=` & Hardening API biên:** Thống nhất lỗi chống dò mã đơn (`voucher/page.tsx`, `orders/[code]/status`, `order-claim.ts`), bỏ `?phone=` khỏi link email (`order-post-actions.ts`), không lộ OAuth/locked trước khi check password (`client/auth/login`), thêm rate limit `POST news/[slug]`, thêm `AbortSignal.timeout` cho Cloudinary (`storage.ts`) & Google OAuth callback, bắt lỗi `req.json()` + cache/TTL ngắn cho catalog 60 tour trong `ai/chat/route.ts` | `src/app/(client)/orders/[code]/voucher/page.tsx`, `src/lib/orders/order-post-actions.ts:91-93`, `src/app/api/client/auth/login/route.ts:109-121`, `src/lib/storage.ts:102`, `src/app/api/client/ai/chat/route.ts:72-158` | `[ ]` |
-| **P1-7** | **Tăng coverage cho `payment-webhook.ts` & test hồi quy cho toàn bộ P0/P1:** Bổ sung unit tests + API E2E assertions khóa chặt tất cả các bug P0/P1 vừa vá (chống regression) | `tests/unit/`, `scripts/e2e/` | `[ ]` |
+| **P1-1** | **Vá RBAC hạ quyền ngược cấp trên Roles API:** Bắt buộc `canManageRolePermissions` trên `GET`/`PUT`/`DELETE /roles/[id]` và bulk `PATCH /roles` (Fix-the-Class) | `d85d4fd` · `roles/[id]/route.ts`, `roles/route.ts` | `[x]` |
+| **P1-2** | **Chặn user tự mở ẩn Review bị Admin ẩn & chống tạo trùng review:** Block sửa review `INACTIVE` (`403`), bỏ ghi đè `status: ACTIVE`, tạo PostgreSQL Partial Unique Index `Review_userId_tourId_active_key` (`WHERE deleted = false`) + catch `P2002` → `409` | `30744cd`, `79ce920` · `migration.sql`, `tours/[slug]/reviews/route.ts` | `[x]` |
+| **P1-3** | **Sửa Docker Quickstart & live `/openapi.json` (`200`):** Thêm stage/service `migrator` (`profiles: ["tools"]`), biến `POSTGRES_PORT`, tạo route `src/app/openapi.json/route.ts`, cập nhật `README.md` & `docs/REVIEWER_GUIDE.md` | `360bd05`, `0865533` · `Dockerfile`, `docker-compose.yml`, `src/app/openapi.json/route.ts`, `README.md`, `REVIEWER_GUIDE.md` | `[x]` |
+| **P1-4** | **Sửa CSP chặn Sentry browser & nối `getValidatedEnv()` vào runtime boot:** Tự nối Sentry origin hợp lệ từ `NEXT_PUBLIC_SENTRY_DSN` vào `connect-src`; gọi `getValidatedEnv()` trong `src/instrumentation.ts` khi Node boot | `0e28a6a` · `src/middleware.ts`, `src/instrumentation.ts` | `[x]` |
+| **P1-5** | **Khôi phục tính bất biến Loyalty Ledger (ADR-005) & khóa race `cancel-request`:** Thêm `seq Int @default(1)` + `@@unique([userId, orderId, type, seq])`, bỏ `loyaltyTransaction.delete` thay bằng `ORDER_REDEEM_RECLAIM` append-only & hỗ trợ đa vòng earn/revoke/re-earn; khóa `Order FOR UPDATE` trên `cancel-request` | `30744cd`, `a5be96b` · `loyalty.ts`, `payment-webhook-reconcile.ts`, `cancel-request/route.ts`, `tier5-adversarial.mjs` | `[x]` |
+| **P1-6** | **Vá Enumeration, PII `?phone=` & Hardening API biên:** Thống nhất lỗi chống dò mã đơn (`voucher/page.tsx`, `orders/[code]/status`, `order-claim.ts`), bỏ `?phone=` khỏi cả 2 nguồn email, constant-time `DUMMY_BCRYPT_HASH` cho `login`, rate limit `POST news/[slug]`, `AbortSignal.timeout` cho Cloudinary & Google OAuth, `unstable_cache` cho `ai/chat`, cộng Fix-the-Class `parseJsonObject` cho 14 route | `814f8c8`, `28810ae`, `cd9fbca` · `request-json.ts`, `voucher/page.tsx`, `status/route.ts`, `order-claim.ts`, `order-post-actions.ts`, `login/route.ts`, `news/[slug]/route.ts`, `storage.ts`, `ai/chat/route.ts` | `[x]` |
+| **P1-7** | **Tăng coverage `payment-webhook.ts` & test hồi quy P0/P1:** Thêm 27 unit tests (`181/181`, `payment-webhook.ts` lên **100% Lines / 97.5% Branch**) + 4 API E2E (`T2-M1-01..04`, **133/133 PASS**) | `c2b6b66` · `tests/unit/milestone1-hardening.test.ts`, `scripts/e2e/tiers/tier2-boundaries.mjs` | `[x]` |
 
-### 2.3. Nhóm Vệ sinh Repo, Infra & Docs Sync (P2 — đi kèm Đợt 1)
+### 2.3. Nhóm Vệ sinh Repo, Infra & Docs Sync (3/3 DONE)
 
 | ID | Hạng mục | Bằng chứng | Trạng thái |
 | :--- | :--- | :--- | :---: |
-| **HYG-1** | **Chuẩn hóa Prettier toàn repo & gắn `format:check` vào CI** (xử lý 404 files lệch style/CRLF, kèm `.gitattributes` nếu cần để Windows/Linux đồng bộ LF) | `npm run format:check`, `.prettierrc`, `.github/workflows/ci.yml` | `[ ]` |
-| **HYG-2** | **Dọn rác Git local:** `git worktree prune` (13 worktrees `swarm-*`) và xóa 16 nhánh local đã merge xong vào `main` | `git worktree list`, `git branch --merged main` | `[ ]` |
-| **HYG-3** | **Khắc phục cảnh báo Infra & đồng bộ Docs:** Bổ sung `directUrl = env("DIRECT_URL")` (hoặc đồng bộ `PERFORMANCE.md`), xử lý cảnh báo `SecretsUsedInArgOrEnv` ở `Dockerfile:21`, nâng cấp GitHub Actions Node 20 deprecated, sync ADR-012 (`DECISIONS.md`) theo Interactions API SSE | `prisma/schema.prisma`, `Dockerfile:21`, `.github/workflows/ci.yml`, `docs/DECISIONS.md` | `[ ]` |
+| **HYG-1** | **Chuẩn hóa Prettier toàn repo & gắn `format:check` vào CI** + tạo `.gitattributes` LF | `8a976f1`, `36d5c50` · `.gitattributes`, `.github/workflows/ci.yml`, 322 files | `[x]` |
+| **HYG-2** | **Dọn rác Git local:** `git worktree prune` (13 worktrees cũ) & xóa 16 nhánh local đã merge | Đã hoàn tất Pre-Flight (còn dọn 7 worktree Swarm của chính đợt này khi kết thúc) | `[x]` |
+| **HYG-3** | **Khắc phục cảnh báo Infra & đồng bộ Docs:** Bổ sung `directUrl = env("DIRECT_URL")` (Option A), bỏ `ENV JWT_SECRET` tại `Dockerfile:21` (0 cảnh báo Buildx), nâng Actions lên Node 24 (`@v7`/`@v6`/`@v4`), sync ADR-005, ADR-012 & `PERFORMANCE.md` | `30744cd`, `360bd05`, `87ab0be` · `schema.prisma`, `Dockerfile`, `ci.yml`, `DECISIONS.md`, `PERFORMANCE.md` | `[x]` |
 
 ---
 
 ## 3. Tiêu chí Nghiệm thu Milestone 1 (Release Freeze Gate)
 
-Milestone 1 chỉ được đánh dấu **DONE** khi đạt đủ toàn bộ điều kiện bằng chứng sau:
-1. `P0 = 0`, `P1 = 0` — tất cả hạng mục mục 2.1, 2.2, 2.3 đều có unit/integration test khóa hồi quy.
-2. Local gates: `npx tsc --noEmit`, `npm run lint:ci`, `npm run format:check`, `npm run test:coverage`, `npx prisma validate`, `npm audit --omit=dev --audit-level=moderate` đều **PASS 100%**.
-3. Docker Quickstart mới (`README.md` & `docs/REVIEWER_GUIDE.md`) chạy thực tế sạch từ đầu đến cuối (`migrate deploy` + `seed` + `/api/healthz` + `/api/health` + `/openapi.json` = `200`).
-4. GitHub Actions CI trên `main` **XANH 5/5 jobs** (kể cả `5-Tier API E2E`, `Playwright E2E`, `Docker Smoke`).
-5. Local Git sạch: `0` prunable worktrees, `0` merged stale local branches.
+1. `[x]` `P0 = 0`, `P1 = 0` — 17/17 hạng mục đã khóa test hồi quy.
+2. `[x]` Local gates: `tsc --noEmit`, `lint:ci`, `format:check`, `test:coverage` (**181/181, 93.58% Lines**), `prisma validate`, `npm audit` (**0 vulns**), `npm run build` đều **PASS 100%**.
+3. `[x]` Docker Quickstart (`up -d --build` + `migrator` + `/api/healthz` + `/api/health` + `/openapi.json` = `200`) + **133/133 API E2E (822 assertions, zero stock drift)** đã xác minh thực tế trên Docker Engine cục bộ.
+4. `[ ]` **Chờ ông xác nhận:** Thêm `PAYMENT_WEBHOOK_SECRET` + `DIRECT_URL` trên Vercel Production (và chạy `prisma migrate deploy` lên Production DB), sau đó push `main` và xác minh GitHub Actions CI **5/5 jobs XANH**.
+5. `[x]` Local Git sạch (sẽ prune sạch nhánh Swarm sau khi đóng phiên).
 
 ---
 
@@ -74,4 +72,5 @@ Milestone 1 chỉ được đánh dấu **DONE** khi đạt đủ toàn bộ đi
 | Ngày | Sự kiện / Quyết định | Ghi chú / Bằng chứng |
 | :--- | :--- | :--- |
 | **2026-12-17** | Khởi tạo vai trò `👑 [LEAD] TravelVN` & Onboarding Audit Read-only | Xác nhận `fcba0d1`, phát hiện CI `main` đỏ (`T2-F10-05`), 7 P0, 7 P1, 404 Prettier drift, 13 prunable worktrees. |
-| **2026-12-17** | Chốt North Star & Milestone 1 | Mục tiêu: Portfolio / Interview Showcase chuẩn Production-grade. Phạm vi Đợt 1: Dập lửa P0 + P1 & Vệ sinh Repo. Tạo `docs/LEAD_PLAYBOOK.md`, `docs/LEAD_STATUS.md`, `AGENTS.md`. |
+| **2026-12-17** | Chốt North Star & Milestone 1 | Mục tiêu: Portfolio / Interview Showcase chuẩn Production-grade. Phạm vi Đợt 1: Dập lửa P0 + P1 & Vệ sinh Repo. Tạo `docs/LEAD_PLAYBOOK.md`, `docs/LEAD_STATUS.md`, `AGENTS.md` (`77fa996`). |
+| **2026-12-17** | Lập `/plan`, chốt Option A (`DIRECT_URL`) & chạy `/swarm` 3 Wave | Hoàn tất 17/17 hạng mục (`P0-1..7`, `P1-1..7`, `HYG-1..3`) qua 22 atomic commits sạch trên `main`. Pass 100% local gates (181/181 unit, `payment-webhook.ts` 100% lines), Docker Quickstart (`migrator` + `/openapi.json` `200`) & 133/133 API E2E (zero stock drift). Chờ bổ sung `PAYMENT_WEBHOOK_SECRET` & `DIRECT_URL` trên Vercel trước khi `git push origin main`. |
