@@ -1,14 +1,8 @@
 import { Prisma, RecordStatus, type Tour } from "@prisma/client";
 import { reserveOrderItemStock } from "@/lib/order-holds";
 import type { OrderPassengerInput } from "@/types/ota";
-import {
-  OrderValidationError,
-  type OrderRequestItem,
-} from "@/lib/orders/order-errors";
-import {
-  parseNonNegativeInt,
-  sanitizePassenger,
-} from "@/lib/orders/order-validation";
+import { OrderValidationError, type OrderRequestItem } from "@/lib/orders/order-errors";
+import { parseNonNegativeInt, sanitizePassenger } from "@/lib/orders/order-validation";
 
 interface ItemQuantities {
   quantityAdult: number;
@@ -28,25 +22,23 @@ export interface ReservedOrderItemsResult {
   allOrderPassengers: OrderPassengerInput[];
 }
 
+function getStartOfTodayUtc(): Date {
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
+
 function resolveItemPassengers(
   item: OrderRequestItem,
   itemPassengerCount: number,
   validatedPassengers: OrderPassengerInput[],
   passengerOffset: number
 ): OrderPassengerInput[] {
-  if (
-    Array.isArray(item.passengers) &&
-    item.passengers.length === itemPassengerCount
-  ) {
-    return item.passengers.map((p, idx) =>
-      sanitizePassenger(p, `Hành khách ${idx + 1}`)
-    );
+  if (Array.isArray(item.passengers) && item.passengers.length === itemPassengerCount) {
+    return item.passengers.map((p, idx) => sanitizePassenger(p, `Hành khách ${idx + 1}`));
   }
 
-  return validatedPassengers.slice(
-    passengerOffset,
-    passengerOffset + itemPassengerCount
-  );
+  return validatedPassengers.slice(passengerOffset, passengerOffset + itemPassengerCount);
 }
 
 function computeLineTotal(
@@ -86,6 +78,14 @@ async function reserveDepartureItem(
     );
   }
 
+  const startOfToday = getStartOfTodayUtc();
+  if (dep.departureDate < startOfToday) {
+    throw new OrderValidationError(
+      `Lịch khởi hành ${dep.code} của tour "${tour.name}" đã qua ngày khởi hành, vui lòng chọn ngày khác`,
+      400
+    );
+  }
+
   if (
     quantities.quantityAdult > dep.stockAdult ||
     quantities.quantityChild > dep.stockChild ||
@@ -118,13 +118,7 @@ async function reserveDepartureItem(
   const surchargeUnit = dep.singleRoomSurcharge;
 
   return {
-    lineTotal: computeLineTotal(
-      quantities,
-      unitAdult,
-      unitChild,
-      unitBaby,
-      surchargeUnit
-    ),
+    lineTotal: computeLineTotal(quantities, unitAdult, unitChild, unitBaby, surchargeUnit),
     snapshotItem: {
       tour: { connect: { id: tour.id } },
       departure: { connect: { id: dep.id } },
@@ -156,6 +150,14 @@ async function reserveTourItem(
   quantities: ItemQuantities,
   itemPassengers: OrderPassengerInput[]
 ): Promise<ReservedLineResult> {
+  const startOfToday = getStartOfTodayUtc();
+  if (tour.departureDate && tour.departureDate < startOfToday) {
+    throw new OrderValidationError(
+      `Tour "${tour.name}" đã qua ngày khởi hành, vui lòng chọn ngày khác`,
+      400
+    );
+  }
+
   if (
     quantities.quantityAdult > tour.stockAdult ||
     quantities.quantityChild > tour.stockChild ||
@@ -182,27 +184,16 @@ async function reserveTourItem(
     );
   }
 
-  const unitAdult =
-    tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
-  const unitChild =
-    tour.priceNewChild > 0 ? tour.priceNewChild : tour.priceChild;
+  const unitAdult = tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
+  const unitChild = tour.priceNewChild > 0 ? tour.priceNewChild : tour.priceChild;
   const unitBaby = tour.priceNewBaby > 0 ? tour.priceNewBaby : tour.priceBaby;
   const surchargeUnit = tour.singleRoomSurcharge;
 
-  const locations = Array.isArray(tour.locations)
-    ? (tour.locations as string[])
-    : [];
-  const departureLocation =
-    String(item.departureLocation || "").trim() || locations[0] || "Hà Nội";
+  const locations = Array.isArray(tour.locations) ? (tour.locations as string[]) : [];
+  const departureLocation = String(item.departureLocation || "").trim() || locations[0] || "Hà Nội";
 
   return {
-    lineTotal: computeLineTotal(
-      quantities,
-      unitAdult,
-      unitChild,
-      unitBaby,
-      surchargeUnit
-    ),
+    lineTotal: computeLineTotal(quantities, unitAdult, unitChild, unitBaby, surchargeUnit),
     snapshotItem: {
       tour: { connect: { id: tour.id } },
       departureCode: null,
@@ -248,19 +239,14 @@ export async function reserveAndSnapshotOrderItems(
     const itemPassengerCount = quantityAdult + quantityChild + quantityBaby;
 
     if (itemPassengerCount <= 0) {
-      throw new OrderValidationError(
-        "Mỗi tour đặt phải có ít nhất 1 hành khách"
-      );
+      throw new OrderValidationError("Mỗi tour đặt phải có ít nhất 1 hành khách");
     }
 
     const quantities: ItemQuantities = {
       quantityAdult,
       quantityChild,
       quantityBaby,
-      singleRoomCount: Math.min(
-        quantityAdult,
-        parseNonNegativeInt(item.singleRoomCount)
-      ),
+      singleRoomCount: Math.min(quantityAdult, parseNonNegativeInt(item.singleRoomCount)),
     };
 
     const itemPassengers = resolveItemPassengers(
@@ -288,19 +274,25 @@ export async function reserveAndSnapshotOrderItems(
       );
     }
 
-    const departureId = item.departureId
-      ? String(item.departureId).trim()
-      : null;
+    const departureId = item.departureId ? String(item.departureId).trim() : null;
 
-    const lineResult = departureId
-      ? await reserveDepartureItem(
-          tx,
-          tour,
-          departureId,
-          quantities,
-          itemPassengers
-        )
-      : await reserveTourItem(tx, tour, item, quantities, itemPassengers);
+    let lineResult: ReservedLineResult;
+    if (departureId) {
+      lineResult = await reserveDepartureItem(tx, tour, departureId, quantities, itemPassengers);
+    } else {
+      // Block departure stock bypass via departureId: null when tour has active fixed departures
+      const activeDep = await tx.tourDeparture.findFirst({
+        where: { tourId: tour.id, status: RecordStatus.ACTIVE },
+        select: { id: true },
+      });
+      if (activeDep) {
+        throw new OrderValidationError(
+          `Tour "${tour.name}" có lịch khởi hành cố định, vui lòng chọn ngày khởi hành cụ thể`,
+          400
+        );
+      }
+      lineResult = await reserveTourItem(tx, tour, item, quantities, itemPassengers);
+    }
 
     subTotal += lineResult.lineTotal;
     snapshotItems.push(lineResult.snapshotItem);
