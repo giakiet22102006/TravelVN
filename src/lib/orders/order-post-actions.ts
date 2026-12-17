@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { signOrderClaimToken } from "@/lib/order-claim";
+import { buildVoucherVerificationUrl } from "@/lib/qr";
 import type { OrderPassengerInput } from "@/types/ota";
 import { isValidCalendarBirthDate } from "@/lib/orders/order-validation";
 import type { CreatedOrderWithItems } from "@/lib/orders/order-pricing";
@@ -14,8 +15,7 @@ function buildTravelersToCreate(
 ): Prisma.SavedTravelerCreateManyInput[] {
   const seenKeys = new Set(
     existingTravelers.map(
-      (t) =>
-        `${t.fullName.trim().toLowerCase().replace(/\s+/g, " ")}|${t.birthDate.trim()}`
+      (t) => `${t.fullName.trim().toLowerCase().replace(/\s+/g, " ")}|${t.birthDate.trim()}`
     )
   );
   let remainingSlots = Math.max(0, 20 - existingTravelers.length);
@@ -62,11 +62,7 @@ export async function saveOrderTravelersBestEffort(
         select: { fullName: true, birthDate: true },
       });
 
-      const toCreate = buildTravelersToCreate(
-        userId,
-        existingTravelers,
-        passengers
-      );
+      const toCreate = buildTravelersToCreate(userId, existingTravelers, passengers);
 
       if (toCreate.length > 0) {
         await tx.savedTraveler.createMany({ data: toCreate });
@@ -74,23 +70,14 @@ export async function saveOrderTravelersBestEffort(
     });
   } catch (err) {
     // Best-effort saved travelers must never fail order creation
-    logger.warn(
-      "Best-effort saved travelers sync failed",
-      { userId, orderCode },
-      err
-    );
+    logger.warn("Best-effort saved travelers sync failed", { userId, orderCode }, err);
   }
 }
 
-export async function sendOrderConfirmationBestEffort(
-  order: CreatedOrderWithItems
-): Promise<void> {
+export async function sendOrderConfirmationBestEffort(order: CreatedOrderWithItems): Promise<void> {
   if (!order.email) return;
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const voucherUrl = `${baseUrl}/orders/${encodeURIComponent(
-    order.code
-  )}/voucher?phone=${encodeURIComponent(order.phone)}`;
+  const voucherUrl = buildVoucherVerificationUrl(order.code);
 
   try {
     await sendOrderConfirmationEmail({
@@ -104,11 +91,7 @@ export async function sendOrderConfirmationBestEffort(
     });
   } catch (err) {
     // Best-effort email must never block order creation
-    logger.warn(
-      "Best-effort order confirmation email failed",
-      { orderCode: order.code },
-      err
-    );
+    logger.warn("Best-effort order confirmation email failed", { orderCode: order.code }, err);
   }
 }
 

@@ -4,41 +4,15 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth";
 import { CLIENT_USER_SELECT, toClientUserPublic } from "@/lib/client-auth";
 import { attachClientSessionCookie } from "@/lib/oauth";
-import {
-  claimSingleGuestOrderTx,
-  OrderClaimError,
-  verifyOrderClaimToken,
-} from "@/lib/order-claim";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { claimSingleGuestOrderTx, OrderClaimError, verifyOrderClaimToken } from "@/lib/order-claim";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
-async function parseLoginBody(
-  req: NextRequest
-): Promise<{ body?: Record<string, unknown>; error?: NextResponse }> {
-  try {
-    const raw = await req.json();
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-      return {
-        error: NextResponse.json(
-          { message: "Dữ liệu đăng nhập không hợp lệ" },
-          { status: 400 }
-        ),
-      };
-    }
-    return { body: raw as Record<string, unknown> };
-  } catch {
-    return {
-      error: NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      ),
-    };
-  }
-}
+// Valid 60-char bcrypt hash (cost 12, matching hashPassword) executed when the
+// account is missing or OAuth-only to equalize response timing and prevent enumeration.
+const DUMMY_BCRYPT_HASH = "$2b$12$TPSnq.iJvdJ9yqWwH/YF..28AXQ5weWCVDcjz4rcewM5u0WUcpQ1W";
+const INVALID_CREDENTIALS_MESSAGE = "Email hoặc mật khẩu không đúng";
 
 async function claimGuestOrderAfterLogin(
   accountId: string,
@@ -97,42 +71,39 @@ async function claimGuestOrderAfterLogin(
   }
 }
 
-function validateAccountForPasswordLogin(
-  account: { password: string | null; provider: string; status: RecordStatus } | null
-): NextResponse | null {
-  if (!account) {
-    return NextResponse.json(
-      { message: "Email hoặc mật khẩu không đúng" },
-      { status: 401 }
-    );
+async function verifyPasswordAccount(
+  account: { password: string | null; status: RecordStatus } | null,
+  password: string
+): Promise<NextResponse | null> {
+  if (!account || !account.password) {
+    await verifyPassword(password, DUMMY_BCRYPT_HASH);
+    return NextResponse.json({ message: INVALID_CREDENTIALS_MESSAGE }, { status: 401 });
   }
-  if (!account.password) {
-    const message =
-      account.provider !== "CREDENTIALS"
-        ? `Tài khoản này đang đăng nhập qua ${account.provider}. Vui lòng chọn nút đăng nhập ${account.provider} hoặc đặt mật khẩu sau khi đăng nhập.`
-        : "Tài khoản chưa được thiết lập mật khẩu";
-    return NextResponse.json({ message }, { status: 400 });
+
+  const isMatch = await verifyPassword(password, account.password);
+  if (!isMatch) {
+    return NextResponse.json({ message: INVALID_CREDENTIALS_MESSAGE }, { status: 401 });
   }
+
   if (account.status !== RecordStatus.ACTIVE) {
-    return NextResponse.json(
-      { message: "Tài khoản của bạn đang bị tạm khóa" },
-      { status: 403 }
-    );
+    return NextResponse.json({ message: "Tài khoản của bạn đang bị tạm khóa" }, { status: 403 });
   }
+
   return null;
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const parsedBody = await parseLoginBody(req);
-    if (parsedBody.error || !parsedBody.body) {
-      return parsedBody.error!;
+    const parsedBody = await parseJsonObject(req);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
     }
     const body = parsedBody.body;
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const password = String(body.password || "");
-    const claimToken =
-      typeof body.claimToken === "string" ? body.claimToken.trim() : "";
+    const claimToken = typeof body.claimToken === "string" ? body.claimToken.trim() : "";
 
     const ip = getClientIp(req);
     const rl = await checkRateLimitAsync(
@@ -163,27 +134,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const preCheckError = validateAccountForPasswordLogin(account);
-    if (preCheckError) return preCheckError;
+    const authError = await verifyPasswordAccount(account, password);
+    if (authError) return authError;
 
     const passwordHash = account!.password!;
-    const isMatch = await verifyPassword(password, passwordHash);
-    if (!isMatch) {
-      return NextResponse.json(
-        { message: "Email hoặc mật khẩu không đúng" },
-        { status: 401 }
-      );
-    }
 
     let user = toClientUserPublic(account!, { hasPassword: true });
-    let claimResult: Awaited<ReturnType<typeof claimSingleGuestOrderTx>> | null =
-      null;
+    let claimResult: Awaited<ReturnType<typeof claimSingleGuestOrderTx>> | null = null;
 
     if (claimToken) {
-      const claimOutcome = await claimGuestOrderAfterLogin(
-        account!.id,
-        claimToken
-      );
+      const claimOutcome = await claimGuestOrderAfterLogin(account!.id, claimToken);
       if (!claimOutcome.ok) return claimOutcome.response;
       user = claimOutcome.user;
       claimResult = claimOutcome.claimResult;
@@ -211,9 +171,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     logger.error("POST /api/client/auth/login error:", error);
-    return NextResponse.json(
-      { message: "Có lỗi xảy ra khi đăng nhập" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Có lỗi xảy ra khi đăng nhập" }, { status: 500 });
   }
 }

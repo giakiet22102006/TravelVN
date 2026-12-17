@@ -11,9 +11,7 @@ function getClaimSecret(): string {
   const secret = process.env.JWT_SECRET;
   if (process.env.NODE_ENV === "production") {
     if (!secret || secret.trim().length < 32) {
-      throw new Error(
-        "CRITICAL: JWT_SECRET must be set and at least 32 characters in production"
-      );
+      throw new Error("CRITICAL: JWT_SECRET must be set and at least 32 characters in production");
     }
     return secret;
   }
@@ -42,13 +40,8 @@ export function signOrderClaimToken(payload: {
     exp: Date.now() + ORDER_CLAIM_TTL_MS,
   };
 
-  const encoded = Buffer.from(JSON.stringify(normalized), "utf8").toString(
-    "base64url"
-  );
-  const sig = crypto
-    .createHmac("sha256", getClaimSecret())
-    .update(encoded)
-    .digest("base64url");
+  const encoded = Buffer.from(JSON.stringify(normalized), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getClaimSecret()).update(encoded).digest("base64url");
 
   return `${encoded}.${sig}`;
 }
@@ -68,15 +61,11 @@ function isValidOrderClaimPayload(
 
   if (!hasStrings) return false;
   return (
-    typeof decoded.exp === "number" &&
-    Number.isFinite(decoded.exp) &&
-    decoded.exp > Date.now()
+    typeof decoded.exp === "number" && Number.isFinite(decoded.exp) && decoded.exp > Date.now()
   );
 }
 
-export function verifyOrderClaimToken(
-  token: string
-): OrderClaimTokenPayload | null {
+export function verifyOrderClaimToken(token: string): OrderClaimTokenPayload | null {
   try {
     if (typeof token !== "string") return null;
     const parts = token.split(".");
@@ -119,20 +108,14 @@ export function verifyOrderClaimToken(
 }
 
 export type OrderClaimErrorCode =
-  | "INVALID_TOKEN"
-  | "NOT_FOUND"
-  | "ALREADY_CLAIMED"
-  | "PHONE_MISMATCH";
+  "INVALID_TOKEN" | "NOT_FOUND" | "ALREADY_CLAIMED" | "PHONE_MISMATCH";
 
 export class OrderClaimError extends Error {
   readonly code: OrderClaimErrorCode;
   readonly status: number;
 
   constructor(code: OrderClaimErrorCode, message?: string) {
-    const defaults: Record<
-      OrderClaimErrorCode,
-      { msg: string; status: number }
-    > = {
+    const defaults: Record<OrderClaimErrorCode, { msg: string; status: number }> = {
       INVALID_TOKEN: {
         msg: "Liên kết lưu đơn hàng không hợp lệ hoặc đã hết hạn.",
         status: 400,
@@ -224,10 +207,7 @@ const CLAIM_TARGET_SELECT = {
   pointsEarned: true,
 } as const;
 
-async function resolveClaimTargetByToken(
-  tx: Prisma.TransactionClient,
-  claimToken: string
-) {
+async function resolveClaimTargetByToken(tx: Prisma.TransactionClient, claimToken: string) {
   const parsed = verifyOrderClaimToken(claimToken);
   if (!parsed) {
     throw new OrderClaimError("INVALID_TOKEN");
@@ -274,13 +254,10 @@ async function resolveClaimTargetByCode(
     select: CLAIM_TARGET_SELECT,
   });
 
-  if (!targetOrder) {
-    throw new OrderClaimError("NOT_FOUND");
-  }
-
-  // Check PHONE_MISMATCH before ALREADY_CLAIMED to prevent probing order claim state.
-  if (normalizePhone(targetOrder.phone) !== normalizedInputPhone) {
-    throw new OrderClaimError("PHONE_MISMATCH");
+  // Return uniform PHONE_MISMATCH (403) when the order does not exist OR phone mismatches,
+  // before checking ALREADY_CLAIMED, to prevent order-code and claim-state enumeration.
+  if (!targetOrder || normalizePhone(targetOrder.phone) !== normalizedInputPhone) {
+    throw new OrderClaimError("PHONE_MISMATCH", "Mã đơn hàng hoặc số điện thoại không khớp.");
   }
 
   if (targetOrder.userId !== null) {
