@@ -1,7 +1,7 @@
 # AGENTS.md — Engineering Guidelines for TravelVN (`VN.TRAVEL`)
 
-> **Audience:** All coding agents, subagents, Swarm workers, and human contributors working on TravelVN.
-> Read this file and [`docs/LEAD_STATUS.md`](./docs/LEAD_STATUS.md) **before modifying any code**.
+> **Audience:** All coding agents, subagents, and human contributors working on TravelVN.
+> Read this file and the architecture docs below **before modifying any code**.
 
 ---
 
@@ -15,19 +15,19 @@
   - `src/app/api/` — Client, Admin, Auth, Webhook, Cron, and Health endpoints (85 routes; keep synced with `openapi.json`).
   - `src/lib/` — Domain services (`orders/`, `ai/`, `ai-tools/`, `oauth.ts`, `loyalty.ts`, `payment-webhook*.ts`, `coupons-service.ts`, `jwt.ts`, `rate-limit.ts`, `permissions.ts`, `logger.ts`, `email.ts`, `env.ts`).
   - `prisma/` — `schema.prisma`, `migrations/`, `seed.ts`.
-  - `tests/unit/` — Vitest unit suites (154+ tests, V8 coverage thresholds: 80% lines/funcs/stmts, 70% branches).
-  - `scripts/e2e/` — 5-Tier API E2E suite (129 checks, run via `npm run test:e2e:api`).
-  - `e2e/` — Playwright browser E2E specs (run via `npm run test:e2e:browser`).
-  - `docs/` — `LEAD_PLAYBOOK.md`, `LEAD_STATUS.md`, `SPECIFICATIONS.md`, `DECISIONS.md` (12 ADRs), `REVIEWER_GUIDE.md`, `PERFORMANCE.md`.
+  - `tests/unit/` — Vitest unit suites (186 tests across 12 files, V8 coverage thresholds: 80% lines/funcs/stmts, 70% branches).
+  - `scripts/e2e/` — 5-Tier API E2E suite (133 checks, run via `npm run test:e2e:api`).
+  - `e2e/` — Playwright browser E2E suite (4 specs, run via `npm run test:e2e:browser`).
+  - `docs/` — `SPECIFICATIONS.md`, `DECISIONS.md` (12 ADRs), `REVIEWER_GUIDE.md`, `PERFORMANCE.md`.
 
 ---
 
 ## 2. Read-First Checklist
 
 Before editing any module, check the relevant source-of-truth doc:
-1. [`docs/LEAD_STATUS.md`](./docs/LEAD_STATUS.md) — Active Milestone, P0/P1 backlog, and exact file/line targets.
-2. [`docs/DECISIONS.md`](./docs/DECISIONS.md) — Architectural Decision Records (ADRs) you **must not violate**.
-3. [`docs/SPECIFICATIONS.md`](./docs/SPECIFICATIONS.md) & [`prisma/schema.prisma`](./prisma/schema.prisma) — Data model & API contracts.
+1. [`docs/DECISIONS.md`](./docs/DECISIONS.md) — Architectural Decision Records (ADRs) you **must not violate**.
+2. [`docs/SPECIFICATIONS.md`](./docs/SPECIFICATIONS.md) & [`prisma/schema.prisma`](./prisma/schema.prisma) — Data model & API contracts.
+3. [`docs/REVIEWER_GUIDE.md`](./docs/REVIEWER_GUIDE.md) & [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md) — Local Docker setup, verification flows, and PostgreSQL index benchmarks.
 
 ---
 
@@ -81,12 +81,12 @@ npm run test:e2e:browser
 
 ---
 
-## 6. Git & Worker Handoff Protocol
+## 6. Git & Handoff Protocol
 
 - **Atomic Commits:** 1 commit = 1 logical concern. Use Conventional Commits with subject **≤ 65 characters** (e.g. `fix(orders): reject null departureId on multi-departure tours`).
 - **Git Identity:** Always preserve noreply email `344443578+giakietdev@users.noreply.github.com` and handle `giakietdev`. Never `git push --force`.
-- **Stay in Scope:** Only modify files listed in your assigned brief. If you discover an unrelated P0/P1 issue outside your scope, report it in your handoff instead of making drive-by edits.
-- **Mandatory Worker Handoff Summary:** End every worker session with:
+- **Stay in Scope:** Only modify files listed in your assigned task. If you discover an unrelated P0/P1 issue outside your scope, report it in your handoff summary instead of making drive-by edits.
+- **Handoff Summary:** End every coding session (or PR description / out-of-repo `handoff.md`, never committed to Git) with:
   1. **Files changed** (exact paths & brief reason).
   2. **Verification evidence** (exact commands run + pass/fail output).
-  3. **Remaining risks / follow-ups** for `👑 [LEAD]` to review and record in `docs/LEAD_STATUS.md`.
+  3. **Remaining risks / follow-ups** for review.
