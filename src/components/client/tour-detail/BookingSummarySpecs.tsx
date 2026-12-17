@@ -35,7 +35,7 @@ export function BookingSummarySpecs({
           <SmartImage
             src={tour.avatar || FALLBACK_IMAGE}
             alt={tour.name}
-            targetWidth={240}
+            targetWidth={200}
             quality={80}
             sizes="100px"
             className="object-cover"

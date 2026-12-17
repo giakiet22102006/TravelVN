@@ -55,9 +55,9 @@ export function TourCard({ tour }: { tour: TourCardData }) {
         <SmartImage
           src={tour.avatar}
           alt=""
-          targetWidth={800}
+          targetWidth={640}
           quality={72}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
           className="object-cover group-hover:scale-105 transition-transform duration-300"
         />
 

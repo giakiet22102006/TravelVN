@@ -266,7 +266,7 @@ export function SearchAutocompleteBox({
                         <SmartImage
                           src={t.avatar}
                           alt={t.name}
-                          targetWidth={200}
+                          targetWidth={160}
                           quality={80}
                           sizes="48px"
                           className="object-cover"

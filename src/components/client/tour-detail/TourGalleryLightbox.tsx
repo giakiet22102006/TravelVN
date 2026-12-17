@@ -24,7 +24,7 @@ export function TourGalleryLightbox({
         <SmartImage
           src={galleryImages[activeImageIndex] || FALLBACK_IMAGE}
           alt={tourName}
-          targetWidth={1200}
+          targetWidth={1000}
           quality={85}
           priority
           sizes="(max-width: 1024px) 100vw, 680px"
@@ -79,9 +79,9 @@ export function TourGalleryLightbox({
               <SmartImage
                 src={imgUrl}
                 alt={`${tourName} ${idx + 1}`}
-                targetWidth={320}
+                targetWidth={200}
                 quality={80}
-                sizes="150px"
+                sizes="(max-width: 640px) 22vw, 120px"
                 className="object-cover"
               />
             </button>

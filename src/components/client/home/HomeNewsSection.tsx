@@ -35,7 +35,7 @@ export function HomeNewsSection({ hotNews }: HomeNewsSectionProps) {
             <SmartImage
               src={featuredArticle.avatar || NEWS_FALLBACK_IMAGE}
               alt=""
-              targetWidth={900}
+              targetWidth={800}
               quality={82}
               sizes="(max-width: 1024px) 100vw, 480px"
               className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -67,7 +67,7 @@ export function HomeNewsSection({ hotNews }: HomeNewsSectionProps) {
               <SmartImage
                 src={article.avatar || NEWS_FALLBACK_IMAGE}
                 alt=""
-                targetWidth={760}
+                targetWidth={640}
                 quality={82}
                 sizes="(max-width: 640px) 100vw, 360px"
                 className="object-cover group-hover:scale-105 transition-transform duration-300"

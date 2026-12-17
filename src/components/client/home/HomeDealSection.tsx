@@ -146,7 +146,7 @@ export function HomeDealSection({ dealTours }: HomeDealSectionProps) {
               <SmartImage
                 src={banner.img}
                 alt=""
-                targetWidth={800}
+                targetWidth={640}
                 quality={82}
                 sizes="(max-width: 768px) 100vw, 380px"
                 className="object-cover group-hover:scale-105 transition-transform duration-300"

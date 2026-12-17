@@ -60,7 +60,7 @@ export function HomePageClient({
             alt="Khám phá hành trình mới"
             targetWidth={1280}
             quality={82}
-            sizes="100vw"
+            sizes="(max-width: 1200px) 100vw, 1152px"
             className="object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-client-deep/90 via-client-deep/55 to-transparent flex items-center p-6 sm:p-10">
