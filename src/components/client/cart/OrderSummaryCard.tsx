@@ -36,8 +36,7 @@ export function CartPriceSummary({
       {pointsDiscount > 0 && (
         <div className="flex items-center justify-between gap-4">
           <span className="text-ink-muted">
-            Giảm từ điểm thưởng ({effectiveRedeemPoints.toLocaleString("vi-VN")}{" "}
-            điểm):
+            Giảm từ điểm thưởng ({effectiveRedeemPoints.toLocaleString("vi-VN")} điểm):
           </span>
           <span className="font-semibold text-client-accent tabular-nums">
             -{formatCurrencyVND(pointsDiscount)}
@@ -107,11 +106,8 @@ export function CompactOrderSummary({
               </span>
             </span>
             <span className="text-ink-muted tabular-nums">
-              NL: {item.quantityAdult} | TE: {item.quantityChild} | EB:{" "}
-              {item.quantityBaby}
-              {(item.singleRoomCount || 0) > 0
-                ? ` | P.Đơn: ${item.singleRoomCount}`
-                : ""}
+              NL: {item.quantityAdult} | TE: {item.quantityChild} | EB: {item.quantityBaby}
+              {(item.singleRoomCount || 0) > 0 ? ` | P.Đơn: ${item.singleRoomCount}` : ""}
             </span>
           </div>
         ))}
@@ -121,25 +117,18 @@ export function CompactOrderSummary({
         {(discount > 0 || pointsDiscount > 0) && (
           <div className="flex items-center justify-between text-ink-muted">
             <span>Tạm tính:</span>
-            <span className="font-semibold text-ink">
-              {formatCurrencyVND(checkedSubTotal)}
-            </span>
+            <span className="font-semibold text-ink">{formatCurrencyVND(checkedSubTotal)}</span>
           </div>
         )}
         {discount > 0 && (
           <div className="flex items-center justify-between text-ink-muted">
             <span>Giảm giá{appliedCoupon ? ` (${appliedCoupon})` : ""}:</span>
-            <span className="font-semibold text-client-accent">
-              -{formatCurrencyVND(discount)}
-            </span>
+            <span className="font-semibold text-client-accent">-{formatCurrencyVND(discount)}</span>
           </div>
         )}
         {pointsDiscount > 0 && (
           <div className="flex items-center justify-between text-ink-muted">
-            <span>
-              Giảm từ điểm thưởng (
-              {effectiveRedeemPoints.toLocaleString("vi-VN")} điểm):
-            </span>
+            <span>Giảm từ điểm thưởng ({effectiveRedeemPoints.toLocaleString("vi-VN")} điểm):</span>
             <span className="font-semibold text-client-accent">
               -{formatCurrencyVND(pointsDiscount)}
             </span>
@@ -147,9 +136,7 @@ export function CompactOrderSummary({
         )}
         <div className="flex items-center justify-between font-bold text-[15px] pt-1">
           <span className="text-ink">Tổng thanh toán:</span>
-          <span className="text-[20px] text-client-accent">
-            {formatCurrencyVND(finalTotal)}
-          </span>
+          <span className="text-[20px] text-client-accent">{formatCurrencyVND(finalTotal)}</span>
         </div>
       </div>
     </div>

@@ -76,12 +76,8 @@ export function ToursTrashTable({
                   />
                 </td>
                 <td className="py-3.5 px-4 max-w-[230px]">
-                  <div className="font-bold text-[#202224] line-clamp-2">
-                    {item.name}
-                  </div>
-                  <div className="text-xs text-[#667479] mt-0.5">
-                    Mã: {item.code}
-                  </div>
+                  <div className="font-bold text-[#202224] line-clamp-2">{item.name}</div>
+                  <div className="text-xs text-[#667479] mt-0.5">Mã: {item.code}</div>
                 </td>
                 <td className="py-3.5 px-4">
                   <div className="w-14 h-14 mx-auto rounded-lg overflow-hidden bg-[#F5F6FA] border border-[#E0E0E0] flex items-center justify-center">
@@ -106,16 +102,12 @@ export function ToursTrashTable({
                   <div>TE: {item.stockChild}</div>
                   <div>EB: {item.stockBaby}</div>
                 </td>
-                <td className="py-3.5 px-4 text-center font-semibold">
-                  {item.position}
-                </td>
+                <td className="py-3.5 px-4 text-center font-semibold">{item.position}</td>
                 <td className="py-3.5 px-4 text-xs whitespace-nowrap">
                   <div className="font-bold text-[#202224]">
                     {item.deletedBy?.fullName || "Hệ thống"}
                   </div>
-                  <div className="text-[#667479]">
-                    {formatDateTimeVN(item.deletedAt)}
-                  </div>
+                  <div className="text-[#667479]">{formatDateTimeVN(item.deletedAt)}</div>
                 </td>
                 <td className="py-3.5 px-4 text-center">
                   <div className="inline-flex items-center rounded-lg border border-[#D5D5D5] bg-[#FAFBFD] overflow-hidden">

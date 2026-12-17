@@ -3,11 +3,7 @@ import { getCurrentUser } from "@/lib/client-auth";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { InsufficientPointsError } from "@/lib/loyalty";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { OrderValidationError } from "@/lib/orders/order-errors";
 import { parseAndValidateOrderRequest } from "@/lib/orders/order-validation";
@@ -18,23 +14,15 @@ import {
   sendOrderConfirmationBestEffort,
 } from "@/lib/orders/order-post-actions";
 
-async function parseOrderBody(
-  req: NextRequest
-): Promise<Record<string, unknown> | NextResponse> {
+async function parseOrderBody(req: NextRequest): Promise<Record<string, unknown> | NextResponse> {
   try {
     const raw = await req.json();
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-      return NextResponse.json(
-        { message: "Dữ liệu đơn hàng không hợp lệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Dữ liệu đơn hàng không hợp lệ" }, { status: 400 });
     }
     return raw as Record<string, unknown>;
   } catch {
-    return NextResponse.json(
-      { message: "Payload JSON không hợp lệ" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 });
   }
 }
 
@@ -75,11 +63,7 @@ export async function POST(req: NextRequest) {
     revalidateClientToursCache();
 
     if (validated.saveTravelers && currentUser && order) {
-      await saveOrderTravelersBestEffort(
-        currentUser.id,
-        passengersSnapshot,
-        order.code
-      );
+      await saveOrderTravelersBestEffort(currentUser.id, passengersSnapshot, order.code);
     }
 
     if (order) {
@@ -98,10 +82,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     if (error instanceof OrderValidationError) {
-      return NextResponse.json(
-        { message: error.message },
-        { status: error.status }
-      );
+      return NextResponse.json({ message: error.message }, { status: error.status });
     }
     if (error instanceof InsufficientPointsError) {
       return NextResponse.json(
@@ -110,9 +91,6 @@ export async function POST(req: NextRequest) {
       );
     }
     logger.error("POST /api/client/orders error", error);
-    return NextResponse.json(
-      { message: "Lỗi hệ thống khi tạo đơn đặt tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi hệ thống khi tạo đơn đặt tour" }, { status: 500 });
   }
 }

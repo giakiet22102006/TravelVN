@@ -17,10 +17,8 @@ export function PriceRangeSlider({
   onChangeMin,
   onChangeMax,
 }: PriceRangeSliderProps) {
-  const minPercent =
-    ((minPrice - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
-  const maxPercent =
-    ((maxPrice - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
+  const minPercent = ((minPrice - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
+  const maxPercent = ((maxPrice - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
 
   return (
     <div>
@@ -50,10 +48,7 @@ export function PriceRangeSlider({
             step={SLIDER_STEP}
             value={minPrice}
             onChange={(e) => {
-              const nextMin = Math.min(
-                Number(e.target.value),
-                maxPrice - SLIDER_STEP
-              );
+              const nextMin = Math.min(Number(e.target.value), maxPrice - SLIDER_STEP);
               onChangeMin(Math.max(SLIDER_MIN, nextMin));
             }}
             className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-client-primary [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-client-primary [&::-moz-range-thumb]:cursor-pointer"
@@ -66,10 +61,7 @@ export function PriceRangeSlider({
             step={SLIDER_STEP}
             value={maxPrice}
             onChange={(e) => {
-              const nextMax = Math.max(
-                Number(e.target.value),
-                minPrice + SLIDER_STEP
-              );
+              const nextMax = Math.max(Number(e.target.value), minPrice + SLIDER_STEP);
               onChangeMax(Math.min(SLIDER_MAX, nextMax));
             }}
             className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent z-30 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-client-primary [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-client-primary [&::-moz-range-thumb]:cursor-pointer"

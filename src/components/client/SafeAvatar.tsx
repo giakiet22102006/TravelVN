@@ -31,9 +31,7 @@ export function SafeAvatar({
   onError,
 }: SafeAvatarProps) {
   const trimmed = typeof src === "string" ? src.trim() : "";
-  const resolvedSrc = trimmed
-    ? enhanceImageUrl(trimmed, targetWidth, quality)
-    : "";
+  const resolvedSrc = trimmed ? enhanceImageUrl(trimmed, targetWidth, quality) : "";
 
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);

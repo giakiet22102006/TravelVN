@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app"
-).replace(/\/$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app").replace(
+  /\/$/,
+  ""
+);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

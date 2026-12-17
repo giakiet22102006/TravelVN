@@ -71,8 +71,7 @@ export const CANCEL_REASON_LABELS: Record<string, string> = {
   HOLD_EXPIRED: "Hết hạn giữ chỗ thanh toán (HOLD_EXPIRED)",
   ADMIN_CANCELLED: "Quản trị viên hủy đơn (ADMIN_CANCELLED)",
   USER_CANCELLED: "Khách hàng hủy đơn (USER_CANCELLED)",
-  CUSTOMER_CANCEL_APPROVED:
-    "Đã duyệt yêu cầu hủy của khách (CUSTOMER_CANCEL_APPROVED)",
+  CUSTOMER_CANCEL_APPROVED: "Đã duyệt yêu cầu hủy của khách (CUSTOMER_CANCEL_APPROVED)",
 };
 
 export const CANCEL_REQUEST_STATUS_LABELS: Record<string, string> = {

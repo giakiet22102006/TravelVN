@@ -30,9 +30,7 @@ test.describe("Admin Portal Auth, RBAC Screens & X-Robots-Tag", () => {
 
     const [authRes] = await Promise.all([
       page.waitForResponse(
-        (res) =>
-          res.url().includes("/api/admin/auth/login") &&
-          res.request().method() === "POST"
+        (res) => res.url().includes("/api/admin/auth/login") && res.request().method() === "POST"
       ),
       page.getByRole("button", { name: "Đăng Nhập", exact: true }).click(),
     ]);

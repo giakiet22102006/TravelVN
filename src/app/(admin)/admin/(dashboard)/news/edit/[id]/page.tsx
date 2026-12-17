@@ -6,11 +6,7 @@ import { NewsForm } from "@/components/admin/NewsForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminNewsEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AdminNewsEditPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/account/login");
   if (!hasAdminPermission(admin, "news_edit")) {

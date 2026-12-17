@@ -8,10 +8,7 @@ import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { parseNonNegativeInt } from "@/lib/admin-parsers";
 import { logger } from "@/lib/logger";
 
-function resolveOptionalPatchString(
-  raw: unknown,
-  fallback: string | null
-): string | null {
+function resolveOptionalPatchString(raw: unknown, fallback: string | null): string | null {
   if (raw === undefined) return fallback;
   return raw ? String(raw).trim() : null;
 }
@@ -23,16 +20,11 @@ function parseDepartureUpdateDates(
   | { ok: true; departureDate: Date; returnDate: Date | null }
   | { ok: false; response: NextResponse } {
   const departureDateRaw = String(body.departureDate || "").trim();
-  const departureDate = departureDateRaw
-    ? new Date(departureDateRaw)
-    : existing.departureDate;
+  const departureDate = departureDateRaw ? new Date(departureDateRaw) : existing.departureDate;
   if (Number.isNaN(departureDate.getTime())) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Ngày khởi hành không hợp lệ" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Ngày khởi hành không hợp lệ" }, { status: 400 }),
     };
   }
 
@@ -43,10 +35,7 @@ function parseDepartureUpdateDates(
     if (returnDate && Number.isNaN(returnDate.getTime())) {
       return {
         ok: false,
-        response: NextResponse.json(
-          { message: "Ngày về không hợp lệ" },
-          { status: 400 }
-        ),
+        response: NextResponse.json({ message: "Ngày về không hợp lệ" }, { status: 400 }),
       };
     }
   }
@@ -68,10 +57,7 @@ export async function PUT(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy lịch khởi hành" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy lịch khởi hành" }, { status: 404 });
     }
 
     const body = (await req.json()) as Record<string, unknown>;
@@ -92,9 +78,7 @@ export async function PUT(
       return NextResponse.json({ message: priceError }, { status: 400 });
     }
 
-    const nextCode = body.code
-      ? String(body.code).trim().toUpperCase()
-      : existing.code;
+    const nextCode = body.code ? String(body.code).trim().toUpperCase() : existing.code;
 
     if (nextCode !== existing.code) {
       const dup = await prisma.tourDeparture.findUnique({
@@ -110,14 +94,9 @@ export async function PUT(
     }
 
     const status: RecordStatus =
-      body.status === RecordStatus.INACTIVE
-        ? RecordStatus.INACTIVE
-        : RecordStatus.ACTIVE;
+      body.status === RecordStatus.INACTIVE ? RecordStatus.INACTIVE : RecordStatus.ACTIVE;
 
-    const hotelStarRaw = parseNonNegativeInt(
-      body.hotelStar,
-      existing.hotelStar
-    );
+    const hotelStarRaw = parseNonNegativeInt(body.hotelStar, existing.hotelStar);
     const hotelStar = Math.max(1, Math.min(5, hotelStarRaw));
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -128,33 +107,17 @@ export async function PUT(
           departureDate,
           returnDate,
           departureLocation:
-            String(body.departureLocation || "").trim() ||
-            existing.departureLocation,
+            String(body.departureLocation || "").trim() || existing.departureLocation,
           airline: resolveOptionalPatchString(body.airline, existing.airline),
-          flightOut: resolveOptionalPatchString(
-            body.flightOut,
-            existing.flightOut
-          ),
-          flightBack: resolveOptionalPatchString(
-            body.flightBack,
-            existing.flightBack
-          ),
+          flightOut: resolveOptionalPatchString(body.flightOut, existing.flightOut),
+          flightBack: resolveOptionalPatchString(body.flightBack, existing.flightBack),
           hotelStar,
           priceAdult: parseNonNegativeInt(body.priceAdult, existing.priceAdult),
           priceChild: parseNonNegativeInt(body.priceChild, existing.priceChild),
           priceBaby: parseNonNegativeInt(body.priceBaby, existing.priceBaby),
-          priceNewAdult: parseNonNegativeInt(
-            body.priceNewAdult,
-            existing.priceNewAdult
-          ),
-          priceNewChild: parseNonNegativeInt(
-            body.priceNewChild,
-            existing.priceNewChild
-          ),
-          priceNewBaby: parseNonNegativeInt(
-            body.priceNewBaby,
-            existing.priceNewBaby
-          ),
+          priceNewAdult: parseNonNegativeInt(body.priceNewAdult, existing.priceNewAdult),
+          priceNewChild: parseNonNegativeInt(body.priceNewChild, existing.priceNewChild),
+          priceNewBaby: parseNonNegativeInt(body.priceNewBaby, existing.priceNewBaby),
           singleRoomSurcharge: parseNonNegativeInt(
             body.singleRoomSurcharge,
             existing.singleRoomSurcharge
@@ -177,20 +140,11 @@ export async function PUT(
       item: updated,
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return NextResponse.json(
-        { message: "Mã lịch khởi hành đã tồn tại" },
-        { status: 409 }
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json({ message: "Mã lịch khởi hành đã tồn tại" }, { status: 409 });
     }
     logger.error("PUT /api/admin/tours/[id]/departures/[depId] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật lịch khởi hành" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật lịch khởi hành" }, { status: 500 });
   }
 }
 
@@ -209,10 +163,7 @@ export async function DELETE(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy lịch khởi hành" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy lịch khởi hành" }, { status: 404 });
     }
 
     const deleteResult = await prisma.$transaction(async (tx) => {
@@ -252,13 +203,7 @@ export async function DELETE(
       message: "Đã xóa lịch khởi hành!",
     });
   } catch (error) {
-    logger.error(
-      "DELETE /api/admin/tours/[id]/departures/[depId] error:",
-      error
-    );
-    return NextResponse.json(
-      { message: "Lỗi xóa lịch khởi hành" },
-      { status: 500 }
-    );
+    logger.error("DELETE /api/admin/tours/[id]/departures/[depId] error:", error);
+    return NextResponse.json({ message: "Lỗi xóa lịch khởi hành" }, { status: 500 });
   }
 }

@@ -44,9 +44,7 @@ export function AiTravelAssistant() {
                 <Compass className="w-4 h-4" />
               </span>
               <div>
-                <p className="text-[14px] font-bold leading-tight">
-                  Trợ lý AI VN.TRAVEL
-                </p>
+                <p className="text-[14px] font-bold leading-tight">Trợ lý AI VN.TRAVEL</p>
                 <p className="text-[11px] text-white/80">
                   {activeTourSlug
                     ? "Đang đồng bộ ngữ cảnh tour bạn xem"

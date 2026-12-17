@@ -39,10 +39,7 @@ export function ReviewReplyModal({
         className="w-full max-w-lg bg-white rounded-2xl p-6 shadow-xl space-y-4"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2
-            id="reply-modal-title"
-            className="text-lg font-bold text-[#202224]"
-          >
+          <h2 id="reply-modal-title" className="text-lg font-bold text-[#202224]">
             Phản hồi đánh giá của {item.user.fullName}
           </h2>
           <button

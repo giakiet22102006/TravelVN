@@ -33,9 +33,7 @@ export function DashboardKpiGrid({ data }: { data: DashboardData | null }) {
 
       <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#606060]">
-            Doanh thu thực thu
-          </p>
+          <p className="text-sm font-semibold text-[#606060]">Doanh thu thực thu</p>
           <p className="text-[19px] 2xl:text-[23px] font-extrabold text-[#202224] mt-1.5 tabular-nums leading-tight whitespace-nowrap">
             {data ? formatCurrencyVND(data.kpis.totalRevenue) : "..."}
           </p>
@@ -50,9 +48,7 @@ export function DashboardKpiGrid({ data }: { data: DashboardData | null }) {
 
       <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#606060]">
-            Doanh thu chờ thu
-          </p>
+          <p className="text-sm font-semibold text-[#606060]">Doanh thu chờ thu</p>
           <p className="text-[19px] 2xl:text-[23px] font-extrabold text-[#202224] mt-1.5 tabular-nums leading-tight whitespace-nowrap">
             {data ? formatCurrencyVND(data.kpis.pendingRevenue ?? 0) : "..."}
           </p>

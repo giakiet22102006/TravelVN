@@ -4,12 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentAdmin, hasAdminPermission } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 
-const AUDIT_LOG_PERMISSIONS = [
-  "role_view",
-  "admin_view",
-  "role-view",
-  "account-admin-view",
-];
+const AUDIT_LOG_PERMISSIONS = ["role_view", "admin_view", "role-view", "account-admin-view"];
 
 export async function GET(req: NextRequest) {
   try {
@@ -29,10 +24,7 @@ export async function GET(req: NextRequest) {
     const targetType = searchParams.get("targetType")?.trim();
     const search = searchParams.get("search")?.trim();
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 20))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 20)));
 
     const where: Prisma.AuditLogWhereInput = {};
     if (action) {
@@ -79,15 +71,10 @@ export async function GET(req: NextRequest) {
       page,
       limit,
       actionOptions: actionRows.map((row) => row.action).filter(Boolean),
-      targetTypeOptions: targetTypeRows
-        .map((row) => row.targetType)
-        .filter(Boolean),
+      targetTypeOptions: targetTypeRows.map((row) => row.targetType).filter(Boolean),
     });
   } catch (error) {
     logger.error("GET /api/admin/settings/audit-logs error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải nhật ký kiểm toán" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải nhật ký kiểm toán" }, { status: 500 });
   }
 }

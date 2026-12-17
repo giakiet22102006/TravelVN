@@ -1,9 +1,4 @@
-import type {
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  RefundStatus,
-} from "@prisma/client";
+import type { OrderStatus, PaymentMethod, PaymentStatus, RefundStatus } from "@prisma/client";
 
 export interface OrderItemRow {
   id: string;

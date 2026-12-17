@@ -9,8 +9,7 @@ const lexendDeca = Lexend_Deca({
   variable: "--font-lexend-deca",
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -48,11 +47,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={lexendDeca.variable}>
       <head>
-        <link
-          rel="preconnect"
-          href="https://images.unsplash.com"
-          crossOrigin="anonymous"
-        />
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
       </head>
       <body>{children}</body>

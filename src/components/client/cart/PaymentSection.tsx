@@ -3,10 +3,7 @@
 import React from "react";
 import { ArrowLeft, CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { BankTransferInfoBox } from "@/components/client/BankTransferInfoBox";
-import {
-  PAYMENT_METHOD_LABELS,
-  type PaymentMethodType,
-} from "./types";
+import { PAYMENT_METHOD_LABELS, type PaymentMethodType } from "./types";
 
 interface PaymentSectionProps {
   paymentMethod: PaymentMethodType;
@@ -67,9 +64,7 @@ export function PaymentSection({
           ))}
         </div>
 
-        {paymentMethod === "BANK_TRANSFER" && (
-          <BankTransferInfoBox amount={finalTotal} />
-        )}
+        {paymentMethod === "BANK_TRANSFER" && <BankTransferInfoBox amount={finalTotal} />}
       </div>
 
       {/* Mandatory Terms Checkbox */}
@@ -84,17 +79,13 @@ export function PaymentSection({
           <span>
             Tôi đã đọc kỹ và đồng ý với{" "}
             <strong className="text-client-primary">
-              Điều khoản đặt tour, Chính sách giữ chỗ 15 phút &amp; Chính sách
-              hoàn hủy
+              Điều khoản đặt tour, Chính sách giữ chỗ 15 phút &amp; Chính sách hoàn hủy
             </strong>{" "}
             của VN.TRAVEL. <span className="text-status-danger">*</span>
           </span>
         </label>
         {agreedTermsError && (
-          <p
-            role="alert"
-            className="text-[12px] text-status-danger font-medium pl-7"
-          >
+          <p role="alert" className="text-[12px] text-status-danger font-medium pl-7">
             {agreedTermsError}
           </p>
         )}

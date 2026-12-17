@@ -21,9 +21,7 @@ class TourUpdateError extends Error {
   }
 }
 
-function buildLegacyPricingUpdate(
-  body: Record<string, unknown>
-): Prisma.TourUncheckedUpdateInput {
+function buildLegacyPricingUpdate(body: Record<string, unknown>): Prisma.TourUncheckedUpdateInput {
   const rawPrices = {
     priceAdult: Number(body.priceAdult ?? 0),
     priceChild: Number(body.priceChild ?? 0),
@@ -47,16 +45,11 @@ function buildLegacyPricingUpdate(
     stockAdult: parseNonNegativeInt(body.stockAdult),
     stockChild: parseNonNegativeInt(body.stockChild),
     stockBaby: parseNonNegativeInt(body.stockBaby),
-    departureDate: body.departureDate
-      ? new Date(String(body.departureDate))
-      : null,
+    departureDate: body.departureDate ? new Date(String(body.departureDate)) : null,
   };
 }
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(["tour_view", "tour_edit"]);
     if (auth.error) return auth.error;
@@ -72,19 +65,13 @@ export async function GET(
     });
 
     if (!item) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tour" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tour" }, { status: 404 });
     }
 
     return NextResponse.json({ item });
   } catch (error) {
     logger.error("GET /api/admin/tours/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin tour" }, { status: 500 });
   }
 }
 
@@ -114,8 +101,7 @@ function buildCoreTourUpdateData(
     singleRoomSurcharge: number;
   }
 ) {
-  const status: RecordStatus =
-    body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+  const status: RecordStatus = body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
   const locations = Array.isArray(body.locations)
     ? body.locations.map((v: unknown) => String(v))
     : [];
@@ -149,19 +135,13 @@ function buildCoreTourUpdateData(
         : existing.hotelStar,
     singleRoomSurcharge:
       body.singleRoomSurcharge !== undefined
-        ? parseNonNegativeInt(
-            body.singleRoomSurcharge,
-            existing.singleRoomSurcharge
-          )
+        ? parseNonNegativeInt(body.singleRoomSurcharge, existing.singleRoomSurcharge)
         : existing.singleRoomSurcharge,
     ...buildOptionalTourPolicies(body),
   };
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("tour_edit");
     if (auth.error) return auth.error;
@@ -173,34 +153,24 @@ export async function PUT(
     const categoryId = String(body.categoryId || "").trim();
 
     if (!name || !categoryId) {
-      return NextResponse.json(
-        { message: "Tên tour và danh mục là bắt buộc" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Tên tour và danh mục là bắt buộc" }, { status: 400 });
     }
 
     const existing = await prisma.tour.findFirst({
       where: { id, deleted: false },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tour" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tour" }, { status: 404 });
     }
 
-    const slug =
-      name !== existing.name
-        ? await generateUniqueTourSlug(name, id)
-        : existing.slug;
+    const slug = name !== existing.name ? await generateUniqueTourSlug(name, id) : existing.slug;
     const coreData = buildCoreTourUpdateData(body, existing);
 
     const updated = await prisma.$transaction(async (tx) => {
       const activeDepartureCount = await tx.tourDeparture.count({
         where: { tourId: id, status: RecordStatus.ACTIVE },
       });
-      const legacyPricingData =
-        activeDepartureCount > 0 ? {} : buildLegacyPricingUpdate(body);
+      const legacyPricingData = activeDepartureCount > 0 ? {} : buildLegacyPricingUpdate(body);
 
       await tx.tour.update({
         where: { id },
@@ -225,23 +195,14 @@ export async function PUT(
     });
   } catch (error) {
     if (error instanceof TourUpdateError) {
-      return NextResponse.json(
-        { message: error.message },
-        { status: error.status }
-      );
+      return NextResponse.json({ message: error.message }, { status: error.status });
     }
     logger.error("PUT /api/admin/tours/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật tour" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("tour_delete");
     if (auth.error) return auth.error;
@@ -264,9 +225,6 @@ export async function DELETE(
     });
   } catch (error) {
     logger.error("DELETE /api/admin/tours/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi xóa tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi xóa tour" }, { status: 500 });
   }
 }

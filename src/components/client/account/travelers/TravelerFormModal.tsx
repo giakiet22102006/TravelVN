@@ -42,13 +42,8 @@ export function TravelerFormModal({
         className="w-full max-w-lg bg-white rounded-[16px] p-6 shadow-2xl border border-subtle space-y-4 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-subtle">
-          <h3
-            id="traveler-dialog-title"
-            className="text-[18px] font-bold text-ink"
-          >
-            {editingTraveler
-              ? "Cập nhật thông tin hành khách"
-              : "Thêm hành khách mới"}
+          <h3 id="traveler-dialog-title" className="text-[18px] font-bold text-ink">
+            {editingTraveler ? "Cập nhật thông tin hành khách" : "Thêm hành khách mới"}
           </h3>
           <button
             type="button"
@@ -85,9 +80,7 @@ export function TravelerFormModal({
               maxLength={100}
               aria-invalid={Boolean(formError)}
               value={form.fullName}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, fullName: e.target.value }))
-              }
+              onChange={(e) => setForm((prev) => ({ ...prev, fullName: e.target.value }))}
               placeholder="Nguyễn Văn A"
               className="w-full h-[42px] px-3.5 rounded-[8px] border border-strong text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40"
             />
@@ -155,8 +148,7 @@ export function TravelerFormModal({
                 onChange={(e) =>
                   setForm((prev) => ({
                     ...prev,
-                    defaultTier: e.target
-                      .value as SavedTravelerItem["defaultTier"],
+                    defaultTier: e.target.value as SavedTravelerItem["defaultTier"],
                   }))
                 }
                 className="w-full h-[42px] px-3 rounded-[8px] border border-strong bg-white text-[14px] text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40"
@@ -229,9 +221,7 @@ export function TravelerFormModal({
               className="px-5 py-2 rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>
-                {editingTraveler ? "Lưu thay đổi" : "Thêm hành khách"}
-              </span>
+              <span>{editingTraveler ? "Lưu thay đổi" : "Thêm hành khách"}</span>
             </button>
           </div>
         </form>

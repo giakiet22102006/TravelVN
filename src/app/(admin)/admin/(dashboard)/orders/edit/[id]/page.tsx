@@ -5,11 +5,7 @@ import { OrderEditForm } from "@/components/admin/OrderEditForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminOrderEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AdminOrderEditPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/account/login");
 

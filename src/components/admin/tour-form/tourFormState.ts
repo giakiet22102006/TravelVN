@@ -1,7 +1,4 @@
-import {
-  linesToStringArray,
-  stringArrayToLines,
-} from "../TourPoliciesFields";
+import { linesToStringArray, stringArrayToLines } from "../TourPoliciesFields";
 import type { TourFormData, TourScheduleItem } from "../TourForm";
 
 export interface CategoryOption {
@@ -60,9 +57,7 @@ export function buildIndentedCategories(
   for (const cat of categories) {
     if ((cat.parentId || null) === parentId) {
       result.push({ id: cat.id, label: `${prefix}${cat.name}` });
-      result.push(
-        ...buildIndentedCategories(categories, cat.id, `${prefix}-- `)
-      );
+      result.push(...buildIndentedCategories(categories, cat.id, `${prefix}-- `));
     }
   }
   return result;
@@ -124,12 +119,9 @@ export function createInitialTourState(data?: TourFormData): TourFormValues {
   };
 }
 
-function extractMetaPatch(
-  item: Record<string, unknown>
-): Partial<TourFormValues> {
+function extractMetaPatch(item: Record<string, unknown>): Partial<TourFormValues> {
   const patch: Partial<TourFormValues> = {};
-  if (typeof item.durationDays === "number")
-    patch.durationDays = item.durationDays;
+  if (typeof item.durationDays === "number") patch.durationDays = item.durationDays;
   if (typeof item.hotelStar === "number") patch.hotelStar = item.hotelStar;
   if (typeof item.singleRoomSurcharge === "number") {
     patch.singleRoomSurcharge = item.singleRoomSurcharge;
@@ -150,9 +142,7 @@ function extractMetaPatch(
   return patch;
 }
 
-export function extractHydratedTourPatch(
-  item: Record<string, unknown>
-): Partial<TourFormValues> {
+export function extractHydratedTourPatch(item: Record<string, unknown>): Partial<TourFormValues> {
   const pricingPatch: Partial<TourFormValues> = {
     priceAdult: Number(item.priceAdult) || 0,
     priceChild: Number(item.priceChild) || 0,
@@ -213,8 +203,6 @@ export function buildTourSubmitPayload(
     exclusions: linesToStringArray(form.exclusionsText),
     pickupPoints: linesToStringArray(form.pickupPointsText),
     visaNotes: form.visaNotes.trim() || null,
-    schedules: form.schedules.filter(
-      (s) => s.title.trim() || s.description.trim()
-    ),
+    schedules: form.schedules.filter((s) => s.title.trim() || s.description.trim()),
   };
 }

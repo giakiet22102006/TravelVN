@@ -1,15 +1,10 @@
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
 
-type RouterTransitionHandler = (
-  url: string,
-  navigationType: string
-) => void;
+type RouterTransitionHandler = (url: string, navigationType: string) => void;
 
 let captureRouterTransition: RouterTransitionHandler | undefined;
 
-function sanitizeHeaders(
-  headers: Record<string, string>
-): Record<string, string> {
+function sanitizeHeaders(headers: Record<string, string>): Record<string, string> {
   const sanitized: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
     const lower = key.toLowerCase();
@@ -55,9 +50,6 @@ if (dsn) {
   });
 }
 
-export function onRouterTransitionStart(
-  url: string,
-  navigationType: string
-): void {
+export function onRouterTransitionStart(url: string, navigationType: string): void {
   captureRouterTransition?.(url, navigationType);
 }

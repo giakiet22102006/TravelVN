@@ -3,9 +3,8 @@ import type { AssistantPageContext } from "@/lib/ai-tools";
 
 function resolveAssistantDeparture(t: AssistantTourContext) {
   const activeDep =
-    (t.nextDepartureId
-      ? t.departures?.find((d) => d.id === t.nextDepartureId)
-      : undefined) ?? t.departures?.[0];
+    (t.nextDepartureId ? t.departures?.find((d) => d.id === t.nextDepartureId) : undefined) ??
+    t.departures?.[0];
 
   const rawAdult = activeDep?.priceNewAdult ?? t.priceNewAdult;
   const fallbackAdult = activeDep?.priceAdult ?? t.priceAdult;
@@ -25,9 +24,7 @@ function resolveQuickAddDepartureInfo(
   activeDep: NonNullable<AssistantTourContext["departures"]>[number] | undefined
 ) {
   const fallbackLoc =
-    Array.isArray(t.locations) && t.locations[0]
-      ? String(t.locations[0])
-      : "Hà Nội";
+    Array.isArray(t.locations) && t.locations[0] ? String(t.locations[0]) : "Hà Nội";
   if (activeDep) {
     return {
       departureId: activeDep.id,
@@ -37,8 +34,7 @@ function resolveQuickAddDepartureInfo(
       flightBack: activeDep.flightBack,
       singleRoomSurcharge: activeDep.singleRoomSurcharge,
       departureDate: activeDep.departureDate,
-      departureLocation:
-        activeDep.departureLocation || t.nextDepartureLocation || fallbackLoc,
+      departureLocation: activeDep.departureLocation || t.nextDepartureLocation || fallbackLoc,
       stockAdult: Math.max(1, activeDep.stockAdult),
       stockChild: activeDep.stockChild,
       stockBaby: activeDep.stockBaby,
@@ -60,8 +56,7 @@ function resolveQuickAddDepartureInfo(
 }
 
 export function buildQuickAddPayload(t: AssistantTourContext) {
-  const { activeDep, unitAdult, unitChild, unitBaby } =
-    resolveAssistantDeparture(t);
+  const { activeDep, unitAdult, unitChild, unitBaby } = resolveAssistantDeparture(t);
   const depInfo = resolveQuickAddDepartureInfo(t, activeDep);
 
   return {
@@ -109,23 +104,16 @@ export function buildPageContext(
     };
   }
   if (pathname === "/tours") {
-    const sp =
-      typeof window !== "undefined"
-        ? new URLSearchParams(window.location.search)
-        : null;
+    const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     return {
       pageType: "tours-catalog",
       pathname,
       filters: sp
         ? {
             category: sp.get("category") || undefined,
-            destination:
-              sp.get("destination") || sp.get("keyword") || undefined,
+            destination: sp.get("destination") || sp.get("keyword") || undefined,
             priceRange: sp.get("priceRange") || undefined,
-            dealOnly:
-              sp.get("deal") === "true" || sp.get("deal") === "1"
-                ? true
-                : undefined,
+            dealOnly: sp.get("deal") === "true" || sp.get("deal") === "1" ? true : undefined,
           }
         : undefined,
     };

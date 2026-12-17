@@ -2,11 +2,7 @@ import { cookies } from "next/headers";
 import type { MemberTier } from "@/types/ota";
 import { prisma } from "./prisma";
 import { computeMemberTier } from "./loyalty";
-import {
-  CLIENT_TOKEN_COOKIE,
-  computePasswordSig,
-  verifyClientToken,
-} from "./jwt";
+import { CLIENT_TOKEN_COOKIE, computePasswordSig, verifyClientToken } from "./jwt";
 
 export const CLIENT_USER_SELECT = {
   id: true,
@@ -56,9 +52,7 @@ export function toClientUserPublic(
   options?: { hasPassword?: boolean }
 ): ClientUserPublic & { memberTier: MemberTier } {
   const hasPassword =
-    options?.hasPassword !== undefined
-      ? options.hasPassword
-      : Boolean(rawUser.password);
+    options?.hasPassword !== undefined ? options.hasPassword : Boolean(rawUser.password);
 
   return {
     id: rawUser.id,
@@ -104,10 +98,7 @@ export async function getCurrentUser(): Promise<ClientUserPublic | null> {
       return null;
     }
 
-    if (
-      payload.pwdSig &&
-      payload.pwdSig !== (await computePasswordSig(user.password))
-    ) {
+    if (payload.pwdSig && payload.pwdSig !== (await computePasswordSig(user.password))) {
       return null;
     }
 

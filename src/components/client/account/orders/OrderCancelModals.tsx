@@ -47,13 +47,12 @@ export function UnpaidCancelModal({
               Xác nhận hủy đơn #{order.code}?
             </h3>
             <p className="text-[13px] text-ink-muted mt-1">
-              Đơn hàng sẽ chuyển sang trạng thái Đã hủy và hệ thống tự động hoàn
-              trả số chỗ đã giữ.
+              Đơn hàng sẽ chuyển sang trạng thái Đã hủy và hệ thống tự động hoàn trả số chỗ đã giữ.
             </p>
             {(order.pointsRedeemed ?? 0) > 0 && (
               <p className="text-[12px] font-semibold text-client-primary mt-1.5 tabular-nums">
-                {(order.pointsRedeemed ?? 0).toLocaleString("vi-VN")} điểm đã
-                quy đổi sẽ được hoàn trả lại vào ví điểm của bạn.
+                {(order.pointsRedeemed ?? 0).toLocaleString("vi-VN")} điểm đã quy đổi sẽ được hoàn
+                trả lại vào ví điểm của bạn.
               </p>
             )}
           </div>
@@ -139,8 +138,7 @@ export function CancelRefundRequestModal({
             Yêu cầu hủy &amp; hoàn tiền đơn #{order.code}
           </h3>
           <p className="text-[12.5px] text-ink-muted mt-1">
-            Hệ thống tự tính mức phí phạt dự kiến theo mốc ngày khởi hành (giờ
-            Việt Nam).
+            Hệ thống tự tính mức phí phạt dự kiến theo mốc ngày khởi hành (giờ Việt Nam).
           </p>
         </div>
 
@@ -158,17 +156,13 @@ export function CancelRefundRequestModal({
             </strong>
           </div>
           <div className="flex justify-between">
-            <span className="text-ink-muted">
-              Phí phạt dự kiến ({penalty.penaltyPercent}%):
-            </span>
+            <span className="text-ink-muted">Phí phạt dự kiến ({penalty.penaltyPercent}%):</span>
             <strong className="text-status-danger">
               -{formatCurrencyVND(penalty.penaltyAmount)}
             </strong>
           </div>
           <div className="flex justify-between pt-1.5 border-t border-border-subtle">
-            <span className="font-semibold text-ink">
-              Số tiền dự kiến hoàn:
-            </span>
+            <span className="font-semibold text-ink">Số tiền dự kiến hoàn:</span>
             <strong className="text-client-primary text-[15px]">
               {formatCurrencyVND(penalty.estimatedRefundAmount)}
             </strong>
@@ -199,10 +193,7 @@ export function CancelRefundRequestModal({
         )}
 
         {error && (
-          <p
-            role="alert"
-            className="text-[12.5px] text-status-danger font-medium"
-          >
+          <p role="alert" className="text-[12.5px] text-status-danger font-medium">
             {error}
           </p>
         )}

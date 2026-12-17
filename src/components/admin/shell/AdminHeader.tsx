@@ -60,11 +60,7 @@ export function AdminHeader({
           aria-label={sidebarOpen ? "Đóng menu" : "Mở menu"}
           aria-expanded={sidebarOpen}
         >
-          {sidebarOpen ? (
-            <X className="w-5 h-5" />
-          ) : (
-            <Menu className="w-5 h-5" />
-          )}
+          {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
 
         <Link
@@ -89,9 +85,7 @@ export function AdminHeader({
             <Bell className="w-5 h-5" />
             {notifications.totalCount > 0 && (
               <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F93C65] text-white text-[10px] font-bold flex items-center justify-center">
-                {notifications.totalCount > 99
-                  ? "99+"
-                  : notifications.totalCount}
+                {notifications.totalCount > 99 ? "99+" : notifications.totalCount}
               </span>
             )}
           </button>
@@ -99,17 +93,14 @@ export function AdminHeader({
           {notifOpen && (
             <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 md:w-96 rounded-2xl bg-white border border-[#E0E0E0] shadow-xl overflow-hidden z-40">
               <div className="px-4 py-3 border-b border-[#E0E0E0] flex items-center justify-between bg-[#FCFDFD]">
-                <span className="text-sm font-bold text-[#202224]">
-                  Thông báo cần xử lý
-                </span>
+                <span className="text-sm font-bold text-[#202224]">Thông báo cần xử lý</span>
                 <span className="text-xs font-semibold text-[#4880FF]">
                   {(notifications.refundRequiredCount ?? 0) > 0 && (
                     <span className="text-[#EA0234] mr-1">
                       {notifications.refundRequiredCount} hoàn tiền •
                     </span>
                   )}
-                  {notifications.pendingOrdersCount} đơn •{" "}
-                  {notifications.newContactsCount} liên hệ
+                  {notifications.pendingOrdersCount} đơn • {notifications.newContactsCount} liên hệ
                 </span>
               </div>
 
@@ -148,9 +139,7 @@ export function AdminHeader({
                       <div className="min-w-0 flex-1">
                         <div
                           className={`text-sm font-bold truncate ${
-                            item.type === "refund"
-                              ? "text-[#B91C1C]"
-                              : "text-[#202224]"
+                            item.type === "refund" ? "text-[#B91C1C]" : "text-[#202224]"
                           }`}
                         >
                           {item.title}
@@ -206,12 +195,8 @@ export function AdminHeader({
               )}
             </div>
             <div className="hidden sm:block leading-tight">
-              <div className="text-sm font-bold text-[#202224]">
-                {admin.fullName}
-              </div>
-              <div className="text-xs font-semibold text-[#565656]">
-                {admin.roleName}
-              </div>
+              <div className="text-sm font-bold text-[#202224]">{admin.fullName}</div>
+              <div className="text-xs font-semibold text-[#565656]">{admin.roleName}</div>
             </div>
             <ChevronDown className="w-4 h-4 text-[#667479] hidden sm:block" />
           </button>
@@ -219,12 +204,8 @@ export function AdminHeader({
           {profileOpen && (
             <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#E0E0E0] shadow-xl overflow-hidden z-40 py-1.5">
               <div className="px-4 py-2.5 border-b border-[#F0F0F0]">
-                <div className="text-sm font-bold text-[#202224] truncate">
-                  {admin.fullName}
-                </div>
-                <div className="text-xs text-[#606060] truncate">
-                  {admin.email}
-                </div>
+                <div className="text-sm font-bold text-[#202224] truncate">{admin.fullName}</div>
+                <div className="text-xs text-[#606060] truncate">{admin.email}</div>
               </div>
 
               <Link

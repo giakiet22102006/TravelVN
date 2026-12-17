@@ -28,9 +28,7 @@ export function BankTransferInfoBox({
     <div className="mt-4 bg-client-soft border border-client-border rounded-[12px] p-4 text-[14px] text-ink">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="font-bold text-client-primary mb-1">
-            Thông tin chuyển khoản (VN.TRAVEL)
-          </p>
+          <p className="font-bold text-client-primary mb-1">Thông tin chuyển khoản (VN.TRAVEL)</p>
           <p>Ngân hàng: {BANK_TRANSFER_INFO.bank}</p>
           <p>Chủ tài khoản: {BANK_TRANSFER_INFO.accountName}</p>
           <p className="tabular-nums">
@@ -44,8 +42,7 @@ export function BankTransferInfoBox({
           </p>
           {showQr && (
             <p className="text-[12px] text-client-primary font-medium pt-0.5">
-              Quét mã VietQR bằng ứng dụng ngân hàng để tự động điền số tiền và
-              nội dung.
+              Quét mã VietQR bằng ứng dụng ngân hàng để tự động điền số tiền và nội dung.
             </p>
           )}
         </div>

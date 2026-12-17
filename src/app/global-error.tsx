@@ -74,8 +74,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               color: "#475569",
             }}
           >
-            Hệ thống đang gặp gián đoạn tạm thời. Vui lòng thử tải lại trang
-            hoặc quay về trang chủ để tiếp tục hành trình.
+            Hệ thống đang gặp gián đoạn tạm thời. Vui lòng thử tải lại trang hoặc quay về trang chủ
+            để tiếp tục hành trình.
           </p>
           {error.digest ? (
             <p

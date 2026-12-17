@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  RefundStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentMethod, PaymentStatus, RefundStatus } from "@prisma/client";
 import { formatDateTimeVN } from "@/lib/format";
 
 const FIELD_INPUT_CLS =
@@ -55,10 +50,7 @@ export function OrderEditableFields({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>
-        <label
-          htmlFor="order-fullname"
-          className="block text-sm font-semibold text-[#606060] mb-2"
-        >
+        <label htmlFor="order-fullname" className="block text-sm font-semibold text-[#606060] mb-2">
           Tên khách hàng <span className="text-red-500">*</span>
         </label>
         <input
@@ -73,10 +65,7 @@ export function OrderEditableFields({
       </div>
 
       <div>
-        <label
-          htmlFor="order-phone"
-          className="block text-sm font-semibold text-[#606060] mb-2"
-        >
+        <label htmlFor="order-phone" className="block text-sm font-semibold text-[#606060] mb-2">
           Số điện thoại <span className="text-red-500">*</span>
         </label>
         <input
@@ -91,10 +80,7 @@ export function OrderEditableFields({
       </div>
 
       <div>
-        <label
-          htmlFor="order-email"
-          className="block text-sm font-semibold text-[#606060] mb-2"
-        >
+        <label htmlFor="order-email" className="block text-sm font-semibold text-[#606060] mb-2">
           Email khách hàng
         </label>
         <input
@@ -125,10 +111,7 @@ export function OrderEditableFields({
       </div>
 
       <div className="md:col-span-2">
-        <label
-          htmlFor="order-note"
-          className="block text-sm font-semibold text-[#606060] mb-2"
-        >
+        <label htmlFor="order-note" className="block text-sm font-semibold text-[#606060] mb-2">
           Ghi chú
         </label>
         <textarea
@@ -153,9 +136,7 @@ export function OrderEditableFields({
           id="order-payment-method"
           disabled={!canEdit}
           value={paymentMethod}
-          onChange={(e) =>
-            onPaymentMethodChange(e.target.value as PaymentMethod)
-          }
+          onChange={(e) => onPaymentMethodChange(e.target.value as PaymentMethod)}
           className={FIELD_INPUT_CLS}
         >
           <option value="CASH">Tiền mặt</option>
@@ -175,9 +156,7 @@ export function OrderEditableFields({
           id="order-payment-status"
           disabled={!canEdit}
           value={paymentStatus}
-          onChange={(e) =>
-            onPaymentStatusChange(e.target.value as PaymentStatus)
-          }
+          onChange={(e) => onPaymentStatusChange(e.target.value as PaymentStatus)}
           className={FIELD_INPUT_CLS}
         >
           <option value="UNPAID">Chưa thanh toán</option>
@@ -186,10 +165,7 @@ export function OrderEditableFields({
       </div>
 
       <div>
-        <label
-          htmlFor="order-status"
-          className="block text-sm font-semibold text-[#606060] mb-2"
-        >
+        <label htmlFor="order-status" className="block text-sm font-semibold text-[#606060] mb-2">
           Trạng thái đơn hàng
         </label>
         <select

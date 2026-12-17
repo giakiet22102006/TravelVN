@@ -36,9 +36,7 @@ export default function AdminReviewsPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [confirmState, setConfirmState] = useState<
-    | { kind: "one"; item: AdminReviewRow }
-    | { kind: "bulk"; count: number }
-    | null
+    { kind: "one"; item: AdminReviewRow } | { kind: "bulk"; count: number } | null
   >(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -120,9 +118,7 @@ export default function AdminReviewsPage() {
   }, [canView, fetchReviews]);
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Quản lý đánh giá" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Quản lý đánh giá" />;
   }
 
   function resetFilters() {
@@ -287,19 +283,14 @@ export default function AdminReviewsPage() {
           Quản lý đánh giá &amp; bình luận
         </h1>
         <p className="text-sm text-[#667479] mt-1">
-          Theo dõi đánh giá thực tế, phản hồi khách hàng và đồng bộ AI Tóm tắt
-          tour.
+          Theo dõi đánh giá thực tế, phản hồi khách hàng và đồng bộ AI Tóm tắt tour.
         </p>
       </div>
 
       {notice && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setNotice("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -308,11 +299,7 @@ export default function AdminReviewsPage() {
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setError("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -356,22 +343,16 @@ export default function AdminReviewsPage() {
         regeneratingId={regeneratingId}
         page={page}
         totalPages={totalPages}
-        onSelectAll={(checked) =>
-          setSelectedIds(checked ? items.map((i) => i.id) : [])
-        }
+        onSelectAll={(checked) => setSelectedIds(checked ? items.map((i) => i.id) : [])}
         onToggleSelect={(id, checked) =>
-          setSelectedIds((prev) =>
-            checked ? [...prev, id] : prev.filter((item) => item !== id)
-          )
+          setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((item) => item !== id)))
         }
         onOpenReply={(item) => {
           setReplyingItem(item);
           setReplyDraft(item.adminReply || "");
         }}
         onToggleStatus={(item) => void toggleStatus(item)}
-        onRegenerateSummary={(tourId, tourName) =>
-          void handleRegenerateSummary(tourId, tourName)
-        }
+        onRegenerateSummary={(tourId, tourName) => void handleRegenerateSummary(tourId, tourName)}
         onDelete={(item) => setConfirmState({ kind: "one", item })}
         onPageChange={setPage}
       />

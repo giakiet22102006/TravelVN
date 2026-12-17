@@ -20,9 +20,7 @@ export function AdminForbiddenCard({
         <ShieldAlert className="w-7 h-7" />
       </div>
       <h1 className="text-xl sm:text-2xl font-bold text-[#202224]">{title}</h1>
-      <p className="text-sm text-[#606060] mt-2 max-w-md leading-relaxed">
-        {description}
-      </p>
+      <p className="text-sm text-[#606060] mt-2 max-w-md leading-relaxed">{description}</p>
       <Link
         href={backHref}
         className="mt-6 h-11 px-6 rounded-xl bg-[#4880FF] hover:bg-[#3a6ce0] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"

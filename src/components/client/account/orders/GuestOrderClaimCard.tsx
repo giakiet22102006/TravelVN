@@ -29,13 +29,11 @@ export function GuestOrderClaimCard({
     >
       <div className="flex items-center gap-2">
         <Link2 className="w-4 h-4 text-client-primary shrink-0" />
-        <h2 className="text-[15px] font-bold text-ink">
-          Liên kết đơn đặt vãng lai
-        </h2>
+        <h2 className="text-[15px] font-bold text-ink">Liên kết đơn đặt vãng lai</h2>
       </div>
       <p className="text-[12px] text-ink-muted">
-        Bạn từng đặt tour khi chưa đăng nhập? Nhập mã đơn và số điện thoại để
-        đồng bộ đơn về tài khoản và nhận điểm tích lũy.
+        Bạn từng đặt tour khi chưa đăng nhập? Nhập mã đơn và số điện thoại để đồng bộ đơn về tài
+        khoản và nhận điểm tích lũy.
       </p>
 
       {feedback && (

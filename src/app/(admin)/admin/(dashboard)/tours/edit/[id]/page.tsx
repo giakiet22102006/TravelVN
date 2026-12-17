@@ -6,11 +6,7 @@ import { TourForm, TourScheduleItem } from "@/components/admin/TourForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminTourEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AdminTourEditPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/account/login");
   if (!hasAdminPermission(admin, "tour_edit")) {
@@ -32,19 +28,13 @@ export default async function AdminTourEditPage({
     notFound();
   }
 
-  const images = Array.isArray(item.images)
-    ? item.images.map((v) => String(v))
-    : [];
-  const locations = Array.isArray(item.locations)
-    ? item.locations.map((v) => String(v))
-    : [];
+  const images = Array.isArray(item.images) ? item.images.map((v) => String(v)) : [];
+  const locations = Array.isArray(item.locations) ? item.locations.map((v) => String(v)) : [];
   const schedules: TourScheduleItem[] = Array.isArray(item.schedules)
-    ? (item.schedules as Array<{ title?: unknown; description?: unknown }>).map(
-        (s) => ({
-          title: String(s?.title || ""),
-          description: String(s?.description || ""),
-        })
-      )
+    ? (item.schedules as Array<{ title?: unknown; description?: unknown }>).map((s) => ({
+        title: String(s?.title || ""),
+        description: String(s?.description || ""),
+      }))
     : [];
 
   return (
@@ -71,9 +61,7 @@ export default async function AdminTourEditPage({
         locations,
         time: item.time,
         vehicle: item.vehicle,
-        departureDate: item.departureDate
-          ? item.departureDate.toISOString().slice(0, 10)
-          : "",
+        departureDate: item.departureDate ? item.departureDate.toISOString().slice(0, 10) : "",
         information: item.information || "",
         schedules,
       }}

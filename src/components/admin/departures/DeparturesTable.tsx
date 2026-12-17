@@ -56,9 +56,7 @@ export function DeparturesTable({
               <tr key={dep.id} className="hover:bg-[#F5F6FA]/60 align-top">
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#4880FF] tabular-nums">
-                      {dep.code}
-                    </span>
+                    <span className="font-bold text-[#4880FF] tabular-nums">{dep.code}</span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         dep.status === "ACTIVE"
@@ -77,25 +75,17 @@ export function DeparturesTable({
                   </Link>
                   <div className="text-[11px] text-[#667479] mt-0.5 tabular-nums">
                     Giá NL:{" "}
-                    {formatCurrencyVND(
-                      dep.priceNewAdult > 0 ? dep.priceNewAdult : dep.priceAdult
-                    )}
+                    {formatCurrencyVND(dep.priceNewAdult > 0 ? dep.priceNewAdult : dep.priceAdult)}
                   </div>
                 </td>
                 <td className="py-3.5 px-3 text-xs tabular-nums whitespace-nowrap">
-                  <div className="font-bold text-[#202224]">
-                    {formatDateVN(dep.departureDate)}
-                  </div>
+                  <div className="font-bold text-[#202224]">{formatDateVN(dep.departureDate)}</div>
                   {dep.returnDate && (
-                    <div className="text-[#606060] mt-0.5">
-                      Về: {formatDateVN(dep.returnDate)}
-                    </div>
+                    <div className="text-[#606060] mt-0.5">Về: {formatDateVN(dep.returnDate)}</div>
                   )}
                 </td>
                 <td className="py-3.5 px-3 text-xs">
-                  <div className="font-semibold text-[#202224]">
-                    {dep.departureLocation}
-                  </div>
+                  <div className="font-semibold text-[#202224]">{dep.departureLocation}</div>
                   {(dep.airline || dep.flightOut || dep.flightBack) && (
                     <div className="text-[#4880FF] mt-0.5 space-y-0.5">
                       <div className="inline-flex items-center gap-1 font-medium">
@@ -103,14 +93,10 @@ export function DeparturesTable({
                         <span>{dep.airline || "Chuyến bay"}</span>
                       </div>
                       {dep.flightOut && (
-                        <div className="text-[11px] text-[#606060]">
-                          Đi: {dep.flightOut}
-                        </div>
+                        <div className="text-[11px] text-[#606060]">Đi: {dep.flightOut}</div>
                       )}
                       {dep.flightBack && (
-                        <div className="text-[11px] text-[#606060]">
-                          Về: {dep.flightBack}
-                        </div>
+                        <div className="text-[11px] text-[#606060]">Về: {dep.flightBack}</div>
                       )}
                     </div>
                   )}
@@ -119,13 +105,11 @@ export function DeparturesTable({
                   <div className="font-semibold text-[#202224]">
                     <span className="text-[#0F766E]">{dep.soldSeats}</span> /{" "}
                     <span className="text-[#B45309]">{dep.heldSeats}</span> /{" "}
-                    <span className="text-[#4880FF]">
-                      {dep.remainingSeats}
-                    </span>
+                    <span className="text-[#4880FF]">{dep.remainingSeats}</span>
                   </div>
                   <div className="text-[11px] text-[#667479] mt-0.5">
-                    {dep.orderCount} đơn • NL {dep.stockAdult} / TE{" "}
-                    {dep.stockChild} / EB {dep.stockBaby}
+                    {dep.orderCount} đơn • NL {dep.stockAdult} / TE {dep.stockChild} / EB{" "}
+                    {dep.stockBaby}
                   </div>
                 </td>
                 <td className="py-3.5 px-3 min-w-[140px]">

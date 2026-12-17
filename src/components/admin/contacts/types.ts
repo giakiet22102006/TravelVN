@@ -18,9 +18,7 @@ export interface ContactRow {
 }
 
 export type ConfirmAction =
-  | { kind: "delete-one"; id: string; label: string }
-  | { kind: "bulk-delete"; count: number }
-  | null;
+  { kind: "delete-one"; id: string; label: string } | { kind: "bulk-delete"; count: number } | null;
 
 export const TYPE_LABELS: Record<ContactType, string> = {
   TOUR_INQUIRY: "Tư vấn tour",

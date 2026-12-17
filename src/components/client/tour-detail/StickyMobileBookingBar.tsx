@@ -35,11 +35,8 @@ export function StickyMobileBookingBar({
           <span className="text-[11px] text-ink-muted">/ khách</span>
         </div>
         <p className="text-[11.5px] text-ink-muted mt-0.5 tabular-nums truncate">
-          Khởi hành:{" "}
-          <strong className="text-ink">
-            {formatDateVN(activeDepartureDate)}
-          </strong>{" "}
-          · Còn <strong className="text-client-accent">{stockAdult}</strong> chỗ
+          Khởi hành: <strong className="text-ink">{formatDateVN(activeDepartureDate)}</strong> · Còn{" "}
+          <strong className="text-client-accent">{stockAdult}</strong> chỗ
         </p>
       </div>
       <button

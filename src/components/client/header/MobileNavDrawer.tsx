@@ -1,16 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Award,
-  ChevronDown,
-  ClipboardList,
-  Coins,
-  LogOut,
-  User,
-  Users,
-  X,
-} from "lucide-react";
+import { Award, ChevronDown, ClipboardList, Coins, LogOut, User, Users, X } from "lucide-react";
 import type { CategoryTreeItem, WebsiteInfoData } from "../ClientHeader";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 
@@ -64,11 +55,7 @@ export function MobileNavDrawer({
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle">
           <Link href="/" onClick={onClose} className="inline-flex items-center">
-            <BrandLogo
-              variant="light"
-              size="sm"
-              websiteName={websiteInfo.websiteName}
-            />
+            <BrandLogo variant="light" size="sm" websiteName={websiteInfo.websiteName} />
           </Link>
           <button
             type="button"
@@ -85,9 +72,7 @@ export function MobileNavDrawer({
             href="/"
             onClick={onClose}
             className={`block px-3 py-2.5 rounded-lg hover:bg-client-soft hover:text-client-primary transition-colors ${
-              pathname === "/"
-                ? "bg-client-soft text-client-primary font-semibold"
-                : "text-ink"
+              pathname === "/" ? "bg-client-soft text-client-primary font-semibold" : "text-ink"
             }`}
           >
             Trang Chủ
@@ -109,18 +94,14 @@ export function MobileNavDrawer({
                     <button
                       type="button"
                       aria-label={
-                        isOpen
-                          ? `Thu gọn danh mục ${cat.name}`
-                          : `Mở rộng danh mục ${cat.name}`
+                        isOpen ? `Thu gọn danh mục ${cat.name}` : `Mở rộng danh mục ${cat.name}`
                       }
                       aria-expanded={isOpen}
                       onClick={() => onToggleCategory(isOpen ? null : cat.id)}
                       className="p-2.5 text-ink-muted hover:text-client-primary transition-colors"
                     >
                       <ChevronDown
-                        className={`w-4 h-4 transition-transform ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
+                        className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
                       />
                     </button>
                   )}
@@ -160,9 +141,7 @@ export function MobileNavDrawer({
             href="/news"
             onClick={onClose}
             className={`block px-3 py-2.5 rounded-lg hover:bg-client-soft hover:text-client-primary transition-colors ${
-              isNewsActive
-                ? "text-client-primary font-semibold bg-client-soft"
-                : "text-ink"
+              isNewsActive ? "text-client-primary font-semibold bg-client-soft" : "text-ink"
             }`}
           >
             Tin Tức

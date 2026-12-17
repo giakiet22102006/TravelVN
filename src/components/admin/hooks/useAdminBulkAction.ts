@@ -3,9 +3,7 @@
 import { useCallback, useState } from "react";
 
 export type AdminDeleteConfirmState =
-  | { kind: "one"; id: string; name: string }
-  | { kind: "bulk"; count: number }
-  | null;
+  { kind: "one"; id: string; name: string } | { kind: "bulk"; count: number } | null;
 
 interface UseAdminBulkActionOptions {
   selectedIds: string[];
@@ -34,8 +32,7 @@ export function useAdminBulkAction({
 }: UseAdminBulkActionOptions) {
   const [bulkAction, setBulkAction] = useState("");
   const [bulkLoading, setBulkLoading] = useState(false);
-  const [confirmState, setConfirmState] =
-    useState<AdminDeleteConfirmState>(null);
+  const [confirmState, setConfirmState] = useState<AdminDeleteConfirmState>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   const requestDeleteOne = useCallback((id: string, name: string) => {
@@ -64,14 +61,7 @@ export function useAdminBulkAction({
         setBulkLoading(false);
       }
     },
-    [
-      bulkEndpoint,
-      selectedIds,
-      defaultBulkError,
-      onError,
-      onSuccess,
-      onAfterMutation,
-    ]
+    [bulkEndpoint, selectedIds, defaultBulkError, onError, onSuccess, onAfterMutation]
   );
 
   const handleBulkApply = useCallback(async () => {

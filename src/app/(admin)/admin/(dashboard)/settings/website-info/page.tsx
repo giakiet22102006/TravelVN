@@ -113,9 +113,7 @@ export default function AdminWebsiteInfoPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        Thông tin website
-      </h1>
+      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Thông tin website</h1>
 
       <form
         onSubmit={handleSubmit}
@@ -129,7 +127,8 @@ export default function AdminWebsiteInfoPage() {
           <>
             {!canEdit && (
               <div className="rounded-lg bg-[#FEF3C7] border border-amber-200 text-[#B45309] text-sm px-4 py-3 font-semibold">
-                Bạn chỉ có quyền xem thông tin website. Cần quyền &ldquo;Cập nhật thông tin website&rdquo; để lưu thay đổi.
+                Bạn chỉ có quyền xem thông tin website. Cần quyền &ldquo;Cập nhật thông tin
+                website&rdquo; để lưu thay đổi.
               </div>
             )}
             {error && (
@@ -219,12 +218,7 @@ export default function AdminWebsiteInfoPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <ImageUploadBox
-                label="Logo"
-                value={logo}
-                onChange={setLogo}
-                disabled={!canEdit}
-              />
+              <ImageUploadBox label="Logo" value={logo} onChange={setLogo} disabled={!canEdit} />
               <ImageUploadBox
                 label="Favicon"
                 value={favicon}

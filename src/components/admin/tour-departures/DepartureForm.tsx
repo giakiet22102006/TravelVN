@@ -7,10 +7,7 @@ interface DepartureFormProps {
   editingId: string | null;
   form: DepartureFormState;
   saving: boolean;
-  onChange: <K extends keyof DepartureFormState>(
-    key: K,
-    value: DepartureFormState[K]
-  ) => void;
+  onChange: <K extends keyof DepartureFormState>(key: K, value: DepartureFormState[K]) => void;
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
 }
@@ -32,11 +29,7 @@ export function DepartureForm({
         <h3 className="text-sm font-bold text-[#202224]">
           {editingId ? `Chỉnh sửa lịch ${form.code}` : "Tạo lịch khởi hành mới"}
         </h3>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 text-[#606060] hover:text-[#202224]"
-        >
+        <button type="button" onClick={onClose} className="p-1 text-[#606060] hover:text-[#202224]">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -69,9 +62,7 @@ export function DepartureForm({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#606060] mb-1">
-            Ngày về
-          </label>
+          <label className="block text-xs font-semibold text-[#606060] mb-1">Ngày về</label>
           <input
             type="date"
             value={form.returnDate}
@@ -111,9 +102,7 @@ export function DepartureForm({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#606060] mb-1">
-            Chuyến đi
-          </label>
+          <label className="block text-xs font-semibold text-[#606060] mb-1">Chuyến đi</label>
           <input
             type="text"
             value={form.flightOut}
@@ -124,9 +113,7 @@ export function DepartureForm({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#606060] mb-1">
-            Chuyến về
-          </label>
+          <label className="block text-xs font-semibold text-[#606060] mb-1">Chuyến về</label>
           <input
             type="text"
             value={form.flightBack}
@@ -155,10 +142,7 @@ export function DepartureForm({
             <select
               value={form.status}
               onChange={(e) =>
-                onChange(
-                  "status",
-                  e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE"
-                )
+                onChange("status", e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE")
               }
               className="flex-1 h-10 px-2 rounded-lg border border-[#D5D5D5] bg-white text-sm"
             >
@@ -210,9 +194,7 @@ export function DepartureForm({
               type="number"
               min={0}
               value={form.priceNewAdult}
-              onChange={(e) =>
-                onChange("priceNewAdult", Number(e.target.value))
-              }
+              onChange={(e) => onChange("priceNewAdult", Number(e.target.value))}
               placeholder="NL"
               title="Giá mới Người lớn"
               className="h-9 px-2.5 rounded-lg border border-[#D5D5D5] bg-white text-xs"
@@ -221,9 +203,7 @@ export function DepartureForm({
               type="number"
               min={0}
               value={form.priceNewChild}
-              onChange={(e) =>
-                onChange("priceNewChild", Number(e.target.value))
-              }
+              onChange={(e) => onChange("priceNewChild", Number(e.target.value))}
               placeholder="TE"
               title="Giá mới Trẻ em"
               className="h-9 px-2.5 rounded-lg border border-[#D5D5D5] bg-white text-xs"
@@ -273,9 +253,7 @@ export function DepartureForm({
               type="number"
               min={0}
               value={form.singleRoomSurcharge}
-              onChange={(e) =>
-                onChange("singleRoomSurcharge", Number(e.target.value))
-              }
+              onChange={(e) => onChange("singleRoomSurcharge", Number(e.target.value))}
               title="Phụ thu phòng đơn (VNĐ)"
               className="h-9 px-2 rounded-lg border border-[#D5D5D5] bg-white text-xs"
             />

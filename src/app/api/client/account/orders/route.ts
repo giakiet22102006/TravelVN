@@ -44,9 +44,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ orders });
   } catch (error) {
     logger.error("GET /api/client/account/orders error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải lịch sử đơn hàng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải lịch sử đơn hàng" }, { status: 500 });
   }
 }

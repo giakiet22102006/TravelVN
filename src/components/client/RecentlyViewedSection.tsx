@@ -7,11 +7,7 @@ import { TourCard, type TourCardData } from "./TourCard";
 const RECENT_TOURS_STORAGE_KEY = "travelvn_recent_tours_v1";
 const MAX_RECENT_SLUGS = 6;
 
-export function RecentlyViewedSection({
-  currentSlug,
-}: {
-  currentSlug: string;
-}) {
+export function RecentlyViewedSection({ currentSlug }: { currentSlug: string }) {
   const [recentTours, setRecentTours] = useState<TourCardData[]>([]);
 
   useEffect(() => {
@@ -25,14 +21,11 @@ export function RecentlyViewedSection({
       const cleaned = Array.isArray(existing)
         ? existing.filter((s): s is string => typeof s === "string" && s.trim().length > 0)
         : [];
-      const updated = [
-        currentSlug,
-        ...cleaned.filter((s) => s !== currentSlug),
-      ].slice(0, MAX_RECENT_SLUGS);
-      window.localStorage.setItem(
-        RECENT_TOURS_STORAGE_KEY,
-        JSON.stringify(updated)
+      const updated = [currentSlug, ...cleaned.filter((s) => s !== currentSlug)].slice(
+        0,
+        MAX_RECENT_SLUGS
       );
+      window.localStorage.setItem(RECENT_TOURS_STORAGE_KEY, JSON.stringify(updated));
       otherSlugs = updated.filter((s) => s !== currentSlug).slice(0, 4);
     } catch {
       otherSlugs = [];
@@ -53,9 +46,7 @@ export function RecentlyViewedSection({
         if (cancelled) return;
         if (Array.isArray(data.tours)) {
           setRecentTours(
-            (data.tours as TourCardData[])
-              .filter((t) => t.slug !== currentSlug)
-              .slice(0, 4)
+            (data.tours as TourCardData[]).filter((t) => t.slug !== currentSlug).slice(0, 4)
           );
         }
       } catch {

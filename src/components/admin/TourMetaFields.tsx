@@ -43,8 +43,8 @@ export function TourMetaFields({
           Thuộc tính hiển thị &amp; Bộ lọc Storefront
         </h2>
         <p className="text-xs text-[#606060] mt-0.5">
-          Dùng cho bộ lọc thời lượng, tiêu chuẩn khách sạn, phụ thu phòng đơn và
-          gợi ý tìm kiếm trên trang khách hàng.
+          Dùng cho bộ lọc thời lượng, tiêu chuẩn khách sạn, phụ thu phòng đơn và gợi ý tìm kiếm trên
+          trang khách hàng.
         </p>
       </div>
 
@@ -63,9 +63,7 @@ export function TourMetaFields({
             max={60}
             value={durationDays}
             onChange={(e) =>
-              onDurationDaysChange(
-                Math.max(1, Math.min(60, Number(e.target.value) || 1))
-              )
+              onDurationDaysChange(Math.max(1, Math.min(60, Number(e.target.value) || 1)))
             }
             className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
           />
@@ -110,11 +108,7 @@ export function TourMetaFields({
             min={0}
             step={50000}
             value={singleRoomSurcharge}
-            onChange={(e) =>
-              onSingleRoomSurchargeChange(
-                Math.max(0, Number(e.target.value) || 0)
-              )
-            }
+            onChange={(e) => onSingleRoomSurchargeChange(Math.max(0, Number(e.target.value) || 0))}
             className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
           />
           {hasDepartures && (
@@ -126,10 +120,7 @@ export function TourMetaFields({
       </div>
 
       <div>
-        <label
-          htmlFor="tour-tags"
-          className="block text-sm font-semibold text-[#606060] mb-2"
-        >
+        <label htmlFor="tour-tags" className="block text-sm font-semibold text-[#606060] mb-2">
           Thẻ phân loại (Tags, ngăn cách bằng dấu phẩy)
         </label>
         <input

@@ -12,11 +12,7 @@ function isValidFaviconUrl(url: string | null | undefined): url is string {
   const trimmed = url.trim();
   if (!trimmed) return false;
   if (trimmed.startsWith("//")) return false;
-  return (
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("/")
-  );
+  return trimmed.startsWith("https://") || trimmed.startsWith("http://") || trimmed.startsWith("/");
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,11 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default async function ClientLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function ClientLayout({ children }: { children: React.ReactNode }) {
   const [{ categories, tree, websiteInfo }, currentUser] = await Promise.all([
     getClientShellData(),
     getCurrentUser(),

@@ -10,8 +10,7 @@ const SETTINGS_CARDS = [
   {
     href: "/admin/settings/website-info",
     title: "Thông tin website",
-    description:
-      "Cấu hình tên thương hiệu, hotline, email, địa chỉ, logo và favicon.",
+    description: "Cấu hình tên thương hiệu, hotline, email, địa chỉ, logo và favicon.",
     icon: Globe,
     colorClass: "bg-[#4880FF]/15 text-[#4880FF]",
     permission: "setting_view",
@@ -19,8 +18,7 @@ const SETTINGS_CARDS = [
   {
     href: "/admin/settings/accounts",
     title: "Tài khoản quản trị",
-    description:
-      "Quản lý tài khoản nhân sự vận hành hệ thống và phân nhóm quyền.",
+    description: "Quản lý tài khoản nhân sự vận hành hệ thống và phân nhóm quyền.",
     icon: UserCog,
     colorClass: "bg-[#8280FF]/15 text-[#8280FF]",
     permission: "admin_view",
@@ -28,8 +26,7 @@ const SETTINGS_CARDS = [
   {
     href: "/admin/settings/roles",
     title: "Nhóm quyền",
-    description:
-      "Thiết lập vai trò RBAC và phân quyền chi tiết cho từng chức năng.",
+    description: "Thiết lập vai trò RBAC và phân quyền chi tiết cho từng chức năng.",
     icon: ShieldCheck,
     colorClass: "bg-[#4AD991]/20 text-[#0F766E]",
     permission: "role_view",
@@ -40,9 +37,7 @@ export default async function AdminSettingsPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/account/login");
 
-  const visibleCards = SETTINGS_CARDS.filter((card) =>
-    hasAdminPermission(admin, card.permission)
-  );
+  const visibleCards = SETTINGS_CARDS.filter((card) => hasAdminPermission(admin, card.permission));
 
   if (visibleCards.length === 0) {
     return (
@@ -55,9 +50,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        Cài đặt chung
-      </h1>
+      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Cài đặt chung</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {visibleCards.map((card) => {
@@ -77,9 +70,7 @@ export default async function AdminSettingsPage() {
                 <h2 className="text-lg font-bold text-[#202224] group-hover:text-[#4880FF] transition-colors">
                   {card.title}
                 </h2>
-                <p className="text-xs text-[#606060] mt-1 leading-relaxed">
-                  {card.description}
-                </p>
+                <p className="text-xs text-[#606060] mt-1 leading-relaxed">{card.description}</p>
               </div>
             </Link>
           );

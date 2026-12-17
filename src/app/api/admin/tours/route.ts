@@ -66,10 +66,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = req.nextUrl;
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 10))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 10)));
     const where = buildAdminToursWhere(searchParams, isDeleted);
 
     const [items, total, trashCount, creators, categories] = await Promise.all([
@@ -112,10 +109,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     logger.error("GET /api/admin/tours error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách tour" }, { status: 500 });
   }
 }
 
@@ -123,8 +117,7 @@ function buildNewTourCreateFields(
   body: Record<string, unknown>,
   meta: { code: string; name: string; slug: string; categoryId: string; adminId: string }
 ): Prisma.TourUncheckedCreateInput {
-  const status: RecordStatus =
-    body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+  const status: RecordStatus = body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
   const locations = Array.isArray(body.locations)
     ? body.locations.map((v: unknown) => String(v))
     : [];
@@ -159,9 +152,7 @@ function buildNewTourCreateFields(
     locations,
     time: String(body.time || "").trim(),
     vehicle: String(body.vehicle || "").trim(),
-    departureDate: body.departureDate
-      ? new Date(String(body.departureDate))
-      : null,
+    departureDate: body.departureDate ? new Date(String(body.departureDate)) : null,
     information: body.information ? String(body.information) : null,
     schedules,
     durationDays: parseClampedInt(body.durationDays, 1, 60, 3),
@@ -188,10 +179,7 @@ export async function POST(req: NextRequest) {
     const categoryId = String(body.categoryId || "").trim();
 
     if (!name || !categoryId) {
-      return NextResponse.json(
-        { message: "Tên tour và danh mục là bắt buộc" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Tên tour và danh mục là bắt buộc" }, { status: 400 });
     }
 
     const rawPrices = {
@@ -224,15 +212,9 @@ export async function POST(req: NextRequest) {
 
     revalidateClientToursCache();
 
-    return NextResponse.json(
-      { message: "Tạo tour thành công!", item: created },
-      { status: 201 }
-    );
+    return NextResponse.json({ message: "Tạo tour thành công!", item: created }, { status: 201 });
   } catch (error) {
     logger.error("POST /api/admin/tours error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi tạo tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi tạo tour" }, { status: 500 });
   }
 }

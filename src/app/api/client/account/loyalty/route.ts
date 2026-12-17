@@ -1,16 +1,10 @@
 import { NextResponse } from "next/server";
 import { OrderStatus, PaymentStatus, RefundStatus } from "@prisma/client";
 import { getCurrentUser } from "@/lib/client-auth";
-import {
-  ACTIVE_COUPONS,
-  evaluateCouponEligibility,
-} from "@/lib/knowledge/coupons";
+import { ACTIVE_COUPONS, evaluateCouponEligibility } from "@/lib/knowledge/coupons";
 import { computeMemberTier } from "@/lib/loyalty";
 import { prisma } from "@/lib/prisma";
-import type {
-  LoyaltyTransactionItem,
-  LoyaltyTransactionType,
-} from "@/types/ota";
+import type { LoyaltyTransactionItem, LoyaltyTransactionType } from "@/types/ota";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";

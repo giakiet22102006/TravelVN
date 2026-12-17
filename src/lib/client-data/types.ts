@@ -218,7 +218,7 @@ export function serializeTourDates<
   T extends {
     departureDate?: Date | string | null;
     departures?: RawDepartureRow[];
-  }
+  },
 >(
   tour: T
 ): Omit<T, "departureDate" | "departures"> & {
@@ -227,12 +227,8 @@ export function serializeTourDates<
 } {
   return {
     ...tour,
-    departureDate: tour.departureDate
-      ? new Date(tour.departureDate).toISOString()
-      : null,
-    ...(tour.departures
-      ? { departures: tour.departures.map(serializeDeparture) }
-      : {}),
+    departureDate: tour.departureDate ? new Date(tour.departureDate).toISOString() : null,
+    ...(tour.departures ? { departures: tour.departures.map(serializeDeparture) } : {}),
   };
 }
 
@@ -296,10 +292,7 @@ export function matchesSearchTerm(
 
   return queryTokens.every((qt) =>
     candidateTokens.some(
-      (ct) =>
-        ct === qt ||
-        (qt.length >= 4 && ct.includes(qt)) ||
-        editDistanceAtMostOne(qt, ct)
+      (ct) => ct === qt || (qt.length >= 4 && ct.includes(qt)) || editDistanceAtMostOne(qt, ct)
     )
   );
 }

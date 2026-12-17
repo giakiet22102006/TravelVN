@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => {
-  test("selects a tour departure and proceeds directly to /checkout", async ({
-    page,
-  }) => {
+  test("selects a tour departure and proceeds directly to /checkout", async ({ page }) => {
     const toursRes = await page.goto("/tours", {
       waitUntil: "domcontentloaded",
     });
@@ -25,9 +23,7 @@ test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => 
     await bookBtn.click();
 
     await expect(page).toHaveURL(/\/checkout/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      /Chuyến Đi/i
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Chuyến Đi/i);
   });
 
   test("renders /orders/lookup and enforces CSRF + security response headers", async ({
@@ -44,9 +40,7 @@ test.describe("Direct Booking Checkout, Order Lookup & Security Headers", () => 
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["x-content-type-options"]).toBe("nosniff");
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: /Tra Cứu Đơn Hàng/i })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Tra Cứu Đơn Hàng/i })).toBeVisible();
 
     // Verify CSRF middleware rejects cross-site state-changing API requests
     const csrfBlocked = await request.post("/api/client/orders", {

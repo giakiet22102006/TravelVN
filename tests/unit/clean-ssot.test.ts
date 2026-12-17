@@ -41,9 +41,7 @@ describe("Open-redirect guard SSOT (src/lib/redirect-path.ts)", () => {
     expect(sanitizeNextPath("  /tours/phu-quoc?tab=reviews#top ")).toBe(
       "/tours/phu-quoc?tab=reviews#top"
     );
-    expect(sanitizeRedirectPath("/account/profile", "/")).toBe(
-      "/account/profile"
-    );
+    expect(sanitizeRedirectPath("/account/profile", "/")).toBe("/account/profile");
   });
 
   it("blocks open-redirect, protocol-relative, backslash, CRLF, and scheme payloads", () => {
@@ -73,9 +71,7 @@ describe("Open-redirect guard SSOT (src/lib/redirect-path.ts)", () => {
 
     for (const payload of unsafePayloads) {
       expect(sanitizeNextPath(payload)).toBeNull();
-      expect(sanitizeRedirectPath(payload, "/account/orders")).toBe(
-        "/account/orders"
-      );
+      expect(sanitizeRedirectPath(payload, "/account/orders")).toBe("/account/orders");
     }
 
     // Default fallback is "/"
@@ -95,20 +91,12 @@ describe("Cron bearer auth & public base URL SSOT (src/lib/cron-auth.ts)", () =>
   });
 
   it("verifies constant-time Bearer tokens accurately", () => {
-    expect(isValidBearerToken("Bearer super-secret-token", "super-secret-token")).toBe(
-      true
-    );
-    expect(isValidBearerToken("Bearer wrong-secret-token", "super-secret-token")).toBe(
-      false
-    );
+    expect(isValidBearerToken("Bearer super-secret-token", "super-secret-token")).toBe(true);
+    expect(isValidBearerToken("Bearer wrong-secret-token", "super-secret-token")).toBe(false);
     expect(isValidBearerToken("Bearer short", "super-secret-token")).toBe(false);
-    expect(isValidBearerToken("Basic super-secret-token", "super-secret-token")).toBe(
-      false
-    );
+    expect(isValidBearerToken("Basic super-secret-token", "super-secret-token")).toBe(false);
     expect(isValidBearerToken("", "super-secret-token")).toBe(false);
-    expect(isValidBearerToken("bearer super-secret-token", "super-secret-token")).toBe(
-      false
-    );
+    expect(isValidBearerToken("bearer super-secret-token", "super-secret-token")).toBe(false);
   });
 
   it("resolves public base URL with priority NEXT_PUBLIC_APP_URL > NEXT_PUBLIC_SITE_URL > default", () => {
@@ -156,10 +144,7 @@ describe("Admin parsers SSOT (src/lib/admin-parsers.ts)", () => {
 
   it("parses and deduplicates tour tags from CSV strings or arrays, capped at 20", () => {
     expect(parseTourTags(" biển , núi, biển ,  ")).toEqual(["biển", "núi"]);
-    expect(parseTourTags(["Sapa", " Sapa ", "Hà Giang"])).toEqual([
-      "Sapa",
-      "Hà Giang",
-    ]);
+    expect(parseTourTags(["Sapa", " Sapa ", "Hà Giang"])).toEqual(["Sapa", "Hà Giang"]);
     expect(parseTourTags(null)).toEqual([]);
 
     const many = Array.from({ length: 25 }, (_, i) => `tag-${i}`);
@@ -167,10 +152,7 @@ describe("Admin parsers SSOT (src/lib/admin-parsers.ts)", () => {
   });
 
   it("parses policy lists from arrays only, trimmed and capped at 30", () => {
-    expect(parsePolicyList([" Xe đưa đón ", "", "  HDV  "])).toEqual([
-      "Xe đưa đón",
-      "HDV",
-    ]);
+    expect(parsePolicyList([" Xe đưa đón ", "", "  HDV  "])).toEqual(["Xe đưa đón", "HDV"]);
     expect(parsePolicyList("not-an-array")).toEqual([]);
 
     const many = Array.from({ length: 40 }, (_, i) => `item-${i}`);
@@ -178,9 +160,9 @@ describe("Admin parsers SSOT (src/lib/admin-parsers.ts)", () => {
   });
 
   it("sanitizes RBAC permissions against the known whitelist and deduplicates", () => {
-    expect(
-      sanitizePermissions(["tour_view", "tour_view", "evil_root", 123, "order_edit"])
-    ).toEqual(["tour_view", "order_edit"]);
+    expect(sanitizePermissions(["tour_view", "tour_view", "evil_root", 123, "order_edit"])).toEqual(
+      ["tour_view", "order_edit"]
+    );
     expect(sanitizePermissions("tour_view")).toEqual([]);
   });
 });

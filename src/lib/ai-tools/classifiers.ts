@@ -95,23 +95,11 @@ const SOUTH_KEYWORDS = [
   "sai gon",
 ];
 
-const KEYWORD_STOP_WORDS = new Set([
-  "tour",
-  "du",
-  "lich",
-  "di",
-  "gia",
-  "dinh",
-]);
+const KEYWORD_STOP_WORDS = new Set(["tour", "du", "lich", "di", "gia", "dinh"]);
 
 export function buildTourDestinationHaystack(tour: AssistantTourContext): string {
   return slugify(
-    [
-      tour.name,
-      tour.code,
-      tour.slug,
-      tour.category?.name || tour.categoryName || "",
-    ].join(" ")
+    [tour.name, tour.code, tour.slug, tour.category?.name || tour.categoryName || ""].join(" ")
   ).replace(/-/g, " ");
 }
 
@@ -158,10 +146,7 @@ export function isSouthTour(tour: AssistantTourContext): boolean {
 }
 
 const THEME_PREDICATES: Partial<
-  Record<
-    NonNullable<SearchToursArgs["themeTag"]>,
-    (tour: AssistantTourContext) => boolean
-  >
+  Record<NonNullable<SearchToursArgs["themeTag"]>, (tour: AssistantTourContext) => boolean>
 > = {
   bien: isBeachTour,
   nui: isMountainTour,

@@ -10,10 +10,7 @@ interface TourGallerySectionProps {
   onChange: (nextImages: string[]) => void;
 }
 
-export function TourGallerySection({
-  images,
-  onChange,
-}: TourGallerySectionProps) {
+export function TourGallerySection({ images, onChange }: TourGallerySectionProps) {
   const [newImageUrl, setNewImageUrl] = useState("");
   const [uploadingGallery, setUploadingGallery] = useState(false);
 
@@ -55,11 +52,7 @@ export function TourGallerySection({
             key={`${imgUrl}-${idx}`}
             className="relative w-24 h-24 rounded-xl overflow-hidden border border-[#E0E0E0] bg-[#F5F6FA]"
           >
-            <img
-              src={imgUrl}
-              alt={`Gallery ${idx + 1}`}
-              className="w-full h-full object-cover"
-            />
+            <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
             <button
               type="button"
               aria-label={`Xóa ảnh gallery ${idx + 1}`}

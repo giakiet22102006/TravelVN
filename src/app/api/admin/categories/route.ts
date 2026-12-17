@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import {
-  buildDateRangeFilter,
-  generateUniqueCategorySlug,
-} from "@/lib/admin-api";
+import { buildDateRangeFilter, generateUniqueCategorySlug } from "@/lib/admin-api";
 import { revalidateAllClientCatalogCache } from "@/lib/cache-tags";
 import { logger } from "@/lib/logger";
 
@@ -91,10 +88,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     logger.error("GET /api/admin/categories error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách danh mục" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách danh mục" }, { status: 500 });
   }
 }
 
@@ -107,15 +101,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const name = String(body.name || "").trim();
     if (!name) {
-      return NextResponse.json(
-        { message: "Tên danh mục không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Tên danh mục không được để trống" }, { status: 400 });
     }
 
     const slug = await generateUniqueCategorySlug(name);
-    const status: RecordStatus =
-      body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+    const status: RecordStatus = body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
     const position = Math.max(1, Number(body.position || 1));
 
     const created = await prisma.category.create({
@@ -140,9 +130,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     logger.error("POST /api/admin/categories error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi tạo danh mục" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi tạo danh mục" }, { status: 500 });
   }
 }

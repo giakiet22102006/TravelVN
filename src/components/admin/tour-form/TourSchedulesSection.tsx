@@ -8,11 +8,7 @@ interface TourSchedulesSectionProps {
   schedules: TourScheduleItem[];
   onInformationChange: (value: string) => void;
   onAddSchedule: () => void;
-  onUpdateSchedule: (
-    index: number,
-    field: "title" | "description",
-    value: string
-  ) => void;
+  onUpdateSchedule: (index: number, field: "title" | "description", value: string) => void;
   onRemoveSchedule: (index: number) => void;
 }
 
@@ -27,9 +23,7 @@ export function TourSchedulesSection({
   return (
     <>
       <div>
-        <label className="block text-sm font-semibold text-[#606060] mb-2">
-          Thông tin tour
-        </label>
+        <label className="block text-sm font-semibold text-[#606060] mb-2">Thông tin tour</label>
         <textarea
           rows={5}
           value={information}
@@ -40,9 +34,7 @@ export function TourSchedulesSection({
       </div>
 
       <div className="space-y-4">
-        <label className="block text-sm font-semibold text-[#606060]">
-          Lịch trình tour
-        </label>
+        <label className="block text-sm font-semibold text-[#606060]">Lịch trình tour</label>
         <div className="space-y-4">
           {schedules.map((sch, idx) => (
             <div
@@ -53,9 +45,7 @@ export function TourSchedulesSection({
                 <input
                   type="text"
                   value={sch.title}
-                  onChange={(e) =>
-                    onUpdateSchedule(idx, "title", e.target.value)
-                  }
+                  onChange={(e) => onUpdateSchedule(idx, "title", e.target.value)}
                   placeholder={
                     idx === 0
                       ? "Ví dụ: NGÀY 1 | TP.HCM – THỦ ĐÔ HÀ NỘI"
@@ -76,9 +66,7 @@ export function TourSchedulesSection({
               <textarea
                 rows={3}
                 value={sch.description}
-                onChange={(e) =>
-                  onUpdateSchedule(idx, "description", e.target.value)
-                }
+                onChange={(e) => onUpdateSchedule(idx, "description", e.target.value)}
                 placeholder={`Nhập nội dung chi tiết cho ngày ${idx + 1}...`}
                 className="w-full p-3 rounded-lg border border-[#D5D5D5] bg-white text-sm"
               />

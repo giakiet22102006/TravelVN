@@ -70,17 +70,12 @@ function blockedResult(reason: string): ModerationResult {
   };
 }
 
-function runHeuristicModeration(
-  comment: string,
-  rating: number
-): ModerationResult {
+function runHeuristicModeration(comment: string, rating: number): ModerationResult {
   const trimmed = comment.trim();
   const lower = trimmed.toLowerCase();
 
   if (URL_SPAM_REGEX.test(trimmed)) {
-    return blockedResult(
-      "Bình luận không được chứa liên kết quảng cáo hoặc website bên ngoài."
-    );
+    return blockedResult("Bình luận không được chứa liên kết quảng cáo hoặc website bên ngoài.");
   }
 
   if (REPEATED_CHAR_REGEX.test(trimmed)) {

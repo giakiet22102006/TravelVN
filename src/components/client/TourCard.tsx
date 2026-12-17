@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { Heart, Star, Zap } from "lucide-react";
-import {
-  calcDiscountPercent,
-  formatCurrencyVND,
-  formatDateVN,
-} from "@/lib/format";
+import { calcDiscountPercent, formatCurrencyVND, formatDateVN } from "@/lib/format";
 import type { TourDeparturePublic } from "@/types/ota";
 import { SmartImage } from "./SmartImage";
 import { useWishlist } from "./WishlistContext";
@@ -48,8 +44,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
   const { isWishlisted, toggleWishlist } = useWishlist();
 
   const discount = calcDiscountPercent(tour.priceAdult, tour.priceNewAdult);
-  const displayPrice =
-    tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
+  const displayPrice = tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
   const wishlisted = isWishlisted(tour.id);
 
   return (
@@ -116,8 +111,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
 
         <div className="mt-2.5 space-y-1 text-[12px] text-ink-muted">
           <p className="truncate">
-            Mã Tour:{" "}
-            <span className="font-semibold text-ink tabular-nums">{tour.code}</span>
+            Mã Tour: <span className="font-semibold text-ink tabular-nums">{tour.code}</span>
           </p>
           <p className="truncate">
             Ngày Khởi Hành:{" "}
@@ -126,10 +120,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
             </span>
           </p>
           <p className="truncate">
-            Thời Gian:{" "}
-            <span className="font-semibold text-ink">
-              {tour.time || "Liên hệ"}
-            </span>
+            Thời Gian: <span className="font-semibold text-ink">{tour.time || "Liên hệ"}</span>
           </p>
         </div>
 
@@ -154,9 +145,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
                     ))}
                   </div>
                   <span className="text-[11px] text-ink-muted font-medium tabular-nums truncate">
-                    {count > 0
-                      ? `${avg.toFixed(1)} (${count})`
-                      : "Tour mới"}
+                    {count > 0 ? `${avg.toFixed(1)} (${count})` : "Tour mới"}
                   </span>
                 </>
               );

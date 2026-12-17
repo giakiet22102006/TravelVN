@@ -9,9 +9,7 @@ export async function GET(req: NextRequest) {
   try {
     const cronSecret = process.env.CRON_SECRET?.trim();
     if (!cronSecret && process.env.NODE_ENV === "production") {
-      logger.error(
-        "GET /api/cron/expire-orders: CRON_SECRET is unset in production"
-      );
+      logger.error("GET /api/cron/expire-orders: CRON_SECRET is unset in production");
       return NextResponse.json(
         { message: "Server cron secret is not configured" },
         { status: 500 }
@@ -21,10 +19,7 @@ export async function GET(req: NextRequest) {
     if (cronSecret) {
       const authHeader = req.headers.get("authorization") || "";
       if (!isValidBearerToken(authHeader, cronSecret)) {
-        return NextResponse.json(
-          { message: "Unauthorized cron request" },
-          { status: 401 }
-        );
+        return NextResponse.json({ message: "Unauthorized cron request" }, { status: 401 });
       }
     }
 
@@ -32,9 +27,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, released });
   } catch (error) {
     logger.error("GET /api/cron/expire-orders error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xử lý hết hạn giữ chỗ" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xử lý hết hạn giữ chỗ" }, { status: 500 });
   }
 }

@@ -21,9 +21,7 @@ test.describe("Member Retention Suite (Client Auth & Account Pages)", () => {
 
     const [loginApiRes] = await Promise.all([
       page.waitForResponse(
-        (res) =>
-          res.url().includes("/api/client/auth/login") &&
-          res.request().method() === "POST"
+        (res) => res.url().includes("/api/client/auth/login") && res.request().method() === "POST"
       ),
       main.getByRole("button", { name: "Đăng Nhập", exact: true }).click(),
     ]);

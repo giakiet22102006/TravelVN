@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app"
-).replace(/\/$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app").replace(
+  /\/$/,
+  ""
+);
 
 export default function robots(): MetadataRoute.Robots {
   return {

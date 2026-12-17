@@ -82,10 +82,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json(
-        { message: "Dữ liệu không hợp lệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Dữ liệu không hợp lệ" }, { status: 400 });
     }
 
     if (Array.isArray(body.mergeTourIds)) {
@@ -96,10 +93,7 @@ export async function POST(req: NextRequest) {
 
     const tourId = typeof body.tourId === "string" ? body.tourId.trim() : "";
     if (!tourId) {
-      return NextResponse.json(
-        { message: "Thiếu mã tour cần lưu" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Thiếu mã tour cần lưu" }, { status: 400 });
     }
 
     const existing = await prisma.wishlistItem.findUnique({
@@ -157,18 +151,12 @@ export async function DELETE(req: NextRequest) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json(
-        { message: "Vui lòng đăng nhập" },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: "Vui lòng đăng nhập" }, { status: 401 });
     }
 
     const tourId = req.nextUrl.searchParams.get("tourId")?.trim() || "";
     if (!tourId) {
-      return NextResponse.json(
-        { message: "Thiếu tourId cần xóa" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Thiếu tourId cần xóa" }, { status: 400 });
     }
 
     await prisma.wishlistItem.deleteMany({

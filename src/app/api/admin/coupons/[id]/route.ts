@@ -59,10 +59,14 @@ function parseUpdateUsageAndDates(body: Record<string, unknown>) {
   return { usageLimit, startsAt, expiresAt };
 }
 
-function validateUpdatePayload(
-  body: Record<string, unknown>
-): { data?: Prisma.CouponUpdateInput; code?: string; error?: string } {
-  const code = String(body.code || "").trim().toUpperCase();
+function validateUpdatePayload(body: Record<string, unknown>): {
+  data?: Prisma.CouponUpdateInput;
+  code?: string;
+  error?: string;
+} {
+  const code = String(body.code || "")
+    .trim()
+    .toUpperCase();
   const title = String(body.title || "").trim();
   const description = String(body.description || "").trim();
 
@@ -98,10 +102,7 @@ function validateUpdatePayload(
   };
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("coupon_edit");
     if (auth.error) return auth.error;
@@ -112,10 +113,7 @@ export async function PUT(
       select: { id: true, code: true },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy mã giảm giá" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy mã giảm giá" }, { status: 404 });
     }
 
     const body = (await req.json()) as Record<string, unknown>;
@@ -172,17 +170,11 @@ export async function PUT(
     });
   } catch (error) {
     logger.error("PUT /api/admin/coupons/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật mã giảm giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật mã giảm giá" }, { status: 500 });
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("coupon_edit");
     if (auth.error) return auth.error;
@@ -193,15 +185,11 @@ export async function PATCH(
       select: { id: true, code: true, active: true },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy mã giảm giá" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy mã giảm giá" }, { status: 404 });
     }
 
     const body = (await req.json()) as Record<string, unknown>;
-    const nextActive =
-      typeof body.active === "boolean" ? body.active : !existing.active;
+    const nextActive = typeof body.active === "boolean" ? body.active : !existing.active;
 
     const item = await prisma.coupon.update({
       where: { id },
@@ -222,24 +210,16 @@ export async function PATCH(
     });
 
     return NextResponse.json({
-      message: nextActive
-        ? `Đã kích hoạt mã ${item.code}!`
-        : `Đã tạm dừng mã ${item.code}!`,
+      message: nextActive ? `Đã kích hoạt mã ${item.code}!` : `Đã tạm dừng mã ${item.code}!`,
       item,
     });
   } catch (error) {
     logger.error("PATCH /api/admin/coupons/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi thay đổi trạng thái mã giảm giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi thay đổi trạng thái mã giảm giá" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("coupon_delete");
     if (auth.error) return auth.error;
@@ -250,10 +230,7 @@ export async function DELETE(
       select: { id: true, code: true },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy mã giảm giá" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy mã giảm giá" }, { status: 404 });
     }
 
     await prisma.coupon.update({
@@ -279,9 +256,6 @@ export async function DELETE(
     });
   } catch (error) {
     logger.error("DELETE /api/admin/coupons/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa mã giảm giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa mã giảm giá" }, { status: 500 });
   }
 }

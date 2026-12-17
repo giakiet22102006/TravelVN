@@ -30,9 +30,7 @@ export default function AdminDashboardPage() {
     setError("");
     setForbidden(false);
     try {
-      const qs = requestedMonth
-        ? `?month=${encodeURIComponent(requestedMonth)}`
-        : "";
+      const qs = requestedMonth ? `?month=${encodeURIComponent(requestedMonth)}` : "";
       const res = await fetch(`/api/admin/dashboard${qs}`);
       const json = await res.json().catch(() => null);
 
@@ -83,9 +81,7 @@ export default function AdminDashboardPage() {
           <AlertTriangle className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <h1 className="text-lg font-bold text-[#202224]">
-            Tải trang Tổng quan thất bại
-          </h1>
+          <h1 className="text-lg font-bold text-[#202224]">Tải trang Tổng quan thất bại</h1>
           <p className="text-sm text-[#606060]">{error}</p>
         </div>
         <button
@@ -105,9 +101,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-          Tổng quan
-        </h1>
+        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Tổng quan</h1>
         <div className="flex flex-wrap items-center gap-2">
           {canViewTrash && (
             <Link
@@ -147,8 +141,7 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-2.5 text-sm font-semibold">
             <AlertTriangle className="w-5 h-5 shrink-0 text-[#D97706]" />
             <span>
-              Có <strong>{data.kpis.refundRequiredCount}</strong> đơn hàng đang
-              cần xử lý hoàn tiền.
+              Có <strong>{data.kpis.refundRequiredCount}</strong> đơn hàng đang cần xử lý hoàn tiền.
             </span>
           </div>
           {canViewOrders && (

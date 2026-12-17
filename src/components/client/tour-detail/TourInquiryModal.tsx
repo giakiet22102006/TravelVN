@@ -35,10 +35,7 @@ export function TourInquiryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
@@ -51,9 +48,7 @@ export function TourInquiryModal({
               <PhoneCall className="w-4 h-4" />
             </span>
             <div>
-              <h2 className="text-[16px] font-bold text-ink">
-                Tư vấn tour này / Yêu cầu gọi lại
-              </h2>
+              <h2 className="text-[16px] font-bold text-ink">Tư vấn tour này / Yêu cầu gọi lại</h2>
               <p className="text-[12px] text-ink-muted">
                 Chuyên viên VN.TRAVEL sẽ liên hệ tư vấn miễn phí
               </p>

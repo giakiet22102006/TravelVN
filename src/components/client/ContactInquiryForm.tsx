@@ -157,9 +157,7 @@ export function ContactInquiryForm({
         </div>
 
         <div>
-          <label className="block text-[12.5px] font-semibold text-ink mb-1">
-            Ngày dự kiến đi
-          </label>
+          <label className="block text-[12.5px] font-semibold text-ink mb-1">Ngày dự kiến đi</label>
           <input
             type="text"
             value={departureDate}
@@ -170,9 +168,7 @@ export function ContactInquiryForm({
         </div>
 
         <div>
-          <label className="block text-[12.5px] font-semibold text-ink mb-1">
-            Số lượng khách
-          </label>
+          <label className="block text-[12.5px] font-semibold text-ink mb-1">Số lượng khách</label>
           <input
             type="number"
             min={1}
@@ -206,9 +202,7 @@ export function ContactInquiryForm({
               : "bg-status-danger-bg border border-status-danger-border text-status-danger"
           }`}
         >
-          {feedback.kind === "success" && (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          )}
+          {feedback.kind === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
           <span>{feedback.text}</span>
         </div>
       )}

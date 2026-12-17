@@ -5,9 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { logger } from "@/lib/logger";
 
-function buildContactWhere(
-  searchParams: URLSearchParams
-): Prisma.ContactWhereInput {
+function buildContactWhere(searchParams: URLSearchParams): Prisma.ContactWhereInput {
   const status = searchParams.get("status");
   const type = searchParams.get("type");
   const startDate = searchParams.get("startDate");
@@ -49,10 +47,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = req.nextUrl;
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 10))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 10)));
     const where = buildContactWhere(searchParams);
 
     const [items, total, groupedCounts] = await Promise.all([
@@ -82,10 +77,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items, total, page, limit, typeCounts });
   } catch (error) {
     logger.error("GET /api/admin/contacts error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách liên hệ" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách liên hệ" }, { status: 500 });
   }
 }
 
@@ -95,16 +87,11 @@ export async function PATCH(req: NextRequest) {
     const action = String(body.action || "");
     const ids: string[] = Array.isArray(body.ids) ? body.ids : [];
 
-    const auth = await requireAdmin(
-      action === "DELETE" ? "contact_delete" : "contact_edit"
-    );
+    const auth = await requireAdmin(action === "DELETE" ? "contact_delete" : "contact_edit");
     if (auth.error) return auth.error;
 
     if (ids.length === 0) {
-      return NextResponse.json(
-        { message: "Vui lòng chọn ít nhất một liên hệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng chọn ít nhất một liên hệ" }, { status: 400 });
     }
 
     if (action === "MARK_PROCESSED" || action === "MARK_NEW") {
@@ -118,9 +105,7 @@ export async function PATCH(req: NextRequest) {
         },
       });
       return NextResponse.json({
-        message: isProcessed
-          ? "Đã đánh dấu đã liên hệ!"
-          : "Đã chuyển về trạng thái chưa xử lý!",
+        message: isProcessed ? "Đã đánh dấu đã liên hệ!" : "Đã chuyển về trạng thái chưa xử lý!",
       });
     }
 
@@ -132,15 +117,9 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ message: "Đã xóa các liên hệ đã chọn!" });
     }
 
-    return NextResponse.json(
-      { message: "Hành động không hợp lệ" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Hành động không hợp lệ" }, { status: 400 });
   } catch (error) {
     logger.error("PATCH /api/admin/contacts error:", error);
-    return NextResponse.json(
-      { message: "Lỗi thực hiện thao tác hàng loạt" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi thực hiện thao tác hàng loạt" }, { status: 500 });
   }
 }

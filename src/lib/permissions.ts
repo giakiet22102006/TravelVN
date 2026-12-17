@@ -1,10 +1,4 @@
-import {
-  ContactStatus,
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  Prisma,
-} from "@prisma/client";
+import { ContactStatus, OrderStatus, PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
 
 export const ADMIN_ACCOUNT_PUBLIC_SELECT = {
   id: true,

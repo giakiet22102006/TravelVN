@@ -32,9 +32,7 @@ const VN_DATETIME_FMT = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
-export function formatDateTimeVN(
-  dateInput: Date | string | null | undefined
-): string {
+export function formatDateTimeVN(dateInput: Date | string | null | undefined): string {
   if (!dateInput) return "";
   const d = new Date(dateInput);
   if (Number.isNaN(d.getTime())) return "";
@@ -43,9 +41,7 @@ export function formatDateTimeVN(
   return `${get("hour")}:${get("minute")} - ${get("day")}/${get("month")}/${get("year")}`;
 }
 
-export function formatDateVN(
-  dateInput: Date | string | null | undefined
-): string {
+export function formatDateVN(dateInput: Date | string | null | undefined): string {
   if (!dateInput) return "Đang cập nhật";
   const d = new Date(dateInput);
   if (Number.isNaN(d.getTime())) return "Đang cập nhật";
@@ -53,10 +49,7 @@ export function formatDateVN(
   return VN_DATE_FMT.format(d);
 }
 
-export function calcDiscountPercent(
-  oldPrice: number,
-  newPrice: number
-): number {
+export function calcDiscountPercent(oldPrice: number, newPrice: number): number {
   if (oldPrice <= newPrice || newPrice <= 0 || oldPrice <= 0) return 0;
   return Math.round(((oldPrice - newPrice) / oldPrice) * 100);
 }

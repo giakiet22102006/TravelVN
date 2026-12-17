@@ -45,9 +45,7 @@ export function ImageUploadBox({
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-semibold text-[#606060]">
-        {label}
-      </label>
+      <label className="block text-sm font-semibold text-[#606060]">{label}</label>
 
       <div className="flex flex-col sm:flex-row items-start gap-4">
         <div
@@ -130,7 +128,8 @@ export function ImageUploadBox({
             className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white disabled:opacity-70"
           />
           <p className="text-xs text-[#667479]">
-            Hỗ trợ PNG, JPG, WebP (tối đa 10MB). Tự động giữ nét 2K & tối ưu Retina qua Next Image / Cloudinary.
+            Hỗ trợ PNG, JPG, WebP (tối đa 10MB). Tự động giữ nét 2K & tối ưu Retina qua Next Image /
+            Cloudinary.
           </p>
           {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
         </div>

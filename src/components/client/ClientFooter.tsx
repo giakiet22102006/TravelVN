@@ -108,9 +108,7 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
                   feedback.type === "success" ? "text-status-success" : "text-status-danger"
                 }`}
               >
-                {feedback.type === "success" && (
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                )}
+                {feedback.type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
                 <span>{feedback.text}</span>
               </p>
             )}
@@ -135,22 +133,13 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
             >
               Tour Nước Ngoài
             </Link>
-            <Link
-              href="/news"
-              className="hover:text-client-primary transition-colors"
-            >
+            <Link href="/news" className="hover:text-client-primary transition-colors">
               Tin Tức
             </Link>
-            <Link
-              href="/orders/lookup"
-              className="hover:text-client-primary transition-colors"
-            >
+            <Link href="/orders/lookup" className="hover:text-client-primary transition-colors">
               Tra Cứu Đơn
             </Link>
-            <Link
-              href="/contact"
-              className="hover:text-client-primary transition-colors"
-            >
+            <Link href="/contact" className="hover:text-client-primary transition-colors">
               Liên Hệ
             </Link>
           </nav>
@@ -241,19 +230,10 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
 
         {/* Bottom Copyright Row */}
         <div className="pt-7 flex flex-col md:flex-row items-center justify-between gap-4 text-[13px] text-ink-muted">
-          <p className="order-3 md:order-1">
-            © 2026 VN.TRAVEL. All rights reserved.
-          </p>
+          <p className="order-3 md:order-1">© 2026 VN.TRAVEL. All rights reserved.</p>
 
-          <Link
-            href="/"
-            className="order-1 md:order-2 inline-flex items-center"
-          >
-            <BrandLogo
-              variant="light"
-              size="md"
-              websiteName={websiteInfo.websiteName}
-            />
+          <Link href="/" className="order-1 md:order-2 inline-flex items-center">
+            <BrandLogo variant="light" size="md" websiteName={websiteInfo.websiteName} />
           </Link>
 
           <div className="order-2 md:order-3 flex items-center gap-6">

@@ -2,13 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  Clock,
-  MapPin,
-  ShieldCheck,
-  ShoppingCart,
-} from "lucide-react";
+import { CheckCircle2, Clock, MapPin, ShieldCheck, ShoppingCart } from "lucide-react";
 import { formatCurrencyVND } from "@/lib/format";
 import { BookingSummarySpecs } from "./BookingSummarySpecs";
 import { PassengerStepperRow } from "./PassengerStepperRow";
@@ -133,14 +127,9 @@ export function DepartureBookingPanel({
   ];
 
   return (
-    <div
-      id="booking-box"
-      className="lg:col-span-5 lg:sticky lg:top-[124px] scroll-mt-32"
-    >
+    <div id="booking-box" className="lg:col-span-5 lg:sticky lg:top-[124px] scroll-mt-32">
       <div className="bg-white rounded-[14px] p-4 sm:p-5 border border-border-subtle shadow-md">
-        <h2 className="text-[19px] font-bold text-ink mb-3">
-          Chuyến Đi Của Bạn
-        </h2>
+        <h2 className="text-[19px] font-bold text-ink mb-3">Chuyến Đi Của Bạn</h2>
 
         <BookingSummarySpecs
           tour={tour}
@@ -181,15 +170,11 @@ export function DepartureBookingPanel({
         {/* Passenger Quantities */}
         <div className="py-3 border-b border-border-subtle space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] font-semibold text-ink">
-              Số Lượng Hành Khách
-            </p>
+            <p className="text-[13px] font-semibold text-ink">Số Lượng Hành Khách</p>
             {discount > 0 && (
               <div className="text-[12px] flex items-center gap-1.5 tabular-nums">
                 <span className="text-ink-muted">Giá gốc:</span>
-                <span className="text-ink-muted line-through">
-                  {formatCurrencyVND(oldAdult)}
-                </span>
+                <span className="text-ink-muted line-through">{formatCurrencyVND(oldAdult)}</span>
                 <span className="px-1.5 py-0.5 rounded bg-client-accent/10 text-client-accent font-bold text-[11px] tabular-nums">
                   -{discount}%
                 </span>
@@ -198,16 +183,11 @@ export function DepartureBookingPanel({
           </div>
 
           <p className="text-[11px] text-ink-muted tabular-nums">
-            Chỗ còn theo hạng vé: {stockAdult} Người lớn · {stockChild} Trẻ em ·{" "}
-            {stockBaby} Em bé
+            Chỗ còn theo hạng vé: {stockAdult} Người lớn · {stockChild} Trẻ em · {stockBaby} Em bé
           </p>
 
           {passengerTiers.map((tier) => (
-            <PassengerStepperRow
-              key={tier.label}
-              tier={tier}
-              onHint={onSetQtyHint}
-            />
+            <PassengerStepperRow key={tier.label} tier={tier} onHint={onSetQtyHint} />
           ))}
 
           <SingleRoomStepper
@@ -245,9 +225,7 @@ export function DepartureBookingPanel({
             }`}
           >
             <div className="flex items-center gap-1.5 font-semibold">
-              {bookingFeedback.type === "success" && (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              )}
+              {bookingFeedback.type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
               <span>{bookingFeedback.text}</span>
             </div>
             {bookingFeedback.type === "success" && (
@@ -277,21 +255,15 @@ export function DepartureBookingPanel({
           <ul className="space-y-1.5 text-[12px] text-ink-muted">
             <li className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-status-success shrink-0" />
-              <span className="font-medium text-ink">
-                Giá trọn gói minh bạch
-              </span>
+              <span className="font-medium text-ink">Giá trọn gói minh bạch</span>
             </li>
             <li className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-client-primary shrink-0" />
-              <span className="font-medium text-ink">
-                Giữ chỗ 15 phút an toàn
-              </span>
+              <span className="font-medium text-ink">Giữ chỗ 15 phút an toàn</span>
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-client-primary shrink-0" />
-              <span className="font-medium text-ink">
-                Hỗ trợ đổi lịch trước 7 ngày
-              </span>
+              <span className="font-medium text-ink">Hỗ trợ đổi lịch trước 7 ngày</span>
             </li>
           </ul>
         </div>

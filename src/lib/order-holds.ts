@@ -1,9 +1,4 @@
-import {
-  OrderStatus,
-  PaymentStatus,
-  type Prisma,
-  RecordStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentStatus, type Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { syncTourSummaryFromDepartures } from "@/lib/departure-sync";
 import { revalidateClientToursCache } from "@/lib/cache-tags";
@@ -135,9 +130,7 @@ export async function releaseExpiredOrderHolds(opts?: {
       paymentStatus: PaymentStatus.UNPAID,
       expiresAt: { lt: now },
       ...(opts?.orderCode ? { code: opts.orderCode } : {}),
-      ...(opts?.tourId
-        ? { items: { some: { tourId: opts.tourId } } }
-        : {}),
+      ...(opts?.tourId ? { items: { some: { tourId: opts.tourId } } } : {}),
     },
     select: {
       id: true,
@@ -180,11 +173,7 @@ export async function releaseExpiredOrderHolds(opts?: {
 
       if (claim.count === 0) return false;
       await restoreOrderInventoryShared(tx, candidate.items);
-      await refundRedeemedPointsIfAnyTx(
-        tx,
-        candidate.id,
-        "Hoàn điểm do giữ chỗ hết hạn"
-      );
+      await refundRedeemedPointsIfAnyTx(tx, candidate.id, "Hoàn điểm do giữ chỗ hết hạn");
       await releaseCouponUsageTx(tx, candidate.couponCode);
       return true;
     });

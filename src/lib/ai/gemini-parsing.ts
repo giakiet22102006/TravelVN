@@ -98,9 +98,7 @@ export function parsePendingCallArgs(
   }
   try {
     const parsed = JSON.parse(rawArgs);
-    return parsed && typeof parsed === "object"
-      ? (parsed as Record<string, unknown>)
-      : {};
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
   } catch {
     return {};
   }
@@ -115,10 +113,7 @@ export function applyStreamEvent(
     acc.interactionId = event.interaction.id || acc.interactionId;
     return;
   }
-  if (
-    event.event_type === "step.start" &&
-    event.step.type === "function_call"
-  ) {
+  if (event.event_type === "step.start" && event.step.type === "function_call") {
     acc.pendingCalls.set(event.index, {
       id: event.step.id,
       name: event.step.name,
@@ -132,10 +127,7 @@ export function applyStreamEvent(
       acc.finalText += event.delta.text;
       acc.emittedText = true;
       callbacks?.onDelta?.(event.delta.text);
-    } else if (
-      event.delta.type === "arguments_delta" &&
-      event.delta.arguments
-    ) {
+    } else if (event.delta.type === "arguments_delta" && event.delta.arguments) {
       const entry = acc.pendingCalls.get(event.index);
       if (entry) entry.rawArgs += event.delta.arguments;
     }

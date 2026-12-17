@@ -1,18 +1,9 @@
 "use client";
 
 import { Building2, Plane, Users } from "lucide-react";
-import {
-  formatCurrencyVND,
-  formatDateTimeVN,
-  formatDateVN,
-} from "@/lib/format";
+import { formatCurrencyVND, formatDateTimeVN, formatDateVN } from "@/lib/format";
 import type { OrderPassengerInput } from "@/types/ota";
-import {
-  GENDER_LABELS,
-  TIER_LABELS,
-  formatCancelReason,
-  type OrderDetail,
-} from "./types";
+import { GENDER_LABELS, TIER_LABELS, formatCancelReason, type OrderDetail } from "./types";
 
 interface OrderReadonlyDetailsProps {
   order: OrderDetail;
@@ -37,15 +28,11 @@ function OrderVatInvoiceBox({ order }: { order: OrderDetail }) {
         </div>
         <div>
           <span className="text-[#606060]">Mã số thuế: </span>
-          <strong className="font-mono text-[#202224]">
-            {vat.taxCode || "—"}
-          </strong>
+          <strong className="font-mono text-[#202224]">{vat.taxCode || "—"}</strong>
         </div>
         <div>
           <span className="text-[#606060]">Địa chỉ: </span>
-          <strong className="text-[#202224]">
-            {vat.companyAddress || "—"}
-          </strong>
+          <strong className="text-[#202224]">{vat.companyAddress || "—"}</strong>
         </div>
         <div>
           <span className="text-[#606060]">Email nhận hóa đơn: </span>
@@ -78,11 +65,7 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
             >
               <div className="w-20 h-20 rounded-lg overflow-hidden bg-white border border-[#E0E0E0] shrink-0">
                 {it.avatar ? (
-                  <img
-                    src={it.avatar}
-                    alt={it.name}
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={it.avatar} alt={it.name} className="w-full h-full object-cover" />
                 ) : null}
               </div>
               <div className="flex-1 text-sm space-y-1">
@@ -97,20 +80,17 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
                 <div className="text-xs text-[#606060] flex flex-wrap gap-x-4 gap-y-1">
                   {it.quantityAdult > 0 && (
                     <span>
-                      Người lớn: <b>{it.quantityAdult}</b> x{" "}
-                      {formatCurrencyVND(it.priceNewAdult)}
+                      Người lớn: <b>{it.quantityAdult}</b> x {formatCurrencyVND(it.priceNewAdult)}
                     </span>
                   )}
                   {it.quantityChild > 0 && (
                     <span>
-                      Trẻ em: <b>{it.quantityChild}</b> x{" "}
-                      {formatCurrencyVND(it.priceNewChild)}
+                      Trẻ em: <b>{it.quantityChild}</b> x {formatCurrencyVND(it.priceNewChild)}
                     </span>
                   )}
                   {it.quantityBaby > 0 && (
                     <span>
-                      Em bé: <b>{it.quantityBaby}</b> x{" "}
-                      {formatCurrencyVND(it.priceNewBaby)}
+                      Em bé: <b>{it.quantityBaby}</b> x {formatCurrencyVND(it.priceNewBaby)}
                     </span>
                   )}
                   {(it.singleRoomCount || 0) > 0 && (
@@ -121,8 +101,8 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
                   )}
                 </div>
                 <div className="text-xs text-[#606060]">
-                  Ngày khởi hành: <b>{formatDateVN(it.departureDate)}</b> • Khởi
-                  hành tại: <b>{it.departureLocation}</b>
+                  Ngày khởi hành: <b>{formatDateVN(it.departureDate)}</b> • Khởi hành tại:{" "}
+                  <b>{it.departureLocation}</b>
                 </div>
                 {(it.airline || it.flightOut) && (
                   <div className="text-xs text-[#4880FF] inline-flex items-center gap-1.5">
@@ -167,21 +147,13 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
               <tbody className="divide-y divide-[#E0E0E0]">
                 {allPassengers.map((p, idx) => (
                   <tr key={idx}>
-                    <td className="py-2 px-3 tabular-nums text-[#606060]">
-                      {idx + 1}
-                    </td>
-                    <td className="py-2 px-3 font-semibold text-[#202224]">
-                      {p.fullName}
-                    </td>
+                    <td className="py-2 px-3 tabular-nums text-[#606060]">{idx + 1}</td>
+                    <td className="py-2 px-3 font-semibold text-[#202224]">{p.fullName}</td>
                     <td className="py-2 px-3 font-medium text-[#4880FF]">
                       {TIER_LABELS[p.tier] || p.tier}
                     </td>
-                    <td className="py-2 px-3">
-                      {GENDER_LABELS[p.gender] || p.gender}
-                    </td>
-                    <td className="py-2 px-3 tabular-nums">
-                      {formatDateVN(p.birthDate)}
-                    </td>
+                    <td className="py-2 px-3">{GENDER_LABELS[p.gender] || p.gender}</td>
+                    <td className="py-2 px-3 tabular-nums">{formatDateVN(p.birthDate)}</td>
                     <td className="py-2 px-3 tabular-nums text-[#606060]">
                       {p.documentNumber || "—"}
                     </td>
@@ -199,27 +171,19 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
       {/* Readonly Payment Breakdown & Reconciliation Audit Metadata */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-3 border-t border-[#E0E0E0] text-sm">
         <div className="space-y-2">
-          <h2 className="font-bold text-[#202224] mb-2">
-            Thanh toán &amp; Điểm thưởng
-          </h2>
+          <h2 className="font-bold text-[#202224] mb-2">Thanh toán &amp; Điểm thưởng</h2>
           <div className="flex justify-between max-w-sm">
             <span className="text-[#606060]">Tổng tiền:</span>
-            <span className="font-semibold tabular-nums">
-              {formatCurrencyVND(order.subTotal)}
-            </span>
+            <span className="font-semibold tabular-nums">{formatCurrencyVND(order.subTotal)}</span>
           </div>
           <div className="flex justify-between max-w-sm">
             <span className="text-[#606060]">Giảm giá:</span>
-            <span className="font-semibold tabular-nums">
-              {formatCurrencyVND(order.discount)}
-            </span>
+            <span className="font-semibold tabular-nums">{formatCurrencyVND(order.discount)}</span>
           </div>
           {order.couponCode && (
             <div className="flex justify-between max-w-sm">
               <span className="text-[#606060]">Mã giảm:</span>
-              <span className="font-bold text-[#4880FF]">
-                {order.couponCode}
-              </span>
+              <span className="font-bold text-[#4880FF]">{order.couponCode}</span>
             </div>
           )}
           <div className="flex justify-between max-w-sm">
@@ -244,9 +208,7 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
         </div>
 
         <div className="space-y-2 rounded-xl bg-[#F5F6FA] border border-[#E0E0E0] p-4">
-          <h2 className="font-bold text-[#202224] mb-2">
-            Đối soát &amp; Lịch sử vận hành
-          </h2>
+          <h2 className="font-bold text-[#202224] mb-2">Đối soát &amp; Lịch sử vận hành</h2>
           <div className="grid grid-cols-[150px_1fr] gap-y-2 text-xs">
             <span className="text-[#606060]">Mã giao dịch (Ref):</span>
             <span className="font-semibold text-[#202224] break-all">
@@ -260,9 +222,7 @@ export function OrderReadonlyDetails({ order }: OrderReadonlyDetailsProps) {
 
             <span className="text-[#606060]">Hạn giữ chỗ:</span>
             <span className="font-semibold text-[#202224] tabular-nums">
-              {order.expiresAt
-                ? formatDateTimeVN(order.expiresAt)
-                : "Không áp dụng"}
+              {order.expiresAt ? formatDateTimeVN(order.expiresAt) : "Không áp dụng"}
             </span>
 
             <span className="text-[#606060]">Lý do hủy:</span>

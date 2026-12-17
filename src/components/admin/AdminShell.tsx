@@ -12,11 +12,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { AdminHeader } from "./shell/AdminHeader";
 import { AdminSidebar } from "./shell/AdminSidebar";
-import {
-  type AdminNotificationsResponse,
-  PRIMARY_NAV,
-  SECONDARY_NAV,
-} from "./shell/navConfig";
+import { type AdminNotificationsResponse, PRIMARY_NAV, SECONDARY_NAV } from "./shell/navConfig";
 
 export interface CurrentAdminInfo {
   id: string;
@@ -37,11 +33,10 @@ interface AdminPermissionsContextValue {
   hasPermission: (required?: string | string[]) => boolean;
 }
 
-export const AdminPermissionsContext =
-  createContext<AdminPermissionsContextValue>({
-    permissions: [],
-    hasPermission: () => false,
-  });
+export const AdminPermissionsContext = createContext<AdminPermissionsContextValue>({
+  permissions: [],
+  hasPermission: () => false,
+});
 
 export function useAdminPermissions() {
   return useContext(AdminPermissionsContext);
@@ -54,21 +49,17 @@ export function AdminShell({ admin, children }: AdminShellProps) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [notifications, setNotifications] =
-    useState<AdminNotificationsResponse>({
-      totalCount: 0,
-      pendingOrdersCount: 0,
-      newContactsCount: 0,
-      items: [],
-    });
+  const [notifications, setNotifications] = useState<AdminNotificationsResponse>({
+    totalCount: 0,
+    pendingOrdersCount: 0,
+    newContactsCount: 0,
+    items: [],
+  });
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const permSet = useMemo(
-    () => new Set(admin.permissions || []),
-    [admin.permissions]
-  );
+  const permSet = useMemo(() => new Set(admin.permissions || []), [admin.permissions]);
 
   const hasPermission = useCallback(
     (required?: string | string[]) => {
@@ -92,9 +83,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
     [admin.permissions, hasPermission]
   );
 
-  const visiblePrimaryNav = PRIMARY_NAV.filter((item) =>
-    canAccessNav(item.requiredPermissions)
-  );
+  const visiblePrimaryNav = PRIMARY_NAV.filter((item) => canAccessNav(item.requiredPermissions));
   const visibleSecondaryNav = SECONDARY_NAV.filter((item) =>
     canAccessNav(item.requiredPermissions)
   );
@@ -134,10 +123,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
       }
-      if (
-        profileRef.current &&
-        !profileRef.current.contains(e.target as Node)
-      ) {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
       }
     }

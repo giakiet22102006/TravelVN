@@ -24,11 +24,7 @@ export function AssistantTourCard({
 
   return (
     <div className="p-2.5 rounded-[10px] bg-white border border-border-subtle hover:border-client-border transition-colors shadow-sm">
-      <Link
-        href={`/tours/${t.slug}`}
-        onClick={onClose}
-        className="flex items-center gap-2.5 group"
-      >
+      <Link href={`/tours/${t.slug}`} onClick={onClose} className="flex items-center gap-2.5 group">
         <div className="relative w-14 h-12 rounded-[6px] overflow-hidden shrink-0 bg-surface-muted">
           <SmartImage
             src={t.avatar}
@@ -55,9 +51,7 @@ export function AssistantTourCard({
           <p className="text-[10px] text-ink-muted truncate inline-flex items-center gap-1 mt-0.5">
             <MapPin className="w-2.5 h-2.5 text-client-primary shrink-0" />
             <span>{t.time}</span>
-            {t.nextDepartureLocation && (
-              <span>· từ {t.nextDepartureLocation}</span>
-            )}
+            {t.nextDepartureLocation && <span>· từ {t.nextDepartureLocation}</span>}
           </p>
         </div>
       </Link>

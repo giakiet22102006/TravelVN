@@ -55,9 +55,7 @@ export function SocialOAuthButtons({
   const { setCurrentUser } = useClientMeta();
 
   const [redirecting, setRedirecting] = useState(false);
-  const [showSandboxModal, setShowSandboxModal] = useState(
-    initialSandboxProvider === "google"
-  );
+  const [showSandboxModal, setShowSandboxModal] = useState(initialSandboxProvider === "google");
   const [customName, setCustomName] = useState("");
   const [customEmail, setCustomEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -95,16 +93,10 @@ export function SocialOAuthButtons({
     setError("");
     setRedirecting(true);
     markSplashPending();
-    window.location.href = `/api/client/auth/oauth/google?next=${encodeURIComponent(
-      redirectTo
-    )}`;
+    window.location.href = `/api/client/auth/oauth/google?next=${encodeURIComponent(redirectTo)}`;
   }
 
-  async function submitSandboxLogin(profile: {
-    fullName: string;
-    email: string;
-    avatar?: string;
-  }) {
+  async function submitSandboxLogin(profile: { fullName: string; email: string; avatar?: string }) {
     setError("");
     setSubmitting(true);
     try {
@@ -139,9 +131,7 @@ export function SocialOAuthButtons({
     <div className="space-y-3">
       <div className="relative flex items-center py-1">
         <div className="flex-1 border-t border-subtle" />
-        <span className="px-3 text-[12px] font-medium text-ink-muted">
-          Hoặc tiếp tục với
-        </span>
+        <span className="px-3 text-[12px] font-medium text-ink-muted">Hoặc tiếp tục với</span>
         <div className="flex-1 border-t border-subtle" />
       </div>
 
@@ -160,11 +150,7 @@ export function SocialOAuthButtons({
         onClick={handleGoogleLogin}
         className="w-full h-[46px] px-4 rounded-[10px] border border-strong bg-white hover:bg-surface-muted text-ink text-[14px] font-semibold inline-flex items-center justify-center gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 disabled:opacity-60"
       >
-        {redirecting ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <GoogleLogo />
-        )}
+        {redirecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleLogo />}
         <span>Đăng nhập bằng Google</span>
       </button>
 
@@ -188,10 +174,7 @@ export function SocialOAuthButtons({
             <div className="px-5 py-4 border-b border-subtle flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <GoogleLogo />
-                <h3
-                  id="oauth-sandbox-title"
-                  className="text-[16px] font-bold text-ink"
-                >
+                <h3 id="oauth-sandbox-title" className="text-[16px] font-bold text-ink">
                   Đăng nhập bằng Google
                 </h3>
               </div>
@@ -210,10 +193,9 @@ export function SocialOAuthButtons({
 
             <div className="p-5 space-y-4">
               <p className="text-[12px] text-ink-muted bg-surface-muted rounded-[8px] px-3 py-2">
-                Chế độ OAuth Sandbox (hệ thống tự chuyển sang Google OAuth 2.0
-                chính thức khi cấu hình <code>GOOGLE_CLIENT_ID</code> &amp;{" "}
-                <code>GOOGLE_CLIENT_SECRET</code>). Chọn nhanh một tài khoản
-                để tiếp tục:
+                Chế độ OAuth Sandbox (hệ thống tự chuyển sang Google OAuth 2.0 chính thức khi cấu
+                hình <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code>). Chọn
+                nhanh một tài khoản để tiếp tục:
               </p>
 
               {error && (
@@ -240,12 +222,8 @@ export function SocialOAuthButtons({
                       className="w-10 h-10 rounded-full object-cover shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-ink truncate">
-                        {acc.fullName}
-                      </p>
-                      <p className="text-[12px] text-ink-muted truncate">
-                        {acc.email}
-                      </p>
+                      <p className="text-[14px] font-bold text-ink truncate">{acc.fullName}</p>
+                      <p className="text-[12px] text-ink-muted truncate">{acc.email}</p>
                     </div>
                   </button>
                 ))}

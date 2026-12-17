@@ -9,10 +9,7 @@ import { CheckoutStepper } from "@/components/client/cart/CheckoutStepper";
 import { CouponLoyaltyPanel } from "@/components/client/cart/CouponLoyaltyPanel";
 import { CustomerInfoForm } from "@/components/client/cart/CustomerInfoForm";
 import { OrderConfirmationView } from "@/components/client/cart/OrderConfirmationView";
-import {
-  CartPriceSummary,
-  CompactOrderSummary,
-} from "@/components/client/cart/OrderSummaryCard";
+import { CartPriceSummary, CompactOrderSummary } from "@/components/client/cart/OrderSummaryCard";
 import { PassengerDetailsSection } from "@/components/client/cart/PassengerDetailsSection";
 import { PaymentSection } from "@/components/client/cart/PaymentSection";
 import { useCartCheckout } from "@/components/client/cart/useCartCheckout";

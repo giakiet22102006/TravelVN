@@ -9,8 +9,7 @@ function enhanceCloudinaryUrl(parsed: URL, targetWidth: number): string {
   const afterUpload = parsed.pathname.slice(idx + marker.length);
   // Only inject default quality/format flags when no transformation segment exists yet
   const firstSeg = afterUpload.split("/")[0] || "";
-  const hasTransforms =
-    firstSeg.includes(",") || /^(w_|h_|q_|f_|c_|dpr_)/.test(firstSeg);
+  const hasTransforms = firstSeg.includes(",") || /^(w_|h_|q_|f_|c_|dpr_)/.test(firstSeg);
   if (hasTransforms) return parsed.toString();
 
   parsed.pathname =

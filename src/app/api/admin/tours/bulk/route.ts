@@ -21,10 +21,7 @@ export async function PATCH(req: NextRequest) {
     const { admin } = auth;
 
     if (ids.length === 0) {
-      return NextResponse.json(
-        { message: "Vui lòng chọn ít nhất một tour" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng chọn ít nhất một tour" }, { status: 400 });
     }
 
     if (action === "ACTIVE" || action === "INACTIVE") {
@@ -77,15 +74,9 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    return NextResponse.json(
-      { message: "Hành động không hợp lệ" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Hành động không hợp lệ" }, { status: 400 });
   } catch (error) {
     logger.error("PATCH /api/admin/tours/bulk error:", error);
-    return NextResponse.json(
-      { message: "Lỗi thực hiện thao tác hàng loạt" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi thực hiện thao tác hàng loạt" }, { status: 500 });
   }
 }

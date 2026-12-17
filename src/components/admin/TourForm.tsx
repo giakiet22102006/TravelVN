@@ -69,9 +69,7 @@ interface TourFormProps {
 export function TourForm({ mode, initialData }: TourFormProps) {
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [form, setForm] = useState<TourFormValues>(() =>
-    createInitialTourState(initialData)
-  );
+  const [form, setForm] = useState<TourFormValues>(() => createInitialTourState(initialData));
   const [departureCount, setDepartureCount] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -95,9 +93,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
       setForm((prev) => ({ ...prev, ...extractHydratedTourPatch(item) }));
     } catch (err: unknown) {
       if (err instanceof Error) {
-        setError(
-          (prev) => prev || `Không thể đồng bộ thuộc tính tour: ${err.message}`
-        );
+        setError((prev) => prev || `Không thể đồng bộ thuộc tính tour: ${err.message}`);
       }
     }
   }, []);
@@ -121,9 +117,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
         setCategories(data.items);
         const firstId = data.items[0]?.id || "";
         if (firstId) {
-          setForm((prev) =>
-            prev.categoryId ? prev : { ...prev, categoryId: firstId }
-          );
+          setForm((prev) => (prev.categoryId ? prev : { ...prev, categoryId: firstId }));
         }
       })
       .catch((err: unknown) => {
@@ -154,11 +148,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
     }));
   }
 
-  function updateSchedule(
-    index: number,
-    field: "title" | "description",
-    value: string
-  ) {
+  function updateSchedule(index: number, field: "title" | "description", value: string) {
     setForm((prev) => ({
       ...prev,
       schedules: prev.schedules.map((item, idx) =>
@@ -189,9 +179,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
     setSubmitting(true);
     try {
       const endpoint =
-        mode === "create"
-          ? "/api/admin/tours"
-          : `/api/admin/tours/${initialData?.id}`;
+        mode === "create" ? "/api/admin/tours" : `/api/admin/tours/${initialData?.id}`;
       const method = mode === "create" ? "POST" : "PUT";
 
       const res = await fetch(endpoint, {
@@ -267,30 +255,23 @@ export function TourForm({ mode, initialData }: TourFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Vị trí
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Vị trí</label>
             <input
               type="number"
               min={1}
               value={form.position}
-              onChange={(e) =>
-                patchForm({ position: Math.max(1, Number(e.target.value)) })
-              }
+              onChange={(e) => patchForm({ position: Math.max(1, Number(e.target.value)) })}
               className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Trạng thái
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Trạng thái</label>
             <select
               value={form.status}
               onChange={(e) =>
                 patchForm({
-                  status:
-                    e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+                  status: e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE",
                 })
               }
               className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
@@ -307,10 +288,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
           onChange={(avatar) => patchForm({ avatar })}
         />
 
-        <TourGallerySection
-          images={form.images}
-          onChange={(images) => patchForm({ images })}
-        />
+        <TourGallerySection images={form.images} onChange={(images) => patchForm({ images })} />
 
         <TourPricingSection
           form={form}
@@ -328,9 +306,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
           hasDepartures={hasDepartures}
           onDurationDaysChange={(durationDays) => patchForm({ durationDays })}
           onHotelStarChange={(hotelStar) => patchForm({ hotelStar })}
-          onSingleRoomSurchargeChange={(singleRoomSurcharge) =>
-            patchForm({ singleRoomSurcharge })
-          }
+          onSingleRoomSurchargeChange={(singleRoomSurcharge) => patchForm({ singleRoomSurcharge })}
           onTagsInputChange={(tagsInput) => patchForm({ tagsInput })}
         />
 
@@ -341,9 +317,7 @@ export function TourForm({ mode, initialData }: TourFormProps) {
           visaNotes={form.visaNotes}
           onInclusionsChange={(inclusionsText) => patchForm({ inclusionsText })}
           onExclusionsChange={(exclusionsText) => patchForm({ exclusionsText })}
-          onPickupPointsChange={(pickupPointsText) =>
-            patchForm({ pickupPointsText })
-          }
+          onPickupPointsChange={(pickupPointsText) => patchForm({ pickupPointsText })}
           onVisaNotesChange={(visaNotes) => patchForm({ visaNotes })}
         />
 

@@ -137,8 +137,7 @@ describe("Gemini Interactions API client (@google/genai)", () => {
             ],
           },
         ],
-        output_text:
-          "Gợi ý cho bạn **TOUR00001** Tour Biển Đảo Phú Quốc 4N3Đ giá 4.500.000đ!",
+        output_text: "Gợi ý cho bạn **TOUR00001** Tour Biển Đảo Phú Quốc 4N3Đ giá 4.500.000đ!",
       });
 
     const res = await callGeminiWithTools(

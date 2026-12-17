@@ -35,9 +35,7 @@ export function TourHeaderSection({
           <>
             <span>&gt;</span>
             <Link
-              href={`/tours?category=${encodeURIComponent(
-                tour.category.parent.slug
-              )}`}
+              href={`/tours?category=${encodeURIComponent(tour.category.parent.slug)}`}
               className="hover:text-client-primary transition-colors"
             >
               {tour.category.parent.name}
@@ -56,9 +54,7 @@ export function TourHeaderSection({
           </>
         )}
         <span>&gt;</span>
-        <span className="text-client-primary font-semibold line-clamp-1">
-          {tour.name}
-        </span>
+        <span className="text-client-primary font-semibold line-clamp-1">{tour.name}</span>
       </nav>
 
       {/* Main Tour Heading (H1) & OTA Metadata Badges */}
@@ -91,10 +87,7 @@ export function TourHeaderSection({
             <span>Khách sạn {activeHotelStar}★</span>
             <span className="inline-flex items-center ml-0.5">
               {Array.from({ length: activeHotelStar }).map((_, idx) => (
-                <Star
-                  key={idx}
-                  className="w-3 h-3 fill-client-star text-client-star"
-                />
+                <Star key={idx} className="w-3 h-3 fill-client-star text-client-star" />
               ))}
             </span>
           </span>

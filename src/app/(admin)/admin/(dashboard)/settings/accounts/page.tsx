@@ -14,14 +14,9 @@ import {
 } from "@/components/admin/hooks/useAdminBulkAction";
 import { AccountsFilterBar } from "@/components/admin/accounts/AccountsFilterBar";
 import { AccountsTable } from "@/components/admin/accounts/AccountsTable";
-import type {
-  AdminAccountRow,
-  RoleOption,
-} from "@/components/admin/accounts/types";
+import type { AdminAccountRow, RoleOption } from "@/components/admin/accounts/types";
 
-function getAccountDeleteDescription(
-  confirmState: AdminDeleteConfirmState
-): string {
+function getAccountDeleteDescription(confirmState: AdminDeleteConfirmState): string {
   if (confirmState?.kind === "one") {
     return `Bạn có chắc muốn xóa tài khoản "${confirmState.name}"?`;
   }
@@ -57,13 +52,8 @@ export default function AdminAccountsPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const {
-    selectedIds,
-    isAllSelected,
-    toggleAll,
-    toggleOne,
-    clearSelection,
-  } = useAdminSelection(items);
+  const { selectedIds, isAllSelected, toggleAll, toggleOne, clearSelection } =
+    useAdminSelection(items);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -87,9 +77,7 @@ export default function AdminAccountsPage() {
       if (endDate) params.set("endDate", endDate);
       if (debouncedSearch) params.set("search", debouncedSearch);
 
-      const res = await fetch(
-        `/api/admin/settings/accounts?${params.toString()}`
-      );
+      const res = await fetch(`/api/admin/settings/accounts?${params.toString()}`);
       const data = await res.json().catch(() => ({}));
       if (res.status === 403) {
         setForbidden(true);
@@ -115,15 +103,7 @@ export default function AdminAccountsPage() {
     } finally {
       setLoading(false);
     }
-  }, [
-    page,
-    status,
-    roleId,
-    startDate,
-    endDate,
-    debouncedSearch,
-    clearSelection,
-  ]);
+  }, [page, status, roleId, startDate, endDate, debouncedSearch, clearSelection]);
 
   const deleteAccountEndpoint = useCallback(
     (id: string) => `/api/admin/settings/accounts/${id}`,
@@ -187,13 +167,8 @@ export default function AdminAccountsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-          Tài khoản quản trị
-        </h1>
-        <Link
-          href="/admin/settings"
-          className="text-sm font-bold text-[#4880FF] hover:underline"
-        >
+        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Tài khoản quản trị</h1>
+        <Link href="/admin/settings" className="text-sm font-bold text-[#4880FF] hover:underline">
           ← Cài đặt chung
         </Link>
       </div>

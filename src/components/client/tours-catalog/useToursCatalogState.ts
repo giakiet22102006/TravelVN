@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  type ClientCategoryFlatItem,
-  useClientMeta,
-} from "@/components/client/ClientLayoutShell";
+import { type ClientCategoryFlatItem, useClientMeta } from "@/components/client/ClientLayoutShell";
 import type { TourCardData } from "@/components/client/TourCard";
 import {
   buildActiveFilterChips,
@@ -42,18 +39,11 @@ function toDraft(u: ParsedUrlFilters): CatalogFilterDraft {
   };
 }
 
-function getParamStr(
-  sp: Pick<URLSearchParams, "get">,
-  key: string
-): string {
+function getParamStr(sp: Pick<URLSearchParams, "get">, key: string): string {
   return sp.get(key) || "";
 }
 
-function getParamInt(
-  sp: Pick<URLSearchParams, "get">,
-  key: string,
-  fallback = 0
-): number {
+function getParamInt(sp: Pick<URLSearchParams, "get">, key: string, fallback = 0): number {
   return Number(sp.get(key) || fallback) || fallback;
 }
 
@@ -66,9 +56,7 @@ function parseUrlFiltersFromSearchParams(
   const dealRaw = getParamStr(searchParams, "deal").toLowerCase();
   return {
     category: getParamStr(searchParams, "category"),
-    destination:
-      getParamStr(searchParams, "destination") ||
-      getParamStr(searchParams, "keyword"),
+    destination: getParamStr(searchParams, "destination") || getParamStr(searchParams, "keyword"),
     departureLocation: getParamStr(searchParams, "departureLocation"),
     departureDate: getParamStr(searchParams, "departureDate"),
     departureMonth: getParamStr(searchParams, "departureMonth"),
@@ -88,10 +76,7 @@ function parseUrlFiltersFromSearchParams(
   };
 }
 
-export function useToursCatalogState(
-  initialResult: InitialToursResult,
-  initialQueryKey: string
-) {
+export function useToursCatalogState(initialResult: InitialToursResult, initialQueryKey: string) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { categories } = useClientMeta();
@@ -112,9 +97,7 @@ export function useToursCatalogState(
     [searchParams, urlTags]
   );
 
-  const [draft, setDraft] = useState<CatalogFilterDraft>(() =>
-    toDraft(urlFilters)
-  );
+  const [draft, setDraft] = useState<CatalogFilterDraft>(() => toDraft(urlFilters));
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
 
@@ -140,16 +123,13 @@ export function useToursCatalogState(
     };
   }, [mobileFilterOpen]);
 
-  const [categoryInfo, setCategoryInfo] =
-    useState<ClientCategoryFlatItem | null>(initialResult.categoryInfo);
+  const [categoryInfo, setCategoryInfo] = useState<ClientCategoryFlatItem | null>(
+    initialResult.categoryInfo
+  );
   const [tours, setTours] = useState<TourCardData[]>(initialResult.tours);
   const [total, setTotal] = useState(initialResult.total);
-  const [effectivePage, setEffectivePage] = useState(
-    Math.max(1, initialResult.page)
-  );
-  const [totalPages, setTotalPages] = useState(
-    Math.max(1, initialResult.totalPages)
-  );
+  const [effectivePage, setEffectivePage] = useState(Math.max(1, initialResult.page));
+  const [totalPages, setTotalPages] = useState(Math.max(1, initialResult.totalPages));
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -159,10 +139,7 @@ export function useToursCatalogState(
     setDraft(toDraft(urlFilters));
   }, [urlFilters]);
 
-  const apiQueryString = useMemo(
-    () => buildApiQueryString(urlFilters),
-    [urlFilters]
-  );
+  const apiQueryString = useMemo(() => buildApiQueryString(urlFilters), [urlFilters]);
 
   useEffect(() => {
     if (apiQueryString === lastFetchedKeyRef.current && retryNonce === 0) {
@@ -189,8 +166,7 @@ export function useToursCatalogState(
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        const message =
-          error instanceof Error ? error.message : "Unknown fetch error";
+        const message = error instanceof Error ? error.message : "Unknown fetch error";
         if (message) {
           setFetchError(
             "Không thể tải danh sách tour lúc này. Vui lòng kiểm tra kết nối mạng và thử lại."
@@ -223,8 +199,7 @@ export function useToursCatalogState(
         durationBucket: draft.durationBucket,
         vehicle: draft.vehicle,
         hotelStar: draft.hotelStar > 0 ? draft.hotelStar : null,
-        tags:
-          draft.selectedTags.length > 0 ? draft.selectedTags.join(",") : null,
+        tags: draft.selectedTags.length > 0 ? draft.selectedTags.join(",") : null,
         deal: draft.dealOnly ? "true" : null,
         sort: urlFilters.sort,
         page: 1,
@@ -244,10 +219,7 @@ export function useToursCatalogState(
   );
 
   const updateDraft = useCallback(
-    <K extends keyof CatalogFilterDraft>(
-      key: K,
-      value: CatalogFilterDraft[K]
-    ) => {
+    <K extends keyof CatalogFilterDraft>(key: K, value: CatalogFilterDraft[K]) => {
       setDraft((prev) => ({ ...prev, [key]: value }));
     },
     []
@@ -299,8 +271,7 @@ export function useToursCatalogState(
   );
 
   const pageTitle =
-    categoryInfo?.name ||
-    (urlFilters.deal ? "Tour Ưu Đãi Giờ Chót" : "Tất Cả Tour Du Lịch");
+    categoryInfo?.name || (urlFilters.deal ? "Tour Ưu Đãi Giờ Chót" : "Tất Cả Tour Du Lịch");
   const pageDescription =
     categoryInfo?.description ||
     "Khám phá hàng loạt hành trình đặc sắc trong nước và quốc tế cùng VN.TRAVEL với lịch khởi hành liên tục, dịch vụ trọn gói 5 sao và ưu đãi hấp dẫn.";

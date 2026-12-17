@@ -23,18 +23,15 @@ interface UsersTableProps {
 
 const STATUS_BADGES: Record<UserStatus, { className: string; label: string }> = {
   ACTIVE: {
-    className:
-      "inline-block px-3 py-1 rounded-md bg-[#CCFBF1] text-[#0F766E] text-xs font-bold",
+    className: "inline-block px-3 py-1 rounded-md bg-[#CCFBF1] text-[#0F766E] text-xs font-bold",
     label: "Hoạt động",
   },
   INITIAL: {
-    className:
-      "inline-block px-3 py-1 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-bold",
+    className: "inline-block px-3 py-1 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-bold",
     label: "Khởi tạo",
   },
   INACTIVE: {
-    className:
-      "inline-block px-3 py-1 rounded-md bg-[#FEE2E2] text-[#B91C1C] text-xs font-bold",
+    className: "inline-block px-3 py-1 rounded-md bg-[#FEE2E2] text-[#B91C1C] text-xs font-bold",
     label: "Tạm dừng",
   },
 };

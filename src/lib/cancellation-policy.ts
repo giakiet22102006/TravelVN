@@ -46,12 +46,10 @@ export function calculateCancellationPenalty(
 ): CancellationPenaltyResult {
   const departure = parseDepartureDate(input.departureDate);
   const referenceNow = input.now ?? new Date();
-  const safeTotal =
-    Number.isFinite(input.total) && input.total > 0 ? Math.round(input.total) : 0;
+  const safeTotal = Number.isFinite(input.total) && input.total > 0 ? Math.round(input.total) : 0;
 
   const daysBeforeDeparture = Math.round(
-    (toVietnamCalendarUtcMs(departure) - toVietnamCalendarUtcMs(referenceNow)) /
-      MS_PER_DAY
+    (toVietnamCalendarUtcMs(departure) - toVietnamCalendarUtcMs(referenceNow)) / MS_PER_DAY
   );
 
   if (daysBeforeDeparture < 0) {

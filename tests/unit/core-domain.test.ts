@@ -15,10 +15,7 @@ import {
   verifyClientResetToken,
   verifyResetToken,
 } from "@/lib/jwt";
-import {
-  signWebhookPayload,
-  verifyWebhookSignature,
-} from "@/lib/payment-webhook";
+import { signWebhookPayload, verifyWebhookSignature } from "@/lib/payment-webhook";
 import {
   calculateCouponDiscount,
   evaluateCouponEligibility,

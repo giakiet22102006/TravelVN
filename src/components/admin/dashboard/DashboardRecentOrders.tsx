@@ -27,10 +27,7 @@ export function DashboardRecentOrders({
       <div className="px-6 py-5 border-b border-[#E0E0E0] flex items-center justify-between">
         <h2 className="text-xl font-bold text-[#202224]">Đơn hàng mới</h2>
         {canViewOrders && (
-          <Link
-            href="/admin/orders"
-            className="text-sm font-bold text-[#4880FF] hover:underline"
-          >
+          <Link href="/admin/orders" className="text-sm font-bold text-[#4880FF] hover:underline">
             Xem tất cả
           </Link>
         )}
@@ -67,9 +64,7 @@ export function DashboardRecentOrders({
                         {ord.code}
                       </Link>
                     ) : (
-                      <span className="font-bold text-[#202224]">
-                        {ord.code}
-                      </span>
+                      <span className="font-bold text-[#202224]">{ord.code}</span>
                     )}
                   </td>
                   <td className="py-4 px-4 text-xs space-y-1 text-[#202224]">
@@ -106,20 +101,17 @@ export function DashboardRecentOrders({
                           </div>
                           {it.quantityAdult > 0 && (
                             <div className="text-[#606060]">
-                              Người lớn: {it.quantityAdult} x{" "}
-                              {formatCurrencyVND(it.priceNewAdult)}
+                              Người lớn: {it.quantityAdult} x {formatCurrencyVND(it.priceNewAdult)}
                             </div>
                           )}
                           {it.quantityChild > 0 && (
                             <div className="text-[#606060]">
-                              Trẻ em: {it.quantityChild} x{" "}
-                              {formatCurrencyVND(it.priceNewChild)}
+                              Trẻ em: {it.quantityChild} x {formatCurrencyVND(it.priceNewChild)}
                             </div>
                           )}
                           {it.quantityBaby > 0 && (
                             <div className="text-[#606060]">
-                              Em bé: {it.quantityBaby} x{" "}
-                              {formatCurrencyVND(it.priceNewBaby)}
+                              Em bé: {it.quantityBaby} x {formatCurrencyVND(it.priceNewBaby)}
                             </div>
                           )}
                         </div>
@@ -131,8 +123,7 @@ export function DashboardRecentOrders({
                     <div>Giảm: {formatCurrencyVND(ord.discount)}</div>
                     {ord.couponCode && (
                       <div>
-                        Mã giảm:{" "}
-                        <span className="font-bold">{ord.couponCode}</span>
+                        Mã giảm: <span className="font-bold">{ord.couponCode}</span>
                       </div>
                     )}
                     <div>
@@ -144,11 +135,7 @@ export function DashboardRecentOrders({
                     <div>PTTT: {PAYMENT_METHOD_LABELS[ord.paymentMethod]}</div>
                     <div>
                       TTTT:{" "}
-                      <span
-                        className={
-                          PAYMENT_STATUS_TEXT_CLASSES[ord.paymentStatus]
-                        }
-                      >
+                      <span className={PAYMENT_STATUS_TEXT_CLASSES[ord.paymentStatus]}>
                         {PAYMENT_STATUS_LABELS[ord.paymentStatus]}
                       </span>
                     </div>

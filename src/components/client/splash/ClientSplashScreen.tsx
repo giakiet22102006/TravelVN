@@ -20,8 +20,7 @@ interface ClientSplashScreenProps {
 }
 
 const JOURNEY_ARC = "M28 38 C98 12, 166 48, 242 26 C276 16, 304 14, 326 20";
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
  * VN.TRAVEL member entrance curtain backed by a real Ha Long Bay coastal-teal morning
@@ -181,7 +180,10 @@ export function ClientSplashScreen({
           >
             {hasBrandDot ? (
               <>
-                <span aria-hidden="true" className="vn-splash-word-left inline-block font-extrabold">
+                <span
+                  aria-hidden="true"
+                  className="vn-splash-word-left inline-block font-extrabold"
+                >
                   {brandPrefix}
                 </span>
                 <span

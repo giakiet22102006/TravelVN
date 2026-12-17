@@ -31,8 +31,7 @@ export const GEMINI_TOOL_DECLARATIONS: Interactions.Tool[] = [
         },
         maxPriceVND: {
           type: "number",
-          description:
-            "Ngân sách tối đa mỗi khách tính bằng VNĐ (vd: dưới 5 triệu -> 5000000).",
+          description: "Ngân sách tối đa mỗi khách tính bằng VNĐ (vd: dưới 5 triệu -> 5000000).",
         },
         minPriceVND: {
           type: "number",
@@ -128,8 +127,7 @@ export const GEMINI_TOOL_DECLARATIONS: Interactions.Tool[] = [
         tourCodesOrSlugs: {
           type: "array",
           items: { type: "string" },
-          description:
-            "Danh sách 2-4 mã tour, slug hoặc tên tour cần so sánh.",
+          description: "Danh sách 2-4 mã tour, slug hoặc tên tour cần so sánh.",
         },
       },
       required: ["tourCodesOrSlugs"],

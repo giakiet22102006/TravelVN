@@ -25,14 +25,14 @@ export default function SavedTravelersPage() {
   } | null>(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingTraveler, setEditingTraveler] =
-    useState<SavedTravelerItem | null>(null);
+  const [editingTraveler, setEditingTraveler] = useState<SavedTravelerItem | null>(null);
   const [form, setForm] = useState<TravelerFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const [confirmDeleteTraveler, setConfirmDeleteTraveler] =
-    useState<SavedTravelerItem | null>(null);
+  const [confirmDeleteTraveler, setConfirmDeleteTraveler] = useState<SavedTravelerItem | null>(
+    null
+  );
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchTravelers = useCallback(async () => {
@@ -155,9 +155,7 @@ export default function SavedTravelersPage() {
         type: "success",
         text:
           data.message ||
-          (editingTraveler
-            ? "Cập nhật hành khách thành công!"
-            : "Đã thêm hành khách vào sổ!"),
+          (editingTraveler ? "Cập nhật hành khách thành công!" : "Đã thêm hành khách vào sổ!"),
       });
       await fetchTravelers();
     } catch {
@@ -171,10 +169,9 @@ export default function SavedTravelersPage() {
     setDeletingId(traveler.id);
     setFeedback(null);
     try {
-      const res = await fetch(
-        `/api/client/account/travelers/${encodeURIComponent(traveler.id)}`,
-        { method: "DELETE" }
-      );
+      const res = await fetch(`/api/client/account/travelers/${encodeURIComponent(traveler.id)}`, {
+        method: "DELETE",
+      });
       const data = await res.json();
       if (!res.ok) {
         setFeedback({
@@ -205,12 +202,10 @@ export default function SavedTravelersPage() {
       <div className="max-w-[680px] mx-auto px-4 py-14 text-center">
         <div className="bg-white rounded-[16px] border border-subtle p-8 shadow-sm space-y-4">
           <UserCheck className="w-12 h-12 mx-auto text-client-primary" />
-          <h1 className="text-[22px] font-bold text-ink">
-            Đăng nhập để quản lý Sổ hành khách
-          </h1>
+          <h1 className="text-[22px] font-bold text-ink">Đăng nhập để quản lý Sổ hành khách</h1>
           <p className="text-[14px] text-ink-muted">
-            Lưu sẵn thông tin người thân và bạn đồng hành để điền nhanh chỉ
-            trong 1 chạm khi đặt tour.
+            Lưu sẵn thông tin người thân và bạn đồng hành để điền nhanh chỉ trong 1 chạm khi đặt
+            tour.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
@@ -238,9 +233,7 @@ export default function SavedTravelersPage() {
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 py-8 sm:py-10">
-      <h1 className="text-[24px] sm:text-[28px] font-bold text-ink mb-6">
-        Sổ Hành Khách
-      </h1>
+      <h1 className="text-[24px] sm:text-[28px] font-bold text-ink mb-6">Sổ Hành Khách</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-4">
@@ -252,9 +245,7 @@ export default function SavedTravelersPage() {
           <div className="bg-white rounded-[16px] border border-subtle p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[17px] font-bold text-ink">
-                  Danh sách hành khách đã lưu
-                </h2>
+                <h2 className="text-[17px] font-bold text-ink">Danh sách hành khách đã lưu</h2>
                 <span
                   className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full border tabular-nums ${
                     isAtQuota
@@ -266,8 +257,7 @@ export default function SavedTravelersPage() {
                 </span>
               </div>
               <p className="text-[13px] text-ink-muted">
-                Dùng để tự động điền thông tin hành khách ở bước thanh toán giỏ
-                hàng.
+                Dùng để tự động điền thông tin hành khách ở bước thanh toán giỏ hàng.
               </p>
             </div>
 
@@ -291,9 +281,7 @@ export default function SavedTravelersPage() {
                   : "bg-status-danger-bg text-status-danger border border-status-danger-border"
               }`}
             >
-              {feedback.type === "success" && (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              )}
+              {feedback.type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
               <span>{feedback.text}</span>
             </div>
           )}
@@ -310,12 +298,10 @@ export default function SavedTravelersPage() {
           ) : travelers.length === 0 ? (
             <div className="bg-white rounded-[16px] border border-subtle p-10 text-center shadow-sm space-y-3">
               <Users className="w-12 h-12 mx-auto text-ink-muted" />
-              <p className="text-[16px] font-bold text-ink">
-                Chưa có hành khách nào được lưu
-              </p>
+              <p className="text-[16px] font-bold text-ink">Chưa có hành khách nào được lưu</p>
               <p className="text-[13px] text-ink-muted max-w-md mx-auto">
-                Lưu sẵn họ tên, ngày sinh và số giấy tờ của bạn hoặc người thân
-                để điền nhanh trong 1 chạm ở trang đặt tour.
+                Lưu sẵn họ tên, ngày sinh và số giấy tờ của bạn hoặc người thân để điền nhanh trong
+                1 chạm ở trang đặt tour.
               </p>
               <button
                 type="button"

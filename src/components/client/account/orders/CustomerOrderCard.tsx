@@ -1,22 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Calendar,
-  FileText,
-  MapPin,
-  Plane,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, Calendar, FileText, MapPin, Plane, Sparkles, XCircle } from "lucide-react";
 import { BankTransferInfoBox } from "@/components/client/BankTransferInfoBox";
 import { SmartImage } from "@/components/client/SmartImage";
-import {
-  formatCurrencyVND,
-  formatDateTimeVN,
-  formatDateVN,
-} from "@/lib/format";
+import { formatCurrencyVND, formatDateTimeVN, formatDateVN } from "@/lib/format";
 import {
   CANCEL_REQUEST_BADGES,
   PAYMENT_LABELS,
@@ -40,9 +28,7 @@ function OrderHeaderBadges({ order }: { order: CustomerOrder }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[16px] font-bold text-client-primary tabular-nums">
-        #{order.code}
-      </span>
+      <span className="text-[16px] font-bold text-client-primary tabular-nums">#{order.code}</span>
       <span
         className={`inline-flex items-center h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border ${badge.cls}`}
       >
@@ -68,9 +54,7 @@ function OrderHeaderBadges({ order }: { order: CustomerOrder }) {
       {(order.pointsEarned ?? 0) > 0 && (
         <span className="inline-flex items-center gap-1 h-6 text-[12px] font-semibold leading-none px-2.5 rounded-full border bg-status-success-bg text-status-success border-status-success-border tabular-nums">
           <Sparkles className="w-3 h-3 shrink-0" />
-          <span>
-            +{(order.pointsEarned ?? 0).toLocaleString("vi-VN")} điểm thưởng
-          </span>
+          <span>+{(order.pointsEarned ?? 0).toLocaleString("vi-VN")} điểm thưởng</span>
         </span>
       )}
     </div>
@@ -104,9 +88,7 @@ function OrderItemSummary({ item }: { item: CustomerOrderItem }) {
             {item.name}
           </Link>
         ) : (
-          <p className="text-[14px] font-bold text-ink line-clamp-2">
-            {item.name}
-          </p>
+          <p className="text-[14px] font-bold text-ink line-clamp-2">{item.name}</p>
         )}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-muted tabular-nums">
           <span className="inline-flex items-center gap-1">
@@ -118,9 +100,7 @@ function OrderItemSummary({ item }: { item: CustomerOrderItem }) {
             {item.departureLocation}
           </span>
           {item.departureCode && (
-            <span className="font-semibold text-client-primary">
-              Mã lịch: {item.departureCode}
-            </span>
+            <span className="font-semibold text-client-primary">Mã lịch: {item.departureCode}</span>
           )}
         </div>
         {(item.airline || item.flightOut) && (
@@ -133,11 +113,9 @@ function OrderItemSummary({ item }: { item: CustomerOrderItem }) {
           </p>
         )}
         <p className="text-[12px] font-semibold text-client-primary tabular-nums">
-          Người lớn: {item.quantityAdult} • Trẻ em: {item.quantityChild} • Em
-          bé: {item.quantityBaby}
-          {(item.singleRoomCount || 0) > 0
-            ? ` • Phòng đơn: ${item.singleRoomCount}`
-            : ""}
+          Người lớn: {item.quantityAdult} • Trẻ em: {item.quantityChild} • Em bé:{" "}
+          {item.quantityBaby}
+          {(item.singleRoomCount || 0) > 0 ? ` • Phòng đơn: ${item.singleRoomCount}` : ""}
         </p>
       </div>
     </div>
@@ -172,10 +150,8 @@ export function CustomerOrderCard({
   onRequestCancel,
   onRequestCancelRefund,
 }: CustomerOrderCardProps) {
-  const isUnpaidActive =
-    order.paymentStatus === "UNPAID" && order.status !== "CANCELLED";
-  const canSelfCancel =
-    order.status === "INITIAL" && order.paymentStatus === "UNPAID";
+  const isUnpaidActive = order.paymentStatus === "UNPAID" && order.status !== "CANCELLED";
+  const canSelfCancel = order.status === "INITIAL" && order.paymentStatus === "UNPAID";
   const canRequestRefund =
     order.status !== "CANCELLED" &&
     (order.paymentStatus === "PAID" || order.status === "APPROVED") &&
@@ -189,14 +165,8 @@ export function CustomerOrderCard({
           <OrderHeaderBadges order={order} />
           <p className="text-[12px] text-ink-muted mt-0.5 tabular-nums">
             Đặt lúc: {formatDateTimeVN(order.createdAt)} • Thanh toán:{" "}
-            <strong className="text-ink">
-              {PAYMENT_LABELS[order.paymentMethod]}
-            </strong>{" "}
-            (
-            {order.paymentStatus === "PAID"
-              ? "Đã thanh toán"
-              : "Chưa thanh toán"}
-            )
+            <strong className="text-ink">{PAYMENT_LABELS[order.paymentMethod]}</strong> (
+            {order.paymentStatus === "PAID" ? "Đã thanh toán" : "Chưa thanh toán"})
           </p>
         </div>
 
@@ -221,8 +191,8 @@ export function CustomerOrderCard({
 
       {isUnpaidActive && order.paymentMethod === "MOMO" && (
         <div className="mt-3 bg-status-warn-bg border border-status-warn-border rounded-[10px] p-3.5 text-[12.5px] text-status-warn">
-          Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng liên hệ
-          CSKH để được hỗ trợ chuyển đổi phương thức thanh toán cho đơn{" "}
+          Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng liên hệ CSKH để được hỗ trợ
+          chuyển đổi phương thức thanh toán cho đơn{" "}
           <strong className="tabular-nums">{order.code}</strong>.
         </div>
       )}

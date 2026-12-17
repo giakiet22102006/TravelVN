@@ -72,9 +72,7 @@ export function CouponFormModal({
                 type="text"
                 required
                 value={form.code}
-                onChange={(e) =>
-                  onChange({ ...form, code: e.target.value.toUpperCase() })
-                }
+                onChange={(e) => onChange({ ...form, code: e.target.value.toUpperCase() })}
                 placeholder="VD: HE2026"
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm font-mono uppercase focus:bg-white focus:outline-none focus:border-[#4880FF]"
               />
@@ -94,9 +92,7 @@ export function CouponFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#606060] mb-1">
-                Loại giảm giá
-              </label>
+              <label className="block text-xs font-bold text-[#606060] mb-1">Loại giảm giá</label>
               <select
                 value={form.discountType}
                 onChange={(e) =>
@@ -122,9 +118,7 @@ export function CouponFormModal({
                 max={form.discountType === "PERCENT" ? 100 : undefined}
                 required
                 value={form.value}
-                onChange={(e) =>
-                  onChange({ ...form, value: Number(e.target.value) })
-                }
+                onChange={(e) => onChange({ ...form, value: Number(e.target.value) })}
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
               />
             </div>
@@ -138,9 +132,7 @@ export function CouponFormModal({
                 min={0}
                 required
                 value={form.maxDiscountVND}
-                onChange={(e) =>
-                  onChange({ ...form, maxDiscountVND: Number(e.target.value) })
-                }
+                onChange={(e) => onChange({ ...form, maxDiscountVND: Number(e.target.value) })}
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
               />
             </div>
@@ -153,9 +145,7 @@ export function CouponFormModal({
                 type="number"
                 min={0}
                 value={form.minOrderVND}
-                onChange={(e) =>
-                  onChange({ ...form, minOrderVND: Number(e.target.value) })
-                }
+                onChange={(e) => onChange({ ...form, minOrderVND: Number(e.target.value) })}
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
               />
             </div>
@@ -168,9 +158,7 @@ export function CouponFormModal({
                 type="number"
                 min={1}
                 value={form.usageLimit}
-                onChange={(e) =>
-                  onChange({ ...form, usageLimit: e.target.value })
-                }
+                onChange={(e) => onChange({ ...form, usageLimit: e.target.value })}
                 placeholder="VD: 100"
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
               />
@@ -193,44 +181,32 @@ export function CouponFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#606060] mb-1">
-                Ngày bắt đầu
-              </label>
+              <label className="block text-xs font-bold text-[#606060] mb-1">Ngày bắt đầu</label>
               <input
                 type="date"
                 value={form.startsAt}
-                onChange={(e) =>
-                  onChange({ ...form, startsAt: e.target.value })
-                }
+                onChange={(e) => onChange({ ...form, startsAt: e.target.value })}
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#606060] mb-1">
-                Ngày hết hạn
-              </label>
+              <label className="block text-xs font-bold text-[#606060] mb-1">Ngày hết hạn</label>
               <input
                 type="date"
                 value={form.expiresAt}
-                onChange={(e) =>
-                  onChange({ ...form, expiresAt: e.target.value })
-                }
+                onChange={(e) => onChange({ ...form, expiresAt: e.target.value })}
                 className="w-full h-10 px-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#606060] mb-1">
-              Mô tả điều kiện
-            </label>
+            <label className="block text-xs font-bold text-[#606060] mb-1">Mô tả điều kiện</label>
             <textarea
               rows={2}
               value={form.description}
-              onChange={(e) =>
-                onChange({ ...form, description: e.target.value })
-              }
+              onChange={(e) => onChange({ ...form, description: e.target.value })}
               className="w-full p-3 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm"
             />
           </div>
@@ -240,9 +216,7 @@ export function CouponFormModal({
               <input
                 type="checkbox"
                 checked={form.active}
-                onChange={(e) =>
-                  onChange({ ...form, active: e.target.checked })
-                }
+                onChange={(e) => onChange({ ...form, active: e.target.checked })}
                 className="w-4 h-4 accent-[#4880FF]"
               />
               <span>Đang kích hoạt</span>
@@ -251,9 +225,7 @@ export function CouponFormModal({
               <input
                 type="checkbox"
                 checked={form.memberOnly}
-                onChange={(e) =>
-                  onChange({ ...form, memberOnly: e.target.checked })
-                }
+                onChange={(e) => onChange({ ...form, memberOnly: e.target.checked })}
                 className="w-4 h-4 accent-[#4880FF]"
               />
               <span>Chỉ dành cho thành viên đăng nhập</span>
@@ -262,9 +234,7 @@ export function CouponFormModal({
               <input
                 type="checkbox"
                 checked={form.allowPaidOrderBypass}
-                onChange={(e) =>
-                  onChange({ ...form, allowPaidOrderBypass: e.target.checked })
-                }
+                onChange={(e) => onChange({ ...form, allowPaidOrderBypass: e.target.checked })}
                 className="w-4 h-4 accent-[#4880FF]"
               />
               <span>Khách đã có đơn PAID được miễn yêu cầu hạng</span>

@@ -14,24 +14,17 @@ import {
   executeGetTourDetails,
 } from "@/lib/ai-tools";
 
-async function buildActiveTourContextNote(
-  pageContext?: AssistantPageContext
-): Promise<string> {
+async function buildActiveTourContextNote(pageContext?: AssistantPageContext): Promise<string> {
   if (!pageContext) return "";
 
-  if (
-    pageContext.pageType === "tour-detail" &&
-    (pageContext.tourSlug || pageContext.tourCode)
-  ) {
+  if (pageContext.pageType === "tour-detail" && (pageContext.tourSlug || pageContext.tourCode)) {
     const activeDetail = await executeGetTourDetails({
       slug: pageContext.tourSlug,
       code: pageContext.tourCode,
     });
     if (activeDetail.found && activeDetail.tour) {
       const t = activeDetail.tour;
-      const scheduleText = t.schedules
-        .map((s) => `  + ${s.title}: ${s.description}`)
-        .join("\n");
+      const scheduleText = t.schedules.map((s) => `  + ${s.title}: ${s.description}`).join("\n");
       return `\nNGỮ CẢNH TRANG ĐANG XEM (DỮ LIỆU ĐẦY ĐỦ TỪ DB):
 - Tour: "${t.name}" (Mã: ${t.code}, Slug: ${t.slug}, Danh mục: ${t.category})
 - Giá: Người lớn ${formatCurrencyVND(t.priceAdultVND)}, Trẻ em ${formatCurrencyVND(t.priceChildVND)}, Em bé ${formatCurrencyVND(t.priceBabyVND)}
@@ -125,11 +118,7 @@ export async function askTravelAssistant(
   }
 
   const activeTourContextNote = await buildActiveTourContextNote(pageContext);
-  const systemInstruction = buildSystemInstruction(
-    tours,
-    activeTourContextNote,
-    currentUser
-  );
+  const systemInstruction = buildSystemInstruction(tours, activeTourContextNote, currentUser);
 
   if (getGeminiApiKey()) {
     const aiRes = await callGeminiWithTools(

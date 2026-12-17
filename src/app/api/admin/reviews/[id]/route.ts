@@ -5,10 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { syncTourReviewStatsAndSummary } from "@/lib/review-service";
 import { logger } from "@/lib/logger";
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("review_edit");
     if (auth.error) return auth.error;
@@ -21,10 +18,7 @@ export async function PATCH(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy đánh giá" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy đánh giá" }, { status: 404 });
     }
 
     const body = await req.json();
@@ -64,17 +58,11 @@ export async function PATCH(
     });
   } catch (error) {
     logger.error("PATCH /api/admin/reviews/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật đánh giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật đánh giá" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("review_delete");
     if (auth.error) return auth.error;
@@ -86,10 +74,7 @@ export async function DELETE(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy đánh giá" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy đánh giá" }, { status: 404 });
     }
 
     await prisma.review.update({
@@ -102,9 +87,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Đã xóa đánh giá thành công!" });
   } catch (error) {
     logger.error("DELETE /api/admin/reviews/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa đánh giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa đánh giá" }, { status: 500 });
   }
 }

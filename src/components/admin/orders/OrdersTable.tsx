@@ -36,13 +36,9 @@ export function OrdersTable({
             <th className="py-4 px-3">Thông tin khách</th>
             <th className="py-4 px-3">Danh sách tour</th>
             <th className="py-4 px-3">Thanh toán</th>
-            <th className="py-4 px-3 text-center whitespace-nowrap">
-              Trạng thái
-            </th>
+            <th className="py-4 px-3 text-center whitespace-nowrap">Trạng thái</th>
             <th className="py-4 px-3 whitespace-nowrap">Ngày đặt</th>
-            <th className="py-4 px-3 text-center whitespace-nowrap">
-              Hành động
-            </th>
+            <th className="py-4 px-3 text-center whitespace-nowrap">Hành động</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E0E0E0] text-sm">
@@ -62,10 +58,7 @@ export function OrdersTable({
             items.map((ord) => (
               <tr key={ord.id} className="hover:bg-[#F5F6FA]/60 align-top">
                 <td className="py-4 px-3 font-bold text-[#4880FF] whitespace-nowrap">
-                  <Link
-                    href={`/admin/orders/edit/${ord.id}`}
-                    className="hover:underline"
-                  >
+                  <Link href={`/admin/orders/edit/${ord.id}`} className="hover:underline">
                     {ord.code}
                   </Link>
                 </td>
@@ -103,20 +96,17 @@ export function OrdersTable({
                         </div>
                         {it.quantityAdult > 0 && (
                           <div className="text-[#606060]">
-                            Người lớn: {it.quantityAdult} x{" "}
-                            {formatCurrencyVND(it.priceNewAdult)}
+                            Người lớn: {it.quantityAdult} x {formatCurrencyVND(it.priceNewAdult)}
                           </div>
                         )}
                         {it.quantityChild > 0 && (
                           <div className="text-[#606060]">
-                            Trẻ em: {it.quantityChild} x{" "}
-                            {formatCurrencyVND(it.priceNewChild)}
+                            Trẻ em: {it.quantityChild} x {formatCurrencyVND(it.priceNewChild)}
                           </div>
                         )}
                         {it.quantityBaby > 0 && (
                           <div className="text-[#606060]">
-                            Em bé: {it.quantityBaby} x{" "}
-                            {formatCurrencyVND(it.priceNewBaby)}
+                            Em bé: {it.quantityBaby} x {formatCurrencyVND(it.priceNewBaby)}
                           </div>
                         )}
                       </div>
@@ -128,8 +118,7 @@ export function OrdersTable({
                   <div>Giảm: {formatCurrencyVND(ord.discount)}</div>
                   {ord.couponCode && (
                     <div>
-                      Mã giảm:{" "}
-                      <span className="font-bold">{ord.couponCode}</span>
+                      Mã giảm: <span className="font-bold">{ord.couponCode}</span>
                     </div>
                   )}
                   <div>
@@ -141,9 +130,7 @@ export function OrdersTable({
                   <div>PTTT: {PAYMENT_METHOD_LABELS[ord.paymentMethod]}</div>
                   <div>
                     TTTT:{" "}
-                    <span
-                      className={PAYMENT_STATUS_TEXT_CLASSES[ord.paymentStatus]}
-                    >
+                    <span className={PAYMENT_STATUS_TEXT_CLASSES[ord.paymentStatus]}>
                       {PAYMENT_STATUS_LABELS[ord.paymentStatus]}
                     </span>
                   </div>
@@ -184,11 +171,7 @@ export function OrdersTable({
                       title={canEdit ? "Chỉnh sửa" : "Xem chi tiết"}
                       aria-label={`${canEdit ? "Chỉnh sửa" : "Xem"} đơn ${ord.code}`}
                     >
-                      {canEdit ? (
-                        <Pencil className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
+                      {canEdit ? <Pencil className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Link>
                     {canDelete && (
                       <button

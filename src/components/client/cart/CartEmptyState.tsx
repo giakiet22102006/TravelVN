@@ -20,9 +20,7 @@ export function CartEmptyState({ hydrated }: CartEmptyStateProps) {
   return (
     <section className="bg-white rounded-[16px] border border-subtle p-10 text-center shadow-sm">
       <ShoppingBag className="w-12 h-12 mx-auto text-ink-muted mb-3" />
-      <p className="text-[16px] font-bold text-ink">
-        Giỏ hàng của bạn đang trống
-      </p>
+      <p className="text-[16px] font-bold text-ink">Giỏ hàng của bạn đang trống</p>
       <p className="text-[13px] text-ink-muted mt-1">
         Hãy chọn ngay một hành trình du lịch hấp dẫn để bắt đầu đặt tour!
       </p>

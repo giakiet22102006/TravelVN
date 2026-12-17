@@ -113,9 +113,7 @@ function renderOrderItemRow(item: OrderConfirmationEmailItem): string {
       `;
 }
 
-export function renderOrderConfirmationEmailHtml(
-  input: OrderConfirmationTemplateInput
-): string {
+export function renderOrderConfirmationEmailHtml(input: OrderConfirmationTemplateInput): string {
   const isPaid = input.paymentStatus === "PAID";
   const statusText = isPaid ? "Đã thanh toán & Xác nhận" : "Đang chờ thanh toán";
   const itemsHtml = input.items.map(renderOrderItemRow).join("");
@@ -156,14 +154,10 @@ export function renderOrderConfirmationEmailHtml(
   `;
 }
 
-export function renderPasswordResetOtpEmailHtml(
-  input: PasswordResetOtpTemplateInput
-): string {
+export function renderPasswordResetOtpEmailHtml(input: PasswordResetOtpTemplateInput): string {
   const expiresMinutes = input.expiresMinutes ?? 5;
   const portalLabel =
-    input.scope === "admin"
-      ? "Cổng Quản Trị VN.TRAVEL"
-      : "Tài Khoản Khách Hàng VN.TRAVEL";
+    input.scope === "admin" ? "Cổng Quản Trị VN.TRAVEL" : "Tài Khoản Khách Hàng VN.TRAVEL";
   const safeOtp = escapeHtml(input.otp);
 
   return `
@@ -195,8 +189,7 @@ const STATUS_UPDATE_META: Record<
     heading: "Thanh toán thành công & Đã xác nhận chỗ",
     badge: "ĐÃ THANH TOÁN",
     accent: "#1E6078",
-    intro:
-      "Đơn đặt tour của bạn đã được thanh toán và xác nhận giữ chỗ thành công.",
+    intro: "Đơn đặt tour của bạn đã được thanh toán và xác nhận giữ chỗ thành công.",
   },
   CANCELLED: {
     heading: "Thông báo hủy đơn đặt tour",
@@ -208,14 +201,11 @@ const STATUS_UPDATE_META: Record<
     heading: "Xác nhận đã hoàn tiền thành công",
     badge: "ĐÃ HOÀN TIỀN",
     accent: "#1B6B46",
-    intro:
-      "Khoản hoàn tiền cho đơn đặt tour của bạn đã được VN.TRAVEL xử lý hoàn tất.",
+    intro: "Khoản hoàn tiền cho đơn đặt tour của bạn đã được VN.TRAVEL xử lý hoàn tất.",
   },
 };
 
-export function renderOrderStatusUpdateEmailHtml(
-  input: OrderStatusUpdateTemplateInput
-): string {
+export function renderOrderStatusUpdateEmailHtml(input: OrderStatusUpdateTemplateInput): string {
   const meta = STATUS_UPDATE_META[input.statusKind];
   const safeCode = escapeHtml(input.orderCode);
   const safeName = escapeHtml(input.fullName);

@@ -50,13 +50,10 @@ export function TourDepartureCalendar({
   selectedLocation,
 }: TourDepartureCalendarProps) {
   const filteredDepartures = useMemo(() => {
-    const byCity = departures.filter(
-      (d) => d.departureLocation === selectedLocation
-    );
+    const byCity = departures.filter((d) => d.departureLocation === selectedLocation);
     const list = byCity.length > 0 ? byCity : departures;
     return [...list].sort(
-      (a, b) =>
-        new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime()
+      (a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime()
     );
   }, [departures, selectedLocation]);
 
@@ -87,25 +84,19 @@ export function TourDepartureCalendar({
     return monthKeys[0] ?? "";
   });
 
-  const selectedDepYm = selectedDep
-    ? toVnYmd(selectedDep.departureDate).slice(0, 7)
-    : "";
+  const selectedDepYm = selectedDep ? toVnYmd(selectedDep.departureDate).slice(0, 7) : "";
 
   useEffect(() => {
     if (selectedDepYm && monthKeys.includes(selectedDepYm)) {
       setActiveMonth(selectedDepYm);
     } else if (monthKeys.length > 0) {
-      setActiveMonth((prev) =>
-        monthKeys.includes(prev) ? prev : monthKeys[0]
-      );
+      setActiveMonth((prev) => (monthKeys.includes(prev) ? prev : monthKeys[0]));
     }
   }, [selectedDep?.id, selectedDepYm, monthKeys]);
 
   const monthDepartures = useMemo(() => {
     if (!activeMonth) return filteredDepartures;
-    return filteredDepartures.filter(
-      (d) => toVnYmd(d.departureDate).slice(0, 7) === activeMonth
-    );
+    return filteredDepartures.filter((d) => toVnYmd(d.departureDate).slice(0, 7) === activeMonth);
   }, [filteredDepartures, activeMonth]);
 
   const departuresByDate = useMemo(() => {
@@ -168,9 +159,8 @@ export function TourDepartureCalendar({
             <span>Lịch Khởi Hành &amp; Bảng Giá Theo Ngày</span>
           </h2>
           <p className="text-[13px] text-ink-muted mt-0.5">
-            Chọn ngày khởi hành từ{" "}
-            <strong className="text-ink">{selectedLocation}</strong> để xem giá
-            vé và lịch bay chính xác.
+            Chọn ngày khởi hành từ <strong className="text-ink">{selectedLocation}</strong> để xem
+            giá vé và lịch bay chính xác.
           </p>
         </div>
 
@@ -238,15 +228,11 @@ export function TourDepartureCalendar({
                 );
               }
 
-              const activeMatch = dayDeps.find(
-                (d) => d.id === selectedDepartureId
-              );
+              const activeMatch = dayDeps.find((d) => d.id === selectedDepartureId);
               const primaryDep = activeMatch ?? dayDeps[0];
               const isSelected = Boolean(activeMatch);
               const price =
-                primaryDep.priceNewAdult > 0
-                  ? primaryDep.priceNewAdult
-                  : primaryDep.priceAdult;
+                primaryDep.priceNewAdult > 0 ? primaryDep.priceNewAdult : primaryDep.priceAdult;
               const isSoldOut = primaryDep.stockAdult <= 0;
 
               return (
@@ -264,9 +250,7 @@ export function TourDepartureCalendar({
                         : "bg-white border-client-border text-ink hover:bg-client-soft hover:border-client-primary"
                   }`}
                 >
-                  <span className="text-[12.5px] font-bold leading-none">
-                    {cell.dayNumber}
-                  </span>
+                  <span className="text-[12.5px] font-bold leading-none">{cell.dayNumber}</span>
                   <span
                     className={`text-[10.5px] font-bold leading-none ${
                       isSelected
@@ -288,15 +272,13 @@ export function TourDepartureCalendar({
       {/* Clickable Departure Cards */}
       <div className="space-y-2.5">
         <p className="text-[13px] font-semibold text-ink">
-          Các đợt khởi hành trong {formatMonthLabel(activeMonth)} (
-          {monthDepartures.length} lịch)
+          Các đợt khởi hành trong {formatMonthLabel(activeMonth)} ({monthDepartures.length} lịch)
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {monthDepartures.map((dep) => {
             const isSelected = dep.id === selectedDepartureId;
-            const unitPrice =
-              dep.priceNewAdult > 0 ? dep.priceNewAdult : dep.priceAdult;
+            const unitPrice = dep.priceNewAdult > 0 ? dep.priceNewAdult : dep.priceAdult;
             const lowStock = dep.stockAdult > 0 && dep.stockAdult <= 4;
             const soldOut = dep.stockAdult <= 0;
 
@@ -327,9 +309,7 @@ export function TourDepartureCalendar({
                     </div>
                     <p className="mt-1.5 text-[13.5px] font-bold text-ink tabular-nums">
                       {formatDateVN(dep.departureDate)}
-                      {dep.returnDate
-                        ? ` – ${formatDateVN(dep.returnDate)}`
-                        : ""}
+                      {dep.returnDate ? ` – ${formatDateVN(dep.returnDate)}` : ""}
                     </p>
                   </div>
 
@@ -337,18 +317,14 @@ export function TourDepartureCalendar({
                     <span className="text-[15px] font-extrabold text-client-accent tabular-nums">
                       {formatCurrencyVND(unitPrice)}
                     </span>
-                    <span className="block text-[11px] text-ink-muted">
-                      / người lớn
-                    </span>
+                    <span className="block text-[11px] text-ink-muted">/ người lớn</span>
                   </div>
                 </div>
 
                 {(dep.airline || dep.flightOut || dep.flightBack) && (
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted">
                     <Plane className="w-3.5 h-3.5 text-client-primary shrink-0" />
-                    <span className="font-medium text-ink">
-                      {dep.airline || "Hàng không"}
-                    </span>
+                    <span className="font-medium text-ink">{dep.airline || "Hàng không"}</span>
                     {(dep.flightOut || dep.flightBack) && (
                       <span className="tabular-nums">
                         · {[dep.flightOut, dep.flightBack].filter(Boolean).join(" / ")}

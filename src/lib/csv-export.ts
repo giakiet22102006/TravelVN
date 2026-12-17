@@ -30,10 +30,7 @@ export function sanitizeCsvCell(value: unknown): string {
  * Builds an RFC 4180 CSV document prefixed with UTF-8 BOM (\uFEFF) so
  * Vietnamese diacritics open cleanly in Microsoft Excel on Windows.
  */
-export function buildCsvWithBom(
-  headers: string[],
-  rows: unknown[][]
-): string {
+export function buildCsvWithBom(headers: string[], rows: unknown[][]): string {
   const headerLine = headers.map(sanitizeCsvCell).join(",");
   const dataLines = rows.map((row) => row.map(sanitizeCsvCell).join(","));
   return `\uFEFF${[headerLine, ...dataLines].join("\r\n")}`;

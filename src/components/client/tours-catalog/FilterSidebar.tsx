@@ -10,10 +10,7 @@ interface FilterSidebarProps {
   draft: CatalogFilterDraft;
   categories: ClientCategoryFlatItem[];
   upcomingMonths: Array<{ value: string; label: string }>;
-  onUpdateDraft: <K extends keyof CatalogFilterDraft>(
-    key: K,
-    value: CatalogFilterDraft[K]
-  ) => void;
+  onUpdateDraft: <K extends keyof CatalogFilterDraft>(key: K, value: CatalogFilterDraft[K]) => void;
   onToggleTag: (tagCode: string) => void;
   onApply: (e: React.FormEvent) => void;
   onReset: () => void;

@@ -11,10 +11,7 @@ interface ClientAvatarUploaderProps {
   onChange: (url: string) => void;
 }
 
-export function ClientAvatarUploader({
-  value,
-  onChange,
-}: ClientAvatarUploaderProps) {
+export function ClientAvatarUploader({ value, onChange }: ClientAvatarUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -43,10 +40,7 @@ export function ClientAvatarUploader({
 
   return (
     <div className="space-y-2">
-      <label
-        htmlFor="account-avatar-url"
-        className="block text-[13px] font-semibold text-ink"
-      >
+      <label htmlFor="account-avatar-url" className="block text-[13px] font-semibold text-ink">
         Ảnh đại diện
       </label>
 
@@ -71,9 +65,7 @@ export function ClientAvatarUploader({
                 fallback={
                   <div className="flex flex-col items-center text-client-primary px-2 text-center">
                     <UserCircle className="w-8 h-8 mb-1 opacity-70" />
-                    <span className="text-[11px] font-medium">
-                      Ảnh lỗi, đổi ảnh
-                    </span>
+                    <span className="text-[11px] font-medium">Ảnh lỗi, đổi ảnh</span>
                   </div>
                 }
               />
@@ -134,10 +126,7 @@ export function ClientAvatarUploader({
             Hỗ trợ PNG, JPG, WebP (tối đa 10MB).
           </p>
           {error && (
-            <p
-              role="alert"
-              className="text-[12px] text-status-danger font-medium"
-            >
+            <p role="alert" className="text-[12px] text-status-danger font-medium">
               {error}
             </p>
           )}

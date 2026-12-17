@@ -49,9 +49,7 @@ export function ContactsFilterBar({
   onBulkApply,
 }: ContactsFilterBarProps) {
   const allCount =
-    (typeCounts.TOUR_INQUIRY || 0) +
-    (typeCounts.CALLBACK || 0) +
-    (typeCounts.NEWSLETTER || 0);
+    (typeCounts.TOUR_INQUIRY || 0) + (typeCounts.CALLBACK || 0) + (typeCounts.NEWSLETTER || 0);
 
   const typeTabs = [
     { value: "", label: `Tất cả (${allCount})` },
@@ -143,9 +141,7 @@ export function ContactsFilterBar({
               className="h-11 px-4 text-sm font-semibold bg-white focus:outline-none"
             >
               <option value="">-- Hành động --</option>
-              {canEdit && (
-                <option value="MARK_PROCESSED">Đánh dấu đã liên hệ</option>
-              )}
+              {canEdit && <option value="MARK_PROCESSED">Đánh dấu đã liên hệ</option>}
               {canEdit && <option value="MARK_NEW">Chuyển chưa xử lý</option>}
               {canDelete && <option value="DELETE">Xóa</option>}
             </select>

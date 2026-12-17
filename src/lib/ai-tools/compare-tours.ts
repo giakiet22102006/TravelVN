@@ -6,9 +6,7 @@ import { TOUR_TAG_LABELS } from "@/types/ota";
 function formatTourComparisonLine(tour: AssistantTourContext, idx: number): string {
   const adultPrice = tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
   const childPrice =
-    (tour.priceNewChild ?? 0) > 0
-      ? tour.priceNewChild!
-      : Math.round(adultPrice * 0.7);
+    (tour.priceNewChild ?? 0) > 0 ? tour.priceNewChild! : Math.round(adultPrice * 0.7);
   const locs =
     Array.isArray(tour.locations) && tour.locations.length > 0
       ? tour.locations.map(String).join(", ")
@@ -65,16 +63,13 @@ export function executeCompareTours(
     const norm = slugify(raw).replace(/-/g, " ");
     const exact = tours.find(
       (t) =>
-        t.code.toLowerCase() === raw.toLowerCase() ||
-        t.slug.toLowerCase() === raw.toLowerCase()
+        t.code.toLowerCase() === raw.toLowerCase() || t.slug.toLowerCase() === raw.toLowerCase()
     );
     if (exact) {
       matchedMap.set(exact.id, exact);
       continue;
     }
-    const partial = tours.find((t) =>
-      buildTourDestinationHaystack(t).includes(norm)
-    );
+    const partial = tours.find((t) => buildTourDestinationHaystack(t).includes(norm));
     if (partial) {
       matchedMap.set(partial.id, partial);
     }
@@ -104,10 +99,7 @@ export function executeCompareTours(
         slug: t.slug,
         name: t.name,
         priceAdultVND: adultPrice,
-        priceChildVND:
-          (t.priceNewChild ?? 0) > 0
-            ? t.priceNewChild!
-            : Math.round(adultPrice * 0.7),
+        priceChildVND: (t.priceNewChild ?? 0) > 0 ? t.priceNewChild! : Math.round(adultPrice * 0.7),
         duration: t.time,
         hotelStar: t.hotelStar ?? 4,
         vehicle: t.vehicle || "",

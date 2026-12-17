@@ -150,9 +150,7 @@ function HeaderActionIcons({
         <span
           aria-hidden={!hydrated}
           className={`absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-client-accent text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white transition-opacity duration-150 ${
-            hydrated
-              ? "opacity-100 visible"
-              : "opacity-0 invisible pointer-events-none"
+            hydrated ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
           }`}
         >
           {formatBadgeCount(cartLabelCount)}
@@ -162,19 +160,14 @@ function HeaderActionIcons({
   );
 }
 
-export function ClientHeader({
-  categoryTree,
-  websiteInfo,
-}: ClientHeaderProps) {
+export function ClientHeader({ categoryTree, websiteInfo }: ClientHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { totalItemCount, hydrated } = useCart();
   const { count: wishlistCount, hydrated: wishlistHydrated } = useWishlist();
   const { currentUser, logoutUser } = useClientMeta();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openMobileCategory, setOpenMobileCategory] = useState<string | null>(
-    null
-  );
+  const [openMobileCategory, setOpenMobileCategory] = useState<string | null>(null);
   const [toursMenuOpen, setToursMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);

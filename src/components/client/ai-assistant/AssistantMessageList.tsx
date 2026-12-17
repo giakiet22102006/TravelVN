@@ -29,16 +29,11 @@ export function AssistantMessageList({
   onQuickAdd,
 }: AssistantMessageListProps) {
   return (
-    <div
-      ref={scrollRef}
-      className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-surface-page"
-    >
+    <div ref={scrollRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-surface-page">
       {messages.map((msg) => (
         <div
           key={msg.id}
-          className={`flex flex-col ${
-            msg.role === "user" ? "items-end" : "items-start"
-          }`}
+          className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
         >
           <div
             className={`max-w-[88%] rounded-[12px] px-3.5 py-2.5 text-[13px] leading-relaxed ${

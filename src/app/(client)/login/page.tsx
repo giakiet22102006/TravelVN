@@ -22,9 +22,7 @@ function LoginFormContent() {
   if (safeNext) registerParams.set("next", safeNext);
   if (claimToken) registerParams.set("claimToken", claimToken);
   const registerQuery = registerParams.toString();
-  const registerHref = registerQuery
-    ? `/register?${registerQuery}`
-    : "/register";
+  const registerHref = registerQuery ? `/register?${registerQuery}` : "/register";
 
   const oauthSandboxRaw = searchParams.get("oauth_sandbox");
   const oauthSandbox = oauthSandboxRaw === "google" ? "google" : null;
@@ -83,12 +81,9 @@ function LoginFormContent() {
     <div className="max-w-[460px] mx-auto px-4 py-10 sm:py-14">
       <div className="bg-white rounded-[16px] border border-subtle p-6 sm:p-8 shadow-md">
         <div className="text-center mb-6">
-          <h1 className="text-[24px] font-bold text-ink">
-            Đăng Nhập Tài Khoản
-          </h1>
+          <h1 className="text-[24px] font-bold text-ink">Đăng Nhập Tài Khoản</h1>
           <p className="text-[13px] text-ink-muted mt-1.5">
-            Theo dõi lịch trình, quản lý đơn đặt tour và nhận ưu đãi thành viên
-            VN.TRAVEL.
+            Theo dõi lịch trình, quản lý đơn đặt tour và nhận ưu đãi thành viên VN.TRAVEL.
           </p>
         </div>
 
@@ -103,8 +98,8 @@ function LoginFormContent() {
                 Liên kết đơn đặt tour sau khi đăng nhập
               </p>
               <p className="text-ink-muted text-[12.5px] mt-0.5">
-                Đơn đặt tour vừa tạo sẽ được tự động lưu vào tài khoản của bạn
-                ngay khi đăng nhập thành công.
+                Đơn đặt tour vừa tạo sẽ được tự động lưu vào tài khoản của bạn ngay khi đăng nhập
+                thành công.
               </p>
             </div>
           </div>
@@ -144,10 +139,7 @@ function LoginFormContent() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="login-password"
-                className="block text-[13px] font-semibold text-ink"
-              >
+              <label htmlFor="login-password" className="block text-[13px] font-semibold text-ink">
                 Mật khẩu
               </label>
               <Link
@@ -183,10 +175,7 @@ function LoginFormContent() {
         </form>
 
         <div className="mt-5">
-          <SocialOAuthButtons
-            redirectTo={redirectTo}
-            initialSandboxProvider={oauthSandbox}
-          />
+          <SocialOAuthButtons redirectTo={redirectTo} initialSandboxProvider={oauthSandbox} />
         </div>
 
         <p className="text-center text-[13px] text-ink-muted mt-4">

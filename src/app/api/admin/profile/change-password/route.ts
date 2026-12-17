@@ -26,10 +26,7 @@ export async function PUT(req: NextRequest) {
     const confirmPassword = String(body.confirmPassword || "");
 
     if (!currentPassword) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập mật khẩu hiện tại" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng nhập mật khẩu hiện tại" }, { status: 400 });
     }
 
     const account = await prisma.adminAccount.findFirst({
@@ -38,10 +35,7 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!account || !(await verifyPassword(currentPassword, account.password))) {
-      return NextResponse.json(
-        { message: "Mật khẩu hiện tại không chính xác" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Mật khẩu hiện tại không chính xác" }, { status: 400 });
     }
 
     if (newPassword.length < 6) {
@@ -57,10 +51,7 @@ export async function PUT(req: NextRequest) {
       );
     }
     if (newPassword !== confirmPassword) {
-      return NextResponse.json(
-        { message: "Mật khẩu xác nhận không khớp" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Mật khẩu xác nhận không khớp" }, { status: 400 });
     }
 
     const hashedPassword = await hashPassword(newPassword);
@@ -104,9 +95,6 @@ export async function PUT(req: NextRequest) {
     return response;
   } catch (error) {
     logger.error("PUT /api/admin/profile/change-password error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi đổi mật khẩu" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi đổi mật khẩu" }, { status: 500 });
   }
 }

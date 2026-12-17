@@ -20,10 +20,7 @@ interface FilterFieldsProps {
   draft: CatalogFilterDraft;
   categories: ClientCategoryFlatItem[];
   upcomingMonths: Array<{ value: string; label: string }>;
-  onUpdateDraft: <K extends keyof CatalogFilterDraft>(
-    key: K,
-    value: CatalogFilterDraft[K]
-  ) => void;
+  onUpdateDraft: <K extends keyof CatalogFilterDraft>(key: K, value: CatalogFilterDraft[K]) => void;
   onToggleTag: (tagCode: string) => void;
 }
 
@@ -38,10 +35,7 @@ export function FilterFields({
   return (
     <div className="space-y-4 text-[13px]">
       <div>
-        <label
-          htmlFor={`${idPrefix}-category`}
-          className="block font-semibold text-ink mb-1.5"
-        >
+        <label htmlFor={`${idPrefix}-category`} className="block font-semibold text-ink mb-1.5">
           Danh mục tour
         </label>
         <select
@@ -82,10 +76,7 @@ export function FilterFields({
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-destination`}
-          className="block font-semibold text-ink mb-1.5"
-        >
+        <label htmlFor={`${idPrefix}-destination`} className="block font-semibold text-ink mb-1.5">
           Điểm đến
         </label>
         <input
@@ -192,9 +183,7 @@ export function FilterFields({
 
       {/* Tiêu chuẩn khách sạn */}
       <div>
-        <span className="block font-semibold text-ink mb-1.5">
-          Tiêu chuẩn khách sạn
-        </span>
+        <span className="block font-semibold text-ink mb-1.5">Tiêu chuẩn khách sạn</span>
         <div className="grid grid-cols-2 gap-1.5">
           {HOTEL_STAR_OPTIONS.map((opt) => {
             const active = draft.hotelStar === opt.value;
@@ -218,9 +207,7 @@ export function FilterFields({
 
       {/* Tiện ích & Cam kết */}
       <div>
-        <span className="block font-semibold text-ink mb-1.5">
-          Tiện ích &amp; Cam kết
-        </span>
+        <span className="block font-semibold text-ink mb-1.5">Tiện ích &amp; Cam kết</span>
         <div className="flex flex-wrap gap-1.5">
           {FACET_TAGS.map((tagCode) => {
             const active = draft.selectedTags.includes(tagCode);
@@ -244,9 +231,7 @@ export function FilterFields({
 
       {/* Số lượng hành khách */}
       <div>
-        <label className="block font-semibold text-ink mb-2">
-          Số Lượng Hành Khách
-        </label>
+        <label className="block font-semibold text-ink mb-2">Số Lượng Hành Khách</label>
         <div className="space-y-2.5 bg-surface-page p-3 rounded-[8px] border border-border-subtle">
           {(
             [
@@ -255,22 +240,14 @@ export function FilterFields({
               { label: "Em bé:", key: "baby", value: draft.baby },
             ] as const
           ).map((row) => (
-            <div
-              key={row.label}
-              className="flex items-center justify-between gap-2"
-            >
+            <div key={row.label} className="flex items-center justify-between gap-2">
               <span className="text-ink-muted font-medium">{row.label}</span>
               <input
                 type="number"
                 min={0}
                 aria-label={row.label}
                 value={row.value}
-                onChange={(e) =>
-                  onUpdateDraft(
-                    row.key,
-                    Math.max(0, Number(e.target.value) || 0)
-                  )
-                }
+                onChange={(e) => onUpdateDraft(row.key, Math.max(0, Number(e.target.value) || 0))}
                 className="w-[74px] h-[34px] px-2 rounded-[6px] border border-border-strong bg-white text-center font-semibold text-ink tabular-nums focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
               />
             </div>
@@ -285,9 +262,7 @@ export function FilterFields({
           onChange={(e) => onUpdateDraft("dealOnly", e.target.checked)}
           className="w-4 h-4 accent-client-primary rounded"
         />
-        <span className="font-semibold text-ink">
-          Chỉ xem tour đang giảm giá
-        </span>
+        <span className="font-semibold text-ink">Chỉ xem tour đang giảm giá</span>
       </label>
     </div>
   );

@@ -80,9 +80,7 @@ export function toDateInputValue(iso: string | null | undefined): string {
   return iso.slice(0, 10);
 }
 
-export function departureItemToFormState(
-  dep: DepartureItem
-): DepartureFormState {
+export function departureItemToFormState(dep: DepartureItem): DepartureFormState {
   return {
     code: dep.code,
     departureDate: toDateInputValue(dep.departureDate),

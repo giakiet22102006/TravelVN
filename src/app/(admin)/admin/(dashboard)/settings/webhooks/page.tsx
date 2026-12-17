@@ -124,9 +124,7 @@ export default function AdminWebhooksPage() {
   async function copyPayload() {
     if (!selectedLog) return;
     try {
-      await navigator.clipboard.writeText(
-        JSON.stringify(selectedLog.payload, null, 2)
-      );
+      await navigator.clipboard.writeText(JSON.stringify(selectedLog.payload, null, 2));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -135,9 +133,7 @@ export default function AdminWebhooksPage() {
   }
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Nhật ký Webhook thanh toán" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Nhật ký Webhook thanh toán" />;
   }
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -152,8 +148,7 @@ export default function AdminWebhooksPage() {
           <span>Nhật ký Webhook thanh toán</span>
         </h1>
         <p className="text-xs sm:text-sm text-[#606060] mt-1">
-          Đối soát toàn bộ sự kiện thanh toán VietQR / SePay, trạng thái chữ ký
-          HMAC và payload gốc.
+          Đối soát toàn bộ sự kiện thanh toán VietQR / SePay, trạng thái chữ ký HMAC và payload gốc.
         </p>
       </div>
 
@@ -256,9 +251,7 @@ export default function AdminWebhooksPage() {
                   <td className="py-3.5 px-4 text-xs font-semibold text-[#606060] whitespace-nowrap tabular-nums">
                     {formatDateTimeVN(log.createdAt)}
                   </td>
-                  <td className="py-3.5 px-3 text-xs font-bold text-[#202224]">
-                    {log.provider}
-                  </td>
+                  <td className="py-3.5 px-3 text-xs font-bold text-[#202224]">{log.provider}</td>
                   <td className="py-3.5 px-3 text-xs font-mono text-[#606060] max-w-[180px] truncate">
                     {log.eventId}
                   </td>

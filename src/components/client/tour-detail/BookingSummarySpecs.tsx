@@ -4,11 +4,7 @@ import React from "react";
 import { Bus, Calendar, Clock, Plane, Star, Ticket } from "lucide-react";
 import { SmartImage } from "@/components/client/SmartImage";
 import { formatDateVN } from "@/lib/format";
-import {
-  FALLBACK_IMAGE,
-  type LiveRatingStats,
-  type TourDetailData,
-} from "./types";
+import { FALLBACK_IMAGE, type LiveRatingStats, type TourDetailData } from "./types";
 
 interface BookingSummarySpecsProps {
   tour: TourDetailData;
@@ -46,9 +42,7 @@ export function BookingSummarySpecs({
           />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-bold text-ink line-clamp-2 leading-snug">
-            {tour.name}
-          </h3>
+          <h3 className="text-[14px] font-bold text-ink line-clamp-2 leading-snug">{tour.name}</h3>
           <a
             href="#tour-reviews"
             className="mt-1 flex items-center gap-1.5 hover:opacity-80 transition-opacity"
@@ -58,8 +52,7 @@ export function BookingSummarySpecs({
                 <Star
                   key={i}
                   className={`w-3.5 h-3.5 ${
-                    liveRatingStats.reviewCount > 0 &&
-                    i < Math.round(liveRatingStats.ratingAvg)
+                    liveRatingStats.reviewCount > 0 && i < Math.round(liveRatingStats.ratingAvg)
                       ? "fill-client-star text-client-star"
                       : "text-border-strong"
                   }`}
@@ -82,9 +75,7 @@ export function BookingSummarySpecs({
             <Ticket className="w-4 h-4 text-client-primary" />
             Mã Đợt / Tour:
           </span>
-          <span className="font-semibold text-client-primary tabular-nums">
-            {activeCode}
-          </span>
+          <span className="font-semibold text-client-primary tabular-nums">{activeCode}</span>
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -93,10 +84,7 @@ export function BookingSummarySpecs({
             Thời Gian:
           </span>
           <span className="font-semibold text-ink">
-            {tour.time ||
-              (tour.durationDays
-                ? `${tour.durationDays} ngày`
-                : "Đang cập nhật")}
+            {tour.time || (tour.durationDays ? `${tour.durationDays} ngày` : "Đang cập nhật")}
           </span>
         </div>
 
@@ -105,9 +93,7 @@ export function BookingSummarySpecs({
             <Bus className="w-4 h-4 text-client-primary" />
             Phương Tiện:
           </span>
-          <span className="font-semibold text-ink">
-            {tour.vehicle || "Ô tô / Máy bay"}
-          </span>
+          <span className="font-semibold text-ink">{tour.vehicle || "Ô tô / Máy bay"}</span>
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -131,9 +117,7 @@ export function BookingSummarySpecs({
               {activeAirline || "Hàng không"}
               {(activeFlightOut || activeFlightBack) && (
                 <span className="block text-[11.5px] font-medium text-ink-muted">
-                  {[activeFlightOut, activeFlightBack]
-                    .filter(Boolean)
-                    .join(" / ")}
+                  {[activeFlightOut, activeFlightBack].filter(Boolean).join(" / ")}
                 </span>
               )}
             </span>

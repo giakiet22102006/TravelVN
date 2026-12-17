@@ -15,11 +15,7 @@ interface PassengerDetailsSectionProps {
   saveTravelers: boolean;
   onSaveTravelersChange: (checked: boolean) => void;
   slotQuickFillHints: Record<string, string>;
-  onUpdatePassengerField: (
-    index: number,
-    field: keyof OrderPassengerInput,
-    value: string
-  ) => void;
+  onUpdatePassengerField: (index: number, field: keyof OrderPassengerInput, value: string) => void;
   onQuickFillFirstPassenger: () => void;
   onQuickFillSlotFromTraveler: (
     slotIndex: number,
@@ -108,9 +104,7 @@ export function PassengerDetailsSection({
                         <button
                           key={traveler.id}
                           type="button"
-                          onClick={() =>
-                            onQuickFillSlotFromTraveler(idx, slot, traveler)
-                          }
+                          onClick={() => onQuickFillSlotFromTraveler(idx, slot, traveler)}
                           className={`px-2.5 py-1 rounded-full border text-[12px] font-medium transition-colors ${
                             isMatched
                               ? "bg-client-soft border-client-primary text-client-primary font-semibold"
@@ -118,9 +112,7 @@ export function PassengerDetailsSection({
                           }`}
                         >
                           {traveler.fullName}
-                          {traveler.relationship
-                            ? ` (${traveler.relationship})`
-                            : ""}
+                          {traveler.relationship ? ` (${traveler.relationship})` : ""}
                         </button>
                       );
                     })}
@@ -142,9 +134,7 @@ export function PassengerDetailsSection({
                     type="text"
                     required
                     value={p.fullName}
-                    onChange={(e) =>
-                      onUpdatePassengerField(idx, "fullName", e.target.value)
-                    }
+                    onChange={(e) => onUpdatePassengerField(idx, "fullName", e.target.value)}
                     placeholder="Họ tên theo CCCD / Hộ chiếu"
                     className="w-full h-[40px] px-3 rounded-[8px] border border-strong bg-white text-[13.5px] text-ink focus:outline-none focus:border-client-primary"
                   />
@@ -156,9 +146,7 @@ export function PassengerDetailsSection({
                   </label>
                   <select
                     value={p.gender}
-                    onChange={(e) =>
-                      onUpdatePassengerField(idx, "gender", e.target.value)
-                    }
+                    onChange={(e) => onUpdatePassengerField(idx, "gender", e.target.value)}
                     className="w-full h-[40px] px-3 rounded-[8px] border border-strong bg-white text-[13.5px] text-ink focus:outline-none focus:border-client-primary"
                   >
                     <option value="MALE">Nam</option>
@@ -175,9 +163,7 @@ export function PassengerDetailsSection({
                     type="date"
                     required
                     value={p.birthDate}
-                    onChange={(e) =>
-                      onUpdatePassengerField(idx, "birthDate", e.target.value)
-                    }
+                    onChange={(e) => onUpdatePassengerField(idx, "birthDate", e.target.value)}
                     className="w-full h-[40px] px-3 rounded-[8px] border border-strong bg-white text-[13.5px] text-ink tabular-nums focus:outline-none focus:border-client-primary"
                   />
                 </div>
@@ -189,13 +175,7 @@ export function PassengerDetailsSection({
                   <input
                     type="text"
                     value={p.documentNumber || ""}
-                    onChange={(e) =>
-                      onUpdatePassengerField(
-                        idx,
-                        "documentNumber",
-                        e.target.value
-                      )
-                    }
+                    onChange={(e) => onUpdatePassengerField(idx, "documentNumber", e.target.value)}
                     placeholder="Nhập số CCCD hoặc số hộ chiếu (nếu có)"
                     className="w-full h-[40px] px-3 rounded-[8px] border border-strong bg-white text-[13.5px] text-ink tabular-nums focus:outline-none focus:border-client-primary"
                   />
@@ -219,8 +199,8 @@ export function PassengerDetailsSection({
               Lưu hành khách mới vào Sổ hành khách cho lần đặt sau
             </strong>
             <span className="block text-[12px] text-ink-muted mt-0.5">
-              Lưu tự động họ tên, giới tính, ngày sinh và giấy tờ tùy thân để
-              chọn nhanh trong các lần đặt tour tiếp theo.
+              Lưu tự động họ tên, giới tính, ngày sinh và giấy tờ tùy thân để chọn nhanh trong các
+              lần đặt tour tiếp theo.
             </span>
           </span>
         </label>

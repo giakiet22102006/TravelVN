@@ -52,9 +52,7 @@ export function ContactNoteModal({
 
         {contact.message && (
           <div className="rounded-xl bg-[#F5F6FA] border border-[#E0E0E0] p-3 text-xs text-[#202224]">
-            <div className="font-bold text-[#606060] mb-1">
-              Lời nhắn của khách:
-            </div>
+            <div className="font-bold text-[#606060] mb-1">Lời nhắn của khách:</div>
             <p className="whitespace-pre-wrap">{contact.message}</p>
           </div>
         )}

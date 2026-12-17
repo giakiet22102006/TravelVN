@@ -4,24 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, FileText, Loader2, Mail } from "lucide-react";
-import {
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  RefundStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentMethod, PaymentStatus, RefundStatus } from "@prisma/client";
 import type { OrderDetail } from "./order-edit/types";
 import { OrderStatusBanners } from "./order-edit/OrderStatusBanners";
 import { OrderEditableFields } from "./order-edit/OrderEditableFields";
 import { OrderReadonlyDetails } from "./order-edit/OrderReadonlyDetails";
 
-export function OrderEditForm({
-  id,
-  canEdit = true,
-}: {
-  id: string;
-  canEdit?: boolean;
-}) {
+export function OrderEditForm({ id, canEdit = true }: { id: string; canEdit?: boolean }) {
   const router = useRouter();
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -37,9 +26,9 @@ export function OrderEditForm({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [resendingVoucher, setResendingVoucher] = useState(false);
-  const [processingCancelAction, setProcessingCancelAction] = useState<
-    "APPROVE" | "REJECT" | null
-  >(null);
+  const [processingCancelAction, setProcessingCancelAction] = useState<"APPROVE" | "REJECT" | null>(
+    null
+  );
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -65,9 +54,7 @@ export function OrderEditForm({
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(
-            err instanceof Error ? err.message : "Không thể tải đơn hàng"
-          );
+          setError(err instanceof Error ? err.message : "Không thể tải đơn hàng");
         }
       })
       .finally(() => {
@@ -189,9 +176,7 @@ export function OrderEditForm({
   if (!order) {
     return (
       <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-10 text-center space-y-4">
-        <p className="text-base font-bold text-[#B91C1C]">
-          {error || "Đơn hàng không tồn tại"}
-        </p>
+        <p className="text-base font-bold text-[#B91C1C]">{error || "Đơn hàng không tồn tại"}</p>
         <Link
           href="/admin/orders"
           className="inline-flex items-center gap-2 text-sm font-bold text-[#4880FF] hover:underline"
@@ -206,9 +191,7 @@ export function OrderEditForm({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-          Đơn hàng: {order.code}
-        </h1>
+        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Đơn hàng: {order.code}</h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/orders/${encodeURIComponent(order.code)}/voucher`}
@@ -246,9 +229,7 @@ export function OrderEditForm({
         order={order}
         canEdit={canEdit}
         processingCancelAction={processingCancelAction}
-        onCancelRequestDecision={(action) =>
-          void handleCancelRequestDecision(action)
-        }
+        onCancelRequestDecision={(action) => void handleCancelRequestDecision(action)}
       />
 
       <form
@@ -293,9 +274,7 @@ export function OrderEditForm({
           <button
             type="submit"
             disabled={!canEdit || submitting}
-            title={
-              canEdit ? undefined : "Bạn không có quyền chỉnh sửa đơn hàng"
-            }
+            title={canEdit ? undefined : "Bạn không có quyền chỉnh sửa đơn hàng"}
             className="h-12 px-10 rounded-xl bg-[#4880FF] hover:bg-[#3a6ce0] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}

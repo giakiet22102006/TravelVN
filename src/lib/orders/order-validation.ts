@@ -10,10 +10,7 @@ import {
 
 export { parseNonNegativeInt } from "@/lib/admin-parsers";
 
-const VALID_PAYMENT_METHODS = new Set<string>([
-  PaymentMethod.CASH,
-  PaymentMethod.BANK_TRANSFER,
-]);
+const VALID_PAYMENT_METHODS = new Set<string>([PaymentMethod.CASH, PaymentMethod.BANK_TRANSFER]);
 
 function resolvePaymentMethod(rawMethod: unknown): PaymentMethod {
   const normalized = String(rawMethod || PaymentMethod.CASH)
@@ -25,9 +22,7 @@ function resolvePaymentMethod(rawMethod: unknown): PaymentMethod {
       400
     );
   }
-  return VALID_PAYMENT_METHODS.has(normalized)
-    ? (normalized as PaymentMethod)
-    : PaymentMethod.CASH;
+  return VALID_PAYMENT_METHODS.has(normalized) ? (normalized as PaymentMethod) : PaymentMethod.CASH;
 }
 
 const VALID_GENDERS = new Set(["MALE", "FEMALE", "OTHER"]);
@@ -55,10 +50,7 @@ export function validateVatInvoice(raw: unknown): VatInvoiceInput | null {
   const invoiceEmail = String(input.invoiceEmail || "").trim();
 
   if (companyName.length < 2 || companyName.length > 200) {
-    throw new OrderValidationError(
-      "Tên công ty xuất hóa đơn phải từ 2 đến 200 ký tự",
-      400
-    );
+    throw new OrderValidationError("Tên công ty xuất hóa đơn phải từ 2 đến 200 ký tự", 400);
   }
   if (!TAX_CODE_REGEX.test(taxCode)) {
     throw new OrderValidationError(
@@ -67,16 +59,10 @@ export function validateVatInvoice(raw: unknown): VatInvoiceInput | null {
     );
   }
   if (companyAddress.length < 5 || companyAddress.length > 300) {
-    throw new OrderValidationError(
-      "Địa chỉ công ty xuất hóa đơn phải từ 5 đến 300 ký tự",
-      400
-    );
+    throw new OrderValidationError("Địa chỉ công ty xuất hóa đơn phải từ 5 đến 300 ký tự", 400);
   }
   if (!invoiceEmail || !EMAIL_REGEX.test(invoiceEmail)) {
-    throw new OrderValidationError(
-      "Email nhận hóa đơn điện tử không hợp lệ",
-      400
-    );
+    throw new OrderValidationError("Email nhận hóa đơn điện tử không hợp lệ", 400);
   }
 
   return { companyName, taxCode, companyAddress, invoiceEmail };
@@ -103,10 +89,7 @@ export function isValidCalendarBirthDate(birthDate: string): boolean {
   return birthDate <= todayVN;
 }
 
-export function sanitizePassenger(
-  raw: unknown,
-  indexLabel: string
-): OrderPassengerInput {
+export function sanitizePassenger(raw: unknown, indexLabel: string): OrderPassengerInput {
   if (!raw || typeof raw !== "object") {
     throw new OrderValidationError(`Thông tin ${indexLabel} không hợp lệ`);
   }
@@ -123,17 +106,13 @@ export function sanitizePassenger(
     : undefined;
 
   if (fullName.length < 2 || fullName.length > 100) {
-    throw new OrderValidationError(
-      `Họ tên của ${indexLabel} phải từ 2 đến 100 ký tự`
-    );
+    throw new OrderValidationError(`Họ tên của ${indexLabel} phải từ 2 đến 100 ký tự`);
   }
   if (!VALID_GENDERS.has(gender)) {
     throw new OrderValidationError(`Giới tính của ${indexLabel} không hợp lệ`);
   }
   if (!birthDate) {
-    throw new OrderValidationError(
-      `Vui lòng nhập ngày sinh cho ${indexLabel}`
-    );
+    throw new OrderValidationError(`Vui lòng nhập ngày sinh cho ${indexLabel}`);
   }
   if (!isValidCalendarBirthDate(birthDate)) {
     throw new OrderValidationError(
@@ -158,11 +137,7 @@ function parseRedeemPoints(rawValue: unknown): number {
     return 0;
   }
 
-  if (
-    typeof rawValue !== "number" ||
-    !Number.isSafeInteger(rawValue) ||
-    rawValue < 0
-  ) {
+  if (typeof rawValue !== "number" || !Number.isSafeInteger(rawValue) || rawValue < 0) {
     throw new OrderValidationError("Số điểm quy đổi phải là số nguyên không âm");
   }
 
@@ -186,15 +161,11 @@ function validateContactAndTerms(params: {
 
   const normalizedPhone = phone.replace(/[\s.-]/g, "");
   if (!PHONE_REGEX.test(normalizedPhone)) {
-    throw new OrderValidationError(
-      "Số điện thoại không hợp lệ (ví dụ: 0912345678)"
-    );
+    throw new OrderValidationError("Số điện thoại không hợp lệ (ví dụ: 0912345678)");
   }
 
   if (!email || !EMAIL_REGEX.test(email)) {
-    throw new OrderValidationError(
-      "Vui lòng nhập địa chỉ email hợp lệ để nhận e-Voucher"
-    );
+    throw new OrderValidationError("Vui lòng nhập địa chỉ email hợp lệ để nhận e-Voucher");
   }
 
   if (!agreedTerms) {
@@ -209,9 +180,7 @@ function validateItemsAndPassengers(
   rawPassengers: unknown[]
 ): OrderPassengerInput[] {
   if (itemsInput.length === 0) {
-    throw new OrderValidationError(
-      "Giỏ hàng đang trống, vui lòng chọn ít nhất 1 tour"
-    );
+    throw new OrderValidationError("Giỏ hàng đang trống, vui lòng chọn ít nhất 1 tour");
   }
   if (itemsInput.length > 20) {
     throw new OrderValidationError("Mỗi đơn hàng tối đa 20 tour");
@@ -236,14 +205,10 @@ function validateItemsAndPassengers(
     );
   }
 
-  return rawPassengers.map((p, idx) =>
-    sanitizePassenger(p, `Hành khách ${idx + 1}`)
-  );
+  return rawPassengers.map((p, idx) => sanitizePassenger(p, `Hành khách ${idx + 1}`));
 }
 
-export function parseAndValidateOrderRequest(
-  body: Record<string, unknown>
-): ValidatedOrderInput {
+export function parseAndValidateOrderRequest(body: Record<string, unknown>): ValidatedOrderInput {
   const fullName = String(body.fullName || "").trim();
   const phone = String(body.phone || "").trim();
   const email = String(body.email || "").trim();
@@ -253,17 +218,12 @@ export function parseAndValidateOrderRequest(
   const itemsInput: OrderRequestItem[] = Array.isArray(body.items)
     ? (body.items as OrderRequestItem[])
     : [];
-  const rawPassengers: unknown[] = Array.isArray(body.passengers)
-    ? body.passengers
-    : [];
+  const rawPassengers: unknown[] = Array.isArray(body.passengers) ? body.passengers : [];
   const saveTravelers = body.saveTravelers === true;
 
   const requestedRedeemPoints = parseRedeemPoints(body.redeemPoints);
   validateContactAndTerms({ fullName, phone, email, agreedTerms });
-  const validatedPassengers = validateItemsAndPassengers(
-    itemsInput,
-    rawPassengers
-  );
+  const validatedPassengers = validateItemsAndPassengers(itemsInput, rawPassengers);
   const paymentMethod = resolvePaymentMethod(body.paymentMethod);
   const vatInvoice = validateVatInvoice(body.vatInvoice);
 

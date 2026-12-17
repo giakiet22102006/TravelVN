@@ -19,9 +19,7 @@ export function TourItinerarySection({
       <h2 className="text-[20px] font-bold text-ink mb-5">Lịch Trình Tour</h2>
 
       {schedulesList.length === 0 ? (
-        <p className="text-[14px] text-ink-muted">
-          Lịch trình chi tiết đang được cập nhật.
-        </p>
+        <p className="text-[14px] text-ink-muted">Lịch trình chi tiết đang được cập nhật.</p>
       ) : (
         <div className="relative pl-5 border-l-2 border-client-border space-y-6">
           {schedulesList.map((sch, idx) => {

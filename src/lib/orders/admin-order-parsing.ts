@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  RefundStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentMethod, PaymentStatus, RefundStatus } from "@prisma/client";
 import type { OrderStatusEmailKind } from "@/lib/email";
 
 export class OrderUpdateError extends Error {
@@ -39,41 +34,26 @@ export function detectStatusEmailKind(
     refundStatus: RefundStatus;
   }
 ): OrderStatusEmailKind | null {
-  if (
-    prev.refundStatus !== RefundStatus.REFUNDED &&
-    next.refundStatus === RefundStatus.REFUNDED
-  ) {
+  if (prev.refundStatus !== RefundStatus.REFUNDED && next.refundStatus === RefundStatus.REFUNDED) {
     return "REFUNDED";
   }
-  if (
-    prev.status !== OrderStatus.CANCELLED &&
-    next.status === OrderStatus.CANCELLED
-  ) {
+  if (prev.status !== OrderStatus.CANCELLED && next.status === OrderStatus.CANCELLED) {
     return "CANCELLED";
   }
   const wasApprovedPaid =
-    prev.status === OrderStatus.APPROVED &&
-    prev.paymentStatus === PaymentStatus.PAID;
+    prev.status === OrderStatus.APPROVED && prev.paymentStatus === PaymentStatus.PAID;
   const isApprovedPaid =
-    next.status === OrderStatus.APPROVED &&
-    next.paymentStatus === PaymentStatus.PAID;
+    next.status === OrderStatus.APPROVED && next.paymentStatus === PaymentStatus.PAID;
   return !wasApprovedPaid && isApprovedPaid ? "APPROVED_PAID" : null;
 }
 
-function pickEnumValue<T extends string>(
-  values: readonly T[],
-  raw: unknown,
-  fallback: T
-): T {
+function pickEnumValue<T extends string>(values: readonly T[], raw: unknown, fallback: T): T {
   return values.includes(raw as T) ? (raw as T) : fallback;
 }
 
 export async function parseOrderUpdateInput(
   req: NextRequest
-): Promise<
-  | { ok: true; data: ParsedOrderUpdateInput }
-  | { ok: false; response: NextResponse }
-> {
+): Promise<{ ok: true; data: ParsedOrderUpdateInput } | { ok: false; response: NextResponse }> {
   let body: Record<string, unknown>;
   try {
     const raw = await req.json();
@@ -90,27 +70,19 @@ export async function parseOrderUpdateInput(
   } catch {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 }),
     };
   }
 
   const cancelRequestAction =
-    body.cancelRequestAction === "APPROVE" ||
-    body.cancelRequestAction === "REJECT"
+    body.cancelRequestAction === "APPROVE" || body.cancelRequestAction === "REJECT"
       ? body.cancelRequestAction
       : null;
 
   const fullName = String(body.fullName || "").trim();
   const phone = String(body.phone || "").trim();
   const email =
-    body.email !== undefined
-      ? body.email
-        ? String(body.email).trim()
-        : null
-      : undefined;
+    body.email !== undefined ? (body.email ? String(body.email).trim() : null) : undefined;
   const note = body.note ? String(body.note).trim() : null;
 
   if (!cancelRequestAction && !fullName) {
@@ -132,9 +104,7 @@ export async function parseOrderUpdateInput(
     };
   }
 
-  const nextRefundStatus = Object.values(RefundStatus).includes(
-    body.refundStatus as RefundStatus
-  )
+  const nextRefundStatus = Object.values(RefundStatus).includes(body.refundStatus as RefundStatus)
     ? (body.refundStatus as RefundStatus)
     : undefined;
 
@@ -156,11 +126,7 @@ export async function parseOrderUpdateInput(
         body.paymentStatus,
         PaymentStatus.UNPAID
       ),
-      nextStatus: pickEnumValue(
-        Object.values(OrderStatus),
-        body.status,
-        OrderStatus.INITIAL
-      ),
+      nextStatus: pickEnumValue(Object.values(OrderStatus), body.status, OrderStatus.INITIAL),
       nextRefundStatus,
     },
   };

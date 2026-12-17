@@ -56,10 +56,7 @@ export function HomeHeroSearch() {
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
-      if (
-        searchWrapperRef.current &&
-        !searchWrapperRef.current.contains(e.target as Node)
-      ) {
+      if (searchWrapperRef.current && !searchWrapperRef.current.contains(e.target as Node)) {
         setShowDestinationPopup(false);
         setShowDatePopup(false);
         setShowQuantityPopup(false);
@@ -103,16 +100,13 @@ export function HomeHeroSearch() {
         <div className="relative max-w-[1184px] mx-auto px-4 py-14 sm:py-20 lg:py-24">
           <div className="max-w-[920px] mx-auto text-center">
             <h1 className="text-[24px] sm:text-[34px] lg:text-[40px] font-bold leading-tight tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
-              <span className="lg:whitespace-nowrap">
-                Du lịch Châu Á - Khám phá Mỹ, Úc, Âu
-              </span>
+              <span className="lg:whitespace-nowrap">Du lịch Châu Á - Khám phá Mỹ, Úc, Âu</span>
               <br />
               <span className="text-client-sun">Đi nơi đâu bạn muốn</span>
             </h1>
             <p className="mt-4 text-[14px] sm:text-[16px] text-white/95 font-medium drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)] max-w-[640px] mx-auto leading-relaxed">
-              Trải nghiệm hành trình trọn gói chuẩn 5 sao cùng VN.TRAVEL — lịch
-              khởi hành linh hoạt mỗi ngày với hàng trăm ưu đãi giờ chót hấp
-              dẫn.
+              Trải nghiệm hành trình trọn gói chuẩn 5 sao cùng VN.TRAVEL — lịch khởi hành linh hoạt
+              mỗi ngày với hàng trăm ưu đãi giờ chót hấp dẫn.
             </p>
           </div>
 
@@ -204,25 +198,16 @@ export function HomeHeroSearch() {
                         setVal: setBabyCount,
                       },
                     ].map((row) => (
-                      <div
-                        key={row.label}
-                        className="flex items-center justify-between gap-2"
-                      >
+                      <div key={row.label} className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="text-[13px] font-semibold">
-                            {row.label}
-                          </div>
-                          <div className="text-[11px] text-ink-muted">
-                            {row.sub}
-                          </div>
+                          <div className="text-[13px] font-semibold">{row.label}</div>
+                          <div className="text-[11px] text-ink-muted">{row.sub}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             aria-label={`Giảm ${row.label}`}
-                            onClick={() =>
-                              row.setVal(Math.max(row.min, row.val - 1))
-                            }
+                            onClick={() => row.setVal(Math.max(row.min, row.val - 1))}
                             className="w-7 h-7 rounded border border-border-strong flex items-center justify-center hover:border-client-primary hover:text-client-primary transition-colors"
                           >
                             <Minus className="w-3.5 h-3.5" />
@@ -273,12 +258,8 @@ export function HomeHeroSearch() {
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-[14px] font-bold text-ink leading-snug">
-                    {item.title}
-                  </h2>
-                  <p className="text-[12px] text-ink-muted mt-1 leading-relaxed">
-                    {item.desc}
-                  </p>
+                  <h2 className="text-[14px] font-bold text-ink leading-snug">{item.title}</h2>
+                  <p className="text-[12px] text-ink-muted mt-1 leading-relaxed">{item.desc}</p>
                 </div>
               </div>
             );

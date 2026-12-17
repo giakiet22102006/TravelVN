@@ -62,10 +62,7 @@ function expandIpv6Groups(raw: string): number[] | null {
     const lastColon = lower.lastIndexOf(":");
     const v4Part = lower.slice(lastColon + 1);
     const octets = v4Part.split(".").map((n) => Number(n));
-    if (
-      octets.length !== 4 ||
-      octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)
-    ) {
+    if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
       return null;
     }
     const hi = ((octets[0] << 8) | octets[1]).toString(16);
@@ -83,10 +80,7 @@ function expandIpv6Groups(raw: string): number[] | null {
     return null;
   }
 
-  const full =
-    parts.length === 2
-      ? [...left, ...Array<string>(missing).fill("0"), ...right]
-      : left;
+  const full = parts.length === 2 ? [...left, ...Array<string>(missing).fill("0"), ...right] : left;
   if (full.length !== 8) return null;
 
   const groups: number[] = [];
@@ -140,9 +134,7 @@ export function normalizeClientIp(rawIp: string | null | undefined): string {
   }
 
   // Handle IPv4 with optional port (1.2.3.4:5678)
-  const ipv4Match = cleaned.match(
-    /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::\d+)?$/
-  );
+  const ipv4Match = cleaned.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::\d+)?$/);
   if (ipv4Match) {
     return ipv4Match[1];
   }
@@ -166,27 +158,18 @@ export function getClientIp(req: NextRequest): string {
   return "unknown";
 }
 
-export function checkRateLimit(
-  key: string,
-  limit: number,
-  windowMs: number
-): RateLimitResult {
+export function checkRateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   cleanupExpired(now);
 
   const store = getStore();
   const windowStart = now - windowMs;
   const existing = store.get(key);
-  const recent = existing
-    ? existing.timestamps.filter((ts) => ts > windowStart)
-    : [];
+  const recent = existing ? existing.timestamps.filter((ts) => ts > windowStart) : [];
 
   if (recent.length >= limit) {
     const oldest = recent[0] ?? now;
-    const retryAfterSec = Math.max(
-      1,
-      Math.ceil((oldest + windowMs - now) / 1000)
-    );
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     store.set(key, {
       timestamps: recent,
       expiresAt: oldest + windowMs,
@@ -263,8 +246,7 @@ export async function checkRateLimitAsync(
       throw new Error("Invalid INCR counter from Upstash");
     }
 
-    const effectiveTtlMs =
-      Number.isFinite(pttlMs) && pttlMs > 0 ? pttlMs : windowMs;
+    const effectiveTtlMs = Number.isFinite(pttlMs) && pttlMs > 0 ? pttlMs : windowMs;
 
     if (count > limit) {
       return {
@@ -280,11 +262,7 @@ export async function checkRateLimitAsync(
       remaining: Math.max(0, limit - count),
     };
   } catch (error) {
-    logger.warn(
-      "Distributed rate limit fell back to local memory store",
-      { key },
-      error
-    );
+    logger.warn("Distributed rate limit fell back to local memory store", { key }, error);
     return checkRateLimit(key, limit, windowMs);
   }
 }

@@ -4,10 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("contact_edit");
     if (auth.error) return auth.error;
@@ -19,19 +16,13 @@ export async function PATCH(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy thông tin liên hệ" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy thông tin liên hệ" }, { status: 404 });
     }
 
     const body = (await req.json()) as Record<string, unknown>;
     const updateData: Prisma.ContactUpdateInput = {};
 
-    if (
-      body.status === ContactStatus.PROCESSED ||
-      body.status === ContactStatus.NEW
-    ) {
+    if (body.status === ContactStatus.PROCESSED || body.status === ContactStatus.NEW) {
       const isProcessed = body.status === ContactStatus.PROCESSED;
       updateData.status = body.status;
       updateData.processedById = isProcessed ? auth.admin.id : null;
@@ -58,17 +49,11 @@ export async function PATCH(
     return NextResponse.json({ message, item });
   } catch (error) {
     logger.error("PATCH /api/admin/contacts/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật thông tin liên hệ" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật thông tin liên hệ" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("contact_delete");
     if (auth.error) return auth.error;
@@ -80,10 +65,7 @@ export async function DELETE(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy thông tin liên hệ" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy thông tin liên hệ" }, { status: 404 });
     }
 
     await prisma.contact.update({
@@ -94,9 +76,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Xóa thông tin liên hệ thành công!" });
   } catch (error) {
     logger.error("DELETE /api/admin/contacts/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa thông tin liên hệ" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa thông tin liên hệ" }, { status: 500 });
   }
 }

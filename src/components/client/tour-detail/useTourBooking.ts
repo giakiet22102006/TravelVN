@@ -5,11 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/components/client/CartContext";
 import { calcDiscountPercent } from "@/lib/format";
 import type { TourDeparturePublic } from "@/types/ota";
-import {
-  pickEarliestDepartureForCity,
-  type BookingFeedback,
-  type TourDetailData,
-} from "./types";
+import { pickEarliestDepartureForCity, type BookingFeedback, type TourDetailData } from "./types";
 
 function resolveUnitPrice(promo: number, base: number): number {
   return promo > 0 ? promo : base;
@@ -33,18 +29,9 @@ function resolveDeparturePricingAndStock(
       oldChild: activeDeparture.priceChild,
       oldBaby: activeDeparture.priceBaby,
       rawNewAdult: activeDeparture.priceNewAdult,
-      unitAdult: resolveUnitPrice(
-        activeDeparture.priceNewAdult,
-        activeDeparture.priceAdult
-      ),
-      unitChild: resolveUnitPrice(
-        activeDeparture.priceNewChild,
-        activeDeparture.priceChild
-      ),
-      unitBaby: resolveUnitPrice(
-        activeDeparture.priceNewBaby,
-        activeDeparture.priceBaby
-      ),
+      unitAdult: resolveUnitPrice(activeDeparture.priceNewAdult, activeDeparture.priceAdult),
+      unitChild: resolveUnitPrice(activeDeparture.priceNewChild, activeDeparture.priceChild),
+      unitBaby: resolveUnitPrice(activeDeparture.priceNewBaby, activeDeparture.priceBaby),
       stockAdult: activeDeparture.stockAdult,
       stockChild: activeDeparture.stockChild,
       stockBaby: activeDeparture.stockBaby,
@@ -89,9 +76,7 @@ export function useTourBooking(tour: TourDetailData) {
       );
       if (distinct.length > 0) return distinct;
     }
-    const locs = Array.isArray(tour.locations)
-      ? (tour.locations as string[]).filter(Boolean)
-      : [];
+    const locs = Array.isArray(tour.locations) ? (tour.locations as string[]).filter(Boolean) : [];
     return locs.length > 0 ? locs : ["Hà Nội"];
   }, [departures, tour.locations]);
 
@@ -135,8 +120,7 @@ export function useTourBooking(tour: TourDetailData) {
   const [qtyBaby, setQtyBaby] = useState(0);
   const [singleRoomCount, setSingleRoomCount] = useState(0);
   const [qtyHint, setQtyHint] = useState<string | null>(null);
-  const [bookingFeedback, setBookingFeedback] =
-    useState<BookingFeedback | null>(null);
+  const [bookingFeedback, setBookingFeedback] = useState<BookingFeedback | null>(null);
 
   const minAdult = stockAdult > 0 ? 1 : 0;
 
@@ -151,10 +135,7 @@ export function useTourBooking(tour: TourDetailData) {
     }
     const nextMinAdult = dep.stockAdult > 0 ? 1 : 0;
     setQtyAdult((prev) => {
-      const clamped = Math.max(
-        nextMinAdult,
-        Math.min(dep.stockAdult, prev || nextMinAdult)
-      );
+      const clamped = Math.max(nextMinAdult, Math.min(dep.stockAdult, prev || nextMinAdult));
       setSingleRoomCount((sr) => Math.min(sr, clamped));
       return clamped;
     });
@@ -179,10 +160,7 @@ export function useTourBooking(tour: TourDetailData) {
 
   const singleRoomTotal = singleRoomCount * activeSingleRoomSurcharge;
   const totalAmount =
-    qtyAdult * unitAdult +
-    qtyChild * unitChild +
-    qtyBaby * unitBaby +
-    singleRoomTotal;
+    qtyAdult * unitAdult + qtyChild * unitChild + qtyBaby * unitBaby + singleRoomTotal;
   const discount = calcDiscountPercent(oldAdult, rawNewAdult);
 
   function addCurrentSelectionToCart(redirectToCart = false) {

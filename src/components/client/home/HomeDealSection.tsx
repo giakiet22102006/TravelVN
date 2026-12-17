@@ -77,8 +77,7 @@ export function HomeDealSection({ dealTours }: HomeDealSectionProps) {
                 Tour Giờ Chót
               </h2>
               <p className="mt-2 text-[13px] text-ink-muted leading-relaxed">
-                Săn ngay hành trình giá tốt mỗi ngày với số lượng chỗ ưu đãi có
-                hạn.
+                Săn ngay hành trình giá tốt mỗi ngày với số lượng chỗ ưu đãi có hạn.
               </p>
 
               <div className="mt-5 space-y-2.5 text-left">

@@ -81,16 +81,9 @@ function buildMonthOptions(
   const vnNow = getVietnamDateParts();
   const currentMonthKey = toMonthKey(vnNow.year, vnNow.monthIndex);
   const prevDate = new Date(Date.UTC(vnNow.year, vnNow.monthIndex - 1, 1));
-  const prevMonthKey = toMonthKey(
-    prevDate.getUTCFullYear(),
-    prevDate.getUTCMonth()
-  );
+  const prevMonthKey = toMonthKey(prevDate.getUTCFullYear(), prevDate.getUTCMonth());
 
-  const monthOptionsSet = new Set<string>([
-    currentMonthKey,
-    prevMonthKey,
-    monthKey,
-  ]);
+  const monthOptionsSet = new Set<string>([currentMonthKey, prevMonthKey, monthKey]);
   for (const row of distinctMonths) {
     if (row.monthKey && /^\d{4}-\d{2}$/.test(row.monthKey)) {
       monthOptionsSet.add(row.monthKey);
@@ -115,9 +108,7 @@ export async function GET(req: NextRequest) {
     const { monthKey, year, monthIndex } = resolveTargetMonth(
       req.nextUrl.searchParams.get("month")
     );
-    const startOfMonth = new Date(
-      Date.UTC(year, monthIndex, 1, 0, 0, 0, 0) - VN_OFFSET_MS
-    );
+    const startOfMonth = new Date(Date.UTC(year, monthIndex, 1, 0, 0, 0, 0) - VN_OFFSET_MS);
     const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
     const endOfMonth = new Date(
       Date.UTC(year, monthIndex, daysInMonth, 23, 59, 59, 999) - VN_OFFSET_MS
@@ -203,9 +194,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     logger.error("GET /api/admin/dashboard error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải dữ liệu tổng quan" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải dữ liệu tổng quan" }, { status: 500 });
   }
 }

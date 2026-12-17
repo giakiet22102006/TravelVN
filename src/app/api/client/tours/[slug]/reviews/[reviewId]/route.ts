@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/client-auth";
-import {
-  getTourRatingBreakdown,
-  syncTourReviewStatsAndSummary,
-} from "@/lib/review-service";
+import { getTourRatingBreakdown, syncTourReviewStatsAndSummary } from "@/lib/review-service";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +14,7 @@ export async function DELETE(
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json(
-        { message: "Vui lòng đăng nhập để xóa đánh giá" },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: "Vui lòng đăng nhập để xóa đánh giá" }, { status: 401 });
     }
 
     const { slug, reviewId } = await params;
@@ -34,10 +28,7 @@ export async function DELETE(
     });
 
     if (!tour) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tour" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tour" }, { status: 404 });
     }
 
     const review = await prisma.review.findFirst({
@@ -50,17 +41,11 @@ export async function DELETE(
     });
 
     if (!review) {
-      return NextResponse.json(
-        { message: "Không tìm thấy đánh giá" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy đánh giá" }, { status: 404 });
     }
 
     if (review.userId !== user.id) {
-      return NextResponse.json(
-        { message: "Bạn không có quyền xóa đánh giá này" },
-        { status: 403 }
-      );
+      return NextResponse.json({ message: "Bạn không có quyền xóa đánh giá này" }, { status: 403 });
     }
 
     await prisma.review.update({
@@ -84,9 +69,6 @@ export async function DELETE(
     });
   } catch (error) {
     logger.error("DELETE /api/client/tours/[slug]/reviews/[reviewId] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi hệ thống khi xóa đánh giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi hệ thống khi xóa đánh giá" }, { status: 500 });
   }
 }

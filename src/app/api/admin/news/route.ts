@@ -44,11 +44,7 @@ export async function GET(req: NextRequest) {
     const [items, total] = await Promise.all([
       prisma.newsArticle.findMany({
         where,
-        orderBy: [
-          { featured: "desc" },
-          { position: "asc" },
-          { publishedAt: "desc" },
-        ],
+        orderBy: [{ featured: "desc" }, { position: "asc" }, { publishedAt: "desc" }],
         skip: (page - 1) * limit,
         take: limit,
         include: {
@@ -62,10 +58,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items, total, page, limit });
   } catch (error) {
     logger.error("GET /api/admin/news error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách tin tức" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách tin tức" }, { status: 500 });
   }
 }
 
@@ -86,17 +79,11 @@ export async function POST(req: NextRequest) {
       ? String(body.relatedDestination).trim()
       : null;
     const position = Math.max(1, Math.floor(Number(body.position || 1) || 1));
-    const status =
-      body.status === "INACTIVE" ? RecordStatus.INACTIVE : RecordStatus.ACTIVE;
-    const publishedAt = body.publishedAt
-      ? new Date(String(body.publishedAt))
-      : new Date();
+    const status = body.status === "INACTIVE" ? RecordStatus.INACTIVE : RecordStatus.ACTIVE;
+    const publishedAt = body.publishedAt ? new Date(String(body.publishedAt)) : new Date();
 
     if (!title) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập tiêu đề bài viết" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng nhập tiêu đề bài viết" }, { status: 400 });
     }
     if (!excerpt) {
       return NextResponse.json(
@@ -105,10 +92,7 @@ export async function POST(req: NextRequest) {
       );
     }
     if (!content) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập nội dung bài viết" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng nhập nội dung bài viết" }, { status: 400 });
     }
 
     const slug = await generateUniqueNewsSlug(title);
@@ -141,9 +125,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     logger.error("POST /api/admin/news error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tạo bài viết mới" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tạo bài viết mới" }, { status: 500 });
   }
 }

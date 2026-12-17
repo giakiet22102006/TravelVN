@@ -63,18 +63,13 @@ export function ToursCatalogClient({
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/45 to-black/25" />
         <div className="absolute inset-0 max-w-[1184px] mx-auto px-4 flex flex-col justify-end pb-7">
           <nav className="text-[12px] sm:text-[13px] text-white/85 flex items-center gap-2 mb-2">
-            <Link
-              href="/"
-              className="hover:text-white underline-offset-2 hover:underline"
-            >
+            <Link href="/" className="hover:text-white underline-offset-2 hover:underline">
               Trang chủ
             </Link>
             <span>&gt;</span>
             <span className="font-medium text-white">{pageTitle}</span>
           </nav>
-          <h1 className="text-[24px] sm:text-[34px] font-bold leading-tight">
-            {pageTitle}
-          </h1>
+          <h1 className="text-[24px] sm:text-[34px] font-bold leading-tight">{pageTitle}</h1>
         </div>
       </section>
 
@@ -111,10 +106,7 @@ export function ToursCatalogClient({
               onOpenMobileFilter={() => setMobileFilterOpen(true)}
             />
 
-            <ActiveFilterChips
-              chips={activeFilterChips}
-              onResetAll={handleResetFilter}
-            />
+            <ActiveFilterChips chips={activeFilterChips} onResetAll={handleResetFilter} />
 
             <TourResultsGrid
               tours={tours}

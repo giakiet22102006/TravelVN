@@ -8,10 +8,7 @@ import { AdminForbiddenCard } from "@/components/admin/AdminForbiddenCard";
 import { ContactsFilterBar } from "@/components/admin/contacts/ContactsFilterBar";
 import { ContactsTable } from "@/components/admin/contacts/ContactsTable";
 import { ContactNoteModal } from "@/components/admin/contacts/ContactNoteModal";
-import type {
-  ConfirmAction,
-  ContactRow,
-} from "@/components/admin/contacts/types";
+import type { ConfirmAction, ContactRow } from "@/components/admin/contacts/types";
 
 export default function AdminContactsPage() {
   const { hasPermission } = useAdminPermissions();
@@ -44,9 +41,7 @@ export default function AdminContactsPage() {
   const [confirmState, setConfirmState] = useState<ConfirmAction>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
-  const [noteModalContact, setNoteModalContact] = useState<ContactRow | null>(
-    null
-  );
+  const [noteModalContact, setNoteModalContact] = useState<ContactRow | null>(null);
   const [adminNoteDraft, setAdminNoteDraft] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
@@ -112,9 +107,7 @@ export default function AdminContactsPage() {
   }, [canView, fetchContacts]);
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Thông tin liên hệ" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Thông tin liên hệ" />;
   }
 
   function resetFilters() {
@@ -132,9 +125,7 @@ export default function AdminContactsPage() {
     setError("");
     setTogglingId(c.id);
     const nextStatus =
-      c.status === ContactStatus.PROCESSED
-        ? ContactStatus.NEW
-        : ContactStatus.PROCESSED;
+      c.status === ContactStatus.PROCESSED ? ContactStatus.NEW : ContactStatus.PROCESSED;
     try {
       const res = await fetch(`/api/admin/contacts/${c.id}`, {
         method: "PATCH",
@@ -263,11 +254,7 @@ export default function AdminContactsPage() {
       {notice && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setNotice("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -276,11 +263,7 @@ export default function AdminContactsPage() {
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setError("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -329,14 +312,10 @@ export default function AdminContactsPage() {
         canDelete={canDelete}
         selectedIds={selectedIds}
         togglingId={togglingId}
-        onSelectAll={(checked) =>
-          setSelectedIds(checked ? items.map((it) => it.id) : [])
-        }
+        onSelectAll={(checked) => setSelectedIds(checked ? items.map((it) => it.id) : [])}
         onToggleSelect={(id) =>
           setSelectedIds((prev) =>
-            prev.includes(id)
-              ? prev.filter((item) => item !== id)
-              : [...prev, id]
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
           )
         }
         onOpenNote={(c) => {
@@ -344,9 +323,7 @@ export default function AdminContactsPage() {
           setAdminNoteDraft(c.adminNote || "");
         }}
         onToggleStatus={(c) => void toggleStatus(c)}
-        onRequestDelete={(id, label) =>
-          setConfirmState({ kind: "delete-one", id, label })
-        }
+        onRequestDelete={(id, label) => setConfirmState({ kind: "delete-one", id, label })}
         page={page}
         total={total}
         totalPages={totalPages}

@@ -33,17 +33,9 @@ export interface CatalogFilterChip {
   onRemove: () => void;
 }
 
-export type CatalogQueryOverrides = Record<
-  string,
-  string | number | boolean | null
->;
+export type CatalogQueryOverrides = Record<string, string | number | boolean | null>;
 
-export const DEPARTURE_LOCATIONS = [
-  "Hà Nội",
-  "Đà Nẵng",
-  "Hồ Chí Minh",
-  "Nha Trang",
-];
+export const DEPARTURE_LOCATIONS = ["Hà Nội", "Đà Nẵng", "Hồ Chí Minh", "Nha Trang"];
 
 export const SLIDER_MIN = 0;
 export const SLIDER_MAX = 70_000_000;
@@ -78,12 +70,7 @@ export const HOTEL_STAR_OPTIONS = [
   { value: 5, label: "5★" },
 ];
 
-export const FACET_TAGS = [
-  "NO_SHOP",
-  "BAY_THANG",
-  "GIA_DINH",
-  "NGHI_DUONG",
-] as const;
+export const FACET_TAGS = ["NO_SHOP", "BAY_THANG", "GIA_DINH", "NGHI_DUONG"] as const;
 
 export const LEGACY_PRICE_LABELS: Record<string, string> = {
   "under-2m": "Dưới 2 triệu",
@@ -105,9 +92,7 @@ export const SORT_TABS = [
   { key: "departure-asc", label: "Khởi hành gần nhất" },
 ];
 
-export function getUpcomingMonths(
-  count = 6
-): Array<{ value: string; label: string }> {
+export function getUpcomingMonths(count = 6): Array<{ value: string; label: string }> {
   const vnFmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
     year: "numeric",

@@ -60,9 +60,7 @@ function parseMaxBudgetVND(normalizedQuery: string): number | null {
     return Number(underMatch[1].replace(",", ".")) * 1_000_000;
   }
 
-  const genericMillion = normalizedQuery.match(
-    /(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b/
-  );
+  const genericMillion = normalizedQuery.match(/(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b/);
   if (genericMillion && !normalizedQuery.includes("tren")) {
     return Number(genericMillion[1].replace(",", ".")) * 1_000_000;
   }
@@ -93,10 +91,7 @@ const REGION_SCORE_RULES: Array<{
   },
 ];
 
-function scoreRegionAndTheme(
-  tour: AssistantTourContext,
-  normalizedQuery: string
-): number {
+function scoreRegionAndTheme(tour: AssistantTourContext, normalizedQuery: string): number {
   let score = 0;
 
   if (normalizedQuery.includes("bien")) {
@@ -161,10 +156,7 @@ export function scoreTourForQuery(
 }
 
 function extractDepartureLocation(normalizedQuery: string): string | undefined {
-  if (
-    normalizedQuery.includes("tu ha noi") ||
-    normalizedQuery.includes("khoi hanh ha noi")
-  ) {
+  if (normalizedQuery.includes("tu ha noi") || normalizedQuery.includes("khoi hanh ha noi")) {
     return "Hà Nội";
   }
   if (
@@ -181,9 +173,7 @@ function extractDepartureLocation(normalizedQuery: string): string | undefined {
 }
 
 function extractDepartureMonth(normalizedQuery: string): string | undefined {
-  const monthMatch = normalizedQuery.match(
-    /thang\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?/
-  );
+  const monthMatch = normalizedQuery.match(/thang\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?/);
   if (!monthMatch) return undefined;
 
   const m = Number(monthMatch[1]);
@@ -192,33 +182,21 @@ function extractDepartureMonth(normalizedQuery: string): string | undefined {
   const now = new Date();
   const curY = now.getFullYear();
   const curM = now.getMonth() + 1;
-  const y = monthMatch[2]
-    ? Number(monthMatch[2])
-    : m < curM
-      ? curY + 1
-      : curY;
+  const y = monthMatch[2] ? Number(monthMatch[2]) : m < curM ? curY + 1 : curY;
   return `${y}-${String(m).padStart(2, "0")}`;
 }
 
-function extractThemeTag(
-  normalizedQuery: string
-): SearchToursArgs["themeTag"] | undefined {
+function extractThemeTag(normalizedQuery: string): SearchToursArgs["themeTag"] | undefined {
   if (normalizedQuery.includes("bien") || normalizedQuery.includes("dao")) {
     return "bien";
   }
   if (normalizedQuery.includes("nui") || normalizedQuery.includes("cao nguyen")) {
     return "nui";
   }
-  if (
-    normalizedQuery.includes("nuoc ngoai") ||
-    normalizedQuery.includes("quoc te")
-  ) {
+  if (normalizedQuery.includes("nuoc ngoai") || normalizedQuery.includes("quoc te")) {
     return "nuoc-ngoai";
   }
-  if (
-    normalizedQuery.includes("trong nuoc") ||
-    normalizedQuery.includes("noi dia")
-  ) {
+  if (normalizedQuery.includes("trong nuoc") || normalizedQuery.includes("noi dia")) {
     return "trong-nuoc";
   }
   if (
@@ -236,14 +214,10 @@ function extractThemeTag(
 const GROUP_INTENT_CUES = ["gia dinh", "bao gia", "tong chi phi", "cap doi"];
 
 function parsePassengerIntent(normalizedQuery: string) {
-  const adultMatch = normalizedQuery.match(
-    /(\d+)\s*(?:nguoi lon|nl|ng lon|khach lon)\b/
-  );
+  const adultMatch = normalizedQuery.match(/(\d+)\s*(?:nguoi lon|nl|ng lon|khach lon)\b/);
   const childMatch = normalizedQuery.match(/(\d+)\s*(?:tre em|te|be)\b/);
   const babyMatch = normalizedQuery.match(/(\d+)\s*(?:em be|eb|so sinh)\b/);
-  const singleRoomMatch = normalizedQuery.match(
-    /(\d+)\s*(?:phong don|p don)\b/
-  );
+  const singleRoomMatch = normalizedQuery.match(/(\d+)\s*(?:phong don|p don)\b/);
   const totalPeopleMatch = normalizedQuery.match(
     /(?:nhom|gia dinh|doan)\s*(\d+)\s*(?:nguoi|khach)\b/
   );
@@ -268,14 +242,10 @@ function parsePassengerIntent(normalizedQuery: string) {
   };
 }
 
-export function extractVietnameseIntent(
-  normalizedQuery: string
-): ExtractedIntent {
+export function extractVietnameseIntent(normalizedQuery: string): ExtractedIntent {
   const pax = parsePassengerIntent(normalizedQuery);
   const departureMonth = extractDepartureMonth(normalizedQuery);
-  const matchedDests = DESTINATION_CUES.filter((kw) =>
-    normalizedQuery.includes(kw)
-  );
+  const matchedDests = DESTINATION_CUES.filter((kw) => normalizedQuery.includes(kw));
 
   const hasGroupIntent =
     pax.hasExplicitPax ||

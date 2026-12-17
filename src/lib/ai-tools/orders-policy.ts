@@ -34,9 +34,7 @@ export async function executeGetPromotionsAndPolicies(args: {
 }) {
   const topic = args.topic || "all";
   const coupons =
-    topic === "all" || topic === "coupons"
-      ? await loadActiveCouponsForAssistant()
-      : undefined;
+    topic === "all" || topic === "coupons" ? await loadActiveCouponsForAssistant() : undefined;
 
   return {
     coupons,

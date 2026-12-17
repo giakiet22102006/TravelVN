@@ -28,15 +28,13 @@ export function TourPricingSection({
           <Info className="w-5 h-5 shrink-0 mt-0.5 text-[#4880FF]" />
           <div>
             <p className="font-bold">
-              Giá bán, số chỗ trống &amp; ngày khởi hành đang ở chế độ chỉ đọc
-              (Tự động đồng bộ)
+              Giá bán, số chỗ trống &amp; ngày khởi hành đang ở chế độ chỉ đọc (Tự động đồng bộ)
             </p>
             <p className="text-xs text-[#1E3A8A] mt-0.5 leading-relaxed">
-              Tour này hiện có <strong>{departureCount}</strong> lịch khởi hành
-              riêng. Các thông số giá, số chỗ và ngày khởi hành bên dưới sẽ tự
-              động đồng bộ từ mục{" "}
-              <strong>Quản lý Lịch khởi hành &amp; Giá theo ngày</strong> ở cuối
-              trang và sẽ không bị ghi đè khi bạn bấm Cập nhật tour.
+              Tour này hiện có <strong>{departureCount}</strong> lịch khởi hành riêng. Các thông số
+              giá, số chỗ và ngày khởi hành bên dưới sẽ tự động đồng bộ từ mục{" "}
+              <strong>Quản lý Lịch khởi hành &amp; Giá theo ngày</strong> ở cuối trang và sẽ không
+              bị ghi đè khi bạn bấm Cập nhật tour.
             </p>
           </div>
         </div>
@@ -44,13 +42,9 @@ export function TourPricingSection({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-[#606060]">
-            Giá cũ (VNĐ)
-          </label>
+          <label className="block text-sm font-semibold text-[#606060]">Giá cũ (VNĐ)</label>
           <div className="grid grid-cols-[90px_1fr] items-center gap-3">
-            <span className="text-xs font-semibold text-[#606060]">
-              Người lớn
-            </span>
+            <span className="text-xs font-semibold text-[#606060]">Người lớn</span>
             <input
               type="number"
               min={0}
@@ -81,21 +75,15 @@ export function TourPricingSection({
         </div>
 
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-[#606060]">
-            Giá mới (VNĐ)
-          </label>
+          <label className="block text-sm font-semibold text-[#606060]">Giá mới (VNĐ)</label>
           <div className="grid grid-cols-[90px_1fr] items-center gap-3">
-            <span className="text-xs font-semibold text-[#606060]">
-              Người lớn
-            </span>
+            <span className="text-xs font-semibold text-[#606060]">Người lớn</span>
             <input
               type="number"
               min={0}
               disabled={hasDepartures}
               value={form.priceNewAdult}
-              onChange={(e) =>
-                onPatch({ priceNewAdult: Number(e.target.value) })
-              }
+              onChange={(e) => onPatch({ priceNewAdult: Number(e.target.value) })}
               className={NUM_INPUT_CLS}
             />
             <span className="text-xs font-semibold text-[#606060]">Trẻ em</span>
@@ -104,9 +92,7 @@ export function TourPricingSection({
               min={0}
               disabled={hasDepartures}
               value={form.priceNewChild}
-              onChange={(e) =>
-                onPatch({ priceNewChild: Number(e.target.value) })
-              }
+              onChange={(e) => onPatch({ priceNewChild: Number(e.target.value) })}
               className={NUM_INPUT_CLS}
             />
             <span className="text-xs font-semibold text-[#606060]">Em bé</span>
@@ -115,22 +101,16 @@ export function TourPricingSection({
               min={0}
               disabled={hasDepartures}
               value={form.priceNewBaby}
-              onChange={(e) =>
-                onPatch({ priceNewBaby: Number(e.target.value) })
-              }
+              onChange={(e) => onPatch({ priceNewBaby: Number(e.target.value) })}
               className={NUM_INPUT_CLS}
             />
           </div>
         </div>
 
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-[#606060]">
-            Còn lại (Số chỗ)
-          </label>
+          <label className="block text-sm font-semibold text-[#606060]">Còn lại (Số chỗ)</label>
           <div className="grid grid-cols-[90px_1fr] items-center gap-3">
-            <span className="text-xs font-semibold text-[#606060]">
-              Người lớn
-            </span>
+            <span className="text-xs font-semibold text-[#606060]">Người lớn</span>
             <input
               type="number"
               min={0}
@@ -186,9 +166,7 @@ export function TourPricingSection({
       {/* Time, Vehicle, Departure Date */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
-          <label className="block text-sm font-semibold text-[#606060] mb-2">
-            Thời gian
-          </label>
+          <label className="block text-sm font-semibold text-[#606060] mb-2">Thời gian</label>
           <input
             type="text"
             value={form.time}
@@ -199,9 +177,7 @@ export function TourPricingSection({
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-[#606060] mb-2">
-            Phương tiện
-          </label>
+          <label className="block text-sm font-semibold text-[#606060] mb-2">Phương tiện</label>
           <input
             type="text"
             value={form.vehicle}
@@ -212,9 +188,7 @@ export function TourPricingSection({
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-[#606060] mb-2">
-            Ngày khởi hành
-          </label>
+          <label className="block text-sm font-semibold text-[#606060] mb-2">Ngày khởi hành</label>
           <input
             type="date"
             disabled={hasDepartures}

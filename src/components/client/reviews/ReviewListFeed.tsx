@@ -8,8 +8,7 @@ import { SafeAvatar } from "@/components/client/SafeAvatar";
 const SENTIMENT_BADGE: Record<string, { label: string; className: string }> = {
   POSITIVE: {
     label: "Tích cực",
-    className:
-      "bg-status-success-bg text-status-success border-status-success-border",
+    className: "bg-status-success-bg text-status-success border-status-success-border",
   },
   NEUTRAL: {
     label: "Trung lập",
@@ -193,8 +192,7 @@ function ReviewCard({
   onConfirmDelete,
   onSelectImage,
 }: ReviewCardProps) {
-  const sentimentInfo =
-    SENTIMENT_BADGE[rev.aiSentiment] ?? SENTIMENT_BADGE.POSITIVE;
+  const sentimentInfo = SENTIMENT_BADGE[rev.aiSentiment] ?? SENTIMENT_BADGE.POSITIVE;
 
   return (
     <article className="rounded-[12px] border border-border-subtle bg-white p-4 sm:p-5">
@@ -212,9 +210,7 @@ function ReviewCard({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[14px] font-bold text-ink">
-                {rev.user.fullName}
-              </span>
+              <span className="text-[14px] font-bold text-ink">{rev.user.fullName}</span>
               {rev.isVerifiedBooking && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-success-bg border border-status-success-border text-status-success text-[11px] font-semibold">
                   <CheckCircle2 className="w-3 h-3" />
@@ -269,9 +265,7 @@ function ReviewCard({
         </div>
       </div>
 
-      <p className="mt-3 text-[14px] text-ink leading-relaxed whitespace-pre-line">
-        {rev.comment}
-      </p>
+      <p className="mt-3 text-[14px] text-ink leading-relaxed whitespace-pre-line">{rev.comment}</p>
 
       {Array.isArray(rev.images) && rev.images.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -294,9 +288,7 @@ function ReviewCard({
 
       {isConfirmingDelete && (
         <div className="mt-3 p-3 rounded-[10px] bg-status-danger-bg border border-status-danger-border flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-          <span className="font-semibold text-status-danger">
-            Xác nhận xóa đánh giá này?
-          </span>
+          <span className="font-semibold text-status-danger">Xác nhận xóa đánh giá này?</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -321,9 +313,7 @@ function ReviewCard({
       {rev.adminReply && (
         <div className="mt-3 ml-2 sm:ml-6 rounded-[10px] bg-client-soft/70 border border-client-border p-3.5">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-[12px] font-bold text-client-primary">
-              Phản hồi từ VN.TRAVEL
-            </span>
+            <span className="text-[12px] font-bold text-client-primary">Phản hồi từ VN.TRAVEL</span>
             {rev.repliedAt && (
               <span className="text-[11px] text-ink-muted tabular-nums">
                 {formatDateVN(rev.repliedAt)}

@@ -78,27 +78,19 @@ export function ReviewsTable({
               <th className="py-3.5 px-4">Tour</th>
               <th className="py-3.5 px-4">Đánh giá &amp; Nội dung</th>
               <th className="py-3.5 px-4">Trạng thái</th>
-              {(canEdit || canDelete) && (
-                <th className="py-3.5 px-4">Thao tác</th>
-              )}
+              {(canEdit || canDelete) && <th className="py-3.5 px-4">Thao tác</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EAEAEA] text-sm">
             {loading ? (
               <tr>
-                <td
-                  colSpan={colSpan}
-                  className="py-10 text-center text-[#667479]"
-                >
+                <td colSpan={colSpan} className="py-10 text-center text-[#667479]">
                   Đang tải dữ liệu...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td
-                  colSpan={colSpan}
-                  className="py-10 text-center text-[#667479]"
-                >
+                <td colSpan={colSpan} className="py-10 text-center text-[#667479]">
                   Chưa có đánh giá nào khớp bộ lọc.
                 </td>
               </tr>
@@ -116,9 +108,7 @@ export function ReviewsTable({
                   onToggleSelect={(checked) => onToggleSelect(item.id, checked)}
                   onOpenReply={() => onOpenReply(item)}
                   onToggleStatus={() => onToggleStatus(item)}
-                  onRegenerateSummary={() =>
-                    onRegenerateSummary(item.tourId, item.tour.name)
-                  }
+                  onRegenerateSummary={() => onRegenerateSummary(item.tourId, item.tour.name)}
                   onDelete={() => onDelete(item)}
                 />
               ))
@@ -231,23 +221,16 @@ function ReviewTableRow({
             {Array.from({ length: 5 }).map((_, i) => (
               <Star
                 key={i}
-                className={`w-3.5 h-3.5 ${
-                  i < item.rating ? "fill-[#FFB800]" : "text-[#D4D8DD]"
-                }`}
+                className={`w-3.5 h-3.5 ${i < item.rating ? "fill-[#FFB800]" : "text-[#D4D8DD]"}`}
               />
             ))}
           </div>
-          <span className="text-[11px] text-[#667479]">
-            {formatDateTimeVN(item.createdAt)}
-          </span>
+          <span className="text-[11px] text-[#667479]">{formatDateTimeVN(item.createdAt)}</span>
         </div>
-        <p className="text-sm text-[#202224] whitespace-pre-line">
-          {item.comment}
-        </p>
+        <p className="text-sm text-[#202224] whitespace-pre-line">{item.comment}</p>
         {item.adminReply && (
           <div className="mt-2 p-2.5 rounded-lg bg-[#F4F7FF] border border-[#DCE5FF] text-xs text-[#202224]">
-            <strong className="text-[#4880FF]">Phản hồi VN.TRAVEL:</strong>{" "}
-            {item.adminReply}
+            <strong className="text-[#4880FF]">Phản hồi VN.TRAVEL:</strong> {item.adminReply}
           </div>
         )}
       </td>
@@ -255,9 +238,7 @@ function ReviewTableRow({
       <td className="py-3.5 px-4">
         <span
           className={`inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${
-            isActive
-              ? "bg-[#CCFBF1] text-[#0F766E]"
-              : "bg-[#FEE2E2] text-[#B91C1C]"
+            isActive ? "bg-[#CCFBF1] text-[#0F766E]" : "bg-[#FEE2E2] text-[#B91C1C]"
           }`}
         >
           {isActive ? "Hiển thị" : "Đang ẩn"}

@@ -2,11 +2,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
-import {
-  ADMIN_TOKEN_COOKIE,
-  computePasswordSig,
-  verifyAdminToken,
-} from "./jwt";
+import { ADMIN_TOKEN_COOKIE, computePasswordSig, verifyAdminToken } from "./jwt";
 
 export * from "./jwt";
 
@@ -14,10 +10,7 @@ export async function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, 12);
 }
 
-export async function verifyPassword(
-  plain: string,
-  hashed: string
-): Promise<boolean> {
+export async function verifyPassword(plain: string, hashed: string): Promise<boolean> {
   return bcrypt.compare(plain, hashed);
 }
 
@@ -62,10 +55,7 @@ export async function getCurrentAdmin() {
     return null;
   }
 
-  if (
-    payload.pwdSig &&
-    payload.pwdSig !== (await computePasswordSig(account.password))
-  ) {
+  if (payload.pwdSig && payload.pwdSig !== (await computePasswordSig(account.password))) {
     return null;
   }
 
@@ -73,9 +63,7 @@ export async function getCurrentAdmin() {
   return publicAccount;
 }
 
-export type CurrentAdminRecord = NonNullable<
-  Awaited<ReturnType<typeof getCurrentAdmin>>
->;
+export type CurrentAdminRecord = NonNullable<Awaited<ReturnType<typeof getCurrentAdmin>>>;
 
 export function isSuperAdmin(admin: CurrentAdminRecord): boolean {
   return admin.roleId === "role-admin";
@@ -101,10 +89,7 @@ export function hasAdminPermission(
   return requiredList.some((key) => perms.has(key));
 }
 
-export function hasAllPermissions(
-  actor: CurrentAdminRecord,
-  targetPermissions: string[]
-): boolean {
+export function hasAllPermissions(actor: CurrentAdminRecord, targetPermissions: string[]): boolean {
   if (isSuperAdmin(actor)) {
     return true;
   }
@@ -128,16 +113,12 @@ export function canManageRolePermissions(
   if (targetRole.id === "role-admin") {
     return false;
   }
-  return hasAllPermissions(
-    actor,
-    extractPermissionStrings(targetRole.permissions)
-  );
+  return hasAllPermissions(actor, extractPermissionStrings(targetRole.permissions));
 }
 
-export async function requireAdmin(requiredPermission?: string | string[]): Promise<
-  | { admin: CurrentAdminRecord; error?: never }
-  | { admin?: never; error: NextResponse }
-> {
+export async function requireAdmin(
+  requiredPermission?: string | string[]
+): Promise<{ admin: CurrentAdminRecord; error?: never } | { admin?: never; error: NextResponse }> {
   const admin = await getCurrentAdmin();
   if (!admin) {
     return {

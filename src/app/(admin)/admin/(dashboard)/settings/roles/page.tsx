@@ -2,14 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { useAdminPermissions } from "@/components/admin/AdminShell";
 import { AdminForbiddenCard } from "@/components/admin/AdminForbiddenCard";
@@ -23,9 +16,7 @@ interface RoleRow {
 }
 
 type RoleDeleteConfirmState =
-  | { kind: "one"; id: string; name: string }
-  | { kind: "bulk"; count: number }
-  | null;
+  { kind: "one"; id: string; name: string } | { kind: "bulk"; count: number } | null;
 
 function getRoleDeleteDescription(confirmState: RoleDeleteConfirmState): string {
   if (confirmState?.kind === "one") {
@@ -141,10 +132,9 @@ export default function AdminRolesPage() {
     setError("");
     try {
       if (confirmState.kind === "one") {
-        const res = await fetch(
-          `/api/admin/settings/roles/${confirmState.id}`,
-          { method: "DELETE" }
-        );
+        const res = await fetch(`/api/admin/settings/roles/${confirmState.id}`, {
+          method: "DELETE",
+        });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           setError(data.message || "Không thể xóa nhóm quyền");
@@ -182,13 +172,8 @@ export default function AdminRolesPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-          Nhóm quyền
-        </h1>
-        <Link
-          href="/admin/settings"
-          className="text-sm font-bold text-[#4880FF] hover:underline"
-        >
+        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Nhóm quyền</h1>
+        <Link href="/admin/settings" className="text-sm font-bold text-[#4880FF] hover:underline">
           ← Cài đặt chung
         </Link>
       </div>
@@ -196,11 +181,7 @@ export default function AdminRolesPage() {
       {notice && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setNotice("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -209,11 +190,7 @@ export default function AdminRolesPage() {
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setError("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -277,13 +254,9 @@ export default function AdminRolesPage() {
                   <input
                     type="checkbox"
                     aria-label="Chọn tất cả nhóm quyền"
-                    checked={
-                      items.length > 0 && selectedIds.length === items.length
-                    }
+                    checked={items.length > 0 && selectedIds.length === items.length}
                     onChange={(e) =>
-                      setSelectedIds(
-                        e.target.checked ? items.map((it) => it.id) : []
-                      )
+                      setSelectedIds(e.target.checked ? items.map((it) => it.id) : [])
                     }
                     className="w-4 h-4 rounded accent-[#4880FF]"
                   />
@@ -292,35 +265,25 @@ export default function AdminRolesPage() {
               <th className="py-4 px-4">Tên nhóm quyền</th>
               <th className="py-4 px-4">Mô tả ngắn</th>
               <th className="py-4 px-4 text-center">Số quyền</th>
-              {(canEdit || canDelete) && (
-                <th className="py-4 px-4 text-center">Hành động</th>
-              )}
+              {(canEdit || canDelete) && <th className="py-4 px-4 text-center">Hành động</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E0E0E0] text-sm">
             {loading ? (
               <tr>
-                <td
-                  colSpan={canDelete ? 5 : 4}
-                  className="py-10 text-center text-[#667479]"
-                >
+                <td colSpan={canDelete ? 5 : 4} className="py-10 text-center text-[#667479]">
                   Đang tải dữ liệu...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td
-                  colSpan={canDelete ? 5 : 4}
-                  className="py-10 text-center text-[#667479]"
-                >
+                <td colSpan={canDelete ? 5 : 4} className="py-10 text-center text-[#667479]">
                   Không có nhóm quyền nào phù hợp.
                 </td>
               </tr>
             ) : (
               items.map((r) => {
-                const permCount = Array.isArray(r.permissions)
-                  ? r.permissions.length
-                  : 0;
+                const permCount = Array.isArray(r.permissions) ? r.permissions.length : 0;
                 return (
                   <tr key={r.id} className="hover:bg-[#F5F6FA]/60">
                     {canDelete && (
@@ -340,12 +303,8 @@ export default function AdminRolesPage() {
                         />
                       </td>
                     )}
-                    <td className="py-3.5 px-4 font-bold text-[#202224]">
-                      {r.name}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#606060]">
-                      {r.description || "-"}
-                    </td>
+                    <td className="py-3.5 px-4 font-bold text-[#202224]">{r.name}</td>
+                    <td className="py-3.5 px-4 text-[#606060]">{r.description || "-"}</td>
                     <td className="py-3.5 px-4 text-center">
                       <span className="inline-block px-3 py-1 rounded-md bg-[#4880FF]/10 text-[#1D4ED8] text-xs font-bold">
                         {permCount} quyền

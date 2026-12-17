@@ -1,10 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  ContactStatus,
-  ContactType,
-  OrderStatus,
-  RefundStatus,
-} from "@prisma/client";
+import { ContactStatus, ContactType, OrderStatus, RefundStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hasAdminPermission, requireAdmin } from "@/lib/auth";
 import { formatCurrencyVND } from "@/lib/format";
@@ -29,10 +24,7 @@ function formatContactNotification(contact: {
   createdAt: Date;
 }): AdminNotificationItem {
   const identity =
-    contact.fullName?.trim() ||
-    contact.phone?.trim() ||
-    contact.email?.trim() ||
-    "Khách hàng";
+    contact.fullName?.trim() || contact.phone?.trim() || contact.email?.trim() || "Khách hàng";
 
   if (contact.type === ContactType.TOUR_INQUIRY) {
     return {
@@ -178,9 +170,6 @@ export async function GET() {
     });
   } catch (error) {
     logger.error("GET /api/admin/notifications error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông báo" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông báo" }, { status: 500 });
   }
 }

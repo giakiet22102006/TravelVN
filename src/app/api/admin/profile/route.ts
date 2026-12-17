@@ -20,10 +20,7 @@ export async function GET() {
     return NextResponse.json({ item: admin });
   } catch (error) {
     logger.error("GET /api/admin/profile error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin cá nhân" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin cá nhân" }, { status: 500 });
   }
 }
 
@@ -36,13 +33,12 @@ export async function PUT(req: NextRequest) {
 
     const body = await req.json();
     const fullName = String(body.fullName || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
 
     if (!fullName || !email) {
-      return NextResponse.json(
-        { message: "Họ tên và Email không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Họ tên và Email không được để trống" }, { status: 400 });
     }
 
     const emailTaken = await prisma.adminAccount.findFirst({
@@ -62,9 +58,7 @@ export async function PUT(req: NextRequest) {
         fullName,
         email,
         phone: body.phone ? String(body.phone).trim() : null,
-        positionCompany: body.positionCompany
-          ? String(body.positionCompany).trim()
-          : null,
+        positionCompany: body.positionCompany ? String(body.positionCompany).trim() : null,
         avatar: body.avatar ? String(body.avatar).trim() : null,
         updatedById: admin.id,
       },
@@ -106,9 +100,6 @@ export async function PUT(req: NextRequest) {
     return response;
   } catch (error) {
     logger.error("PUT /api/admin/profile error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật thông tin cá nhân" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật thông tin cá nhân" }, { status: 500 });
   }
 }

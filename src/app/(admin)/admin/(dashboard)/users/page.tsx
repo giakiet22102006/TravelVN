@@ -47,9 +47,7 @@ export default function AdminUsersPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [confirmState, setConfirmState] = useState<
-    | { kind: "one"; id: string; name: string }
-    | { kind: "bulk"; count: number }
-    | null
+    { kind: "one"; id: string; name: string } | { kind: "bulk"; count: number } | null
   >(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -166,9 +164,7 @@ export default function AdminUsersPage() {
   }, []);
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Quản lý người dùng" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Quản lý người dùng" />;
   }
 
   function resetFilters() {
@@ -336,21 +332,24 @@ export default function AdminUsersPage() {
           Quản lý người dùng (Customer 360)
         </h1>
         <p className="text-xs sm:text-sm text-[#606060] mt-1">
-          Xem hồ sơ chi tiêu, lịch sử đơn hàng, hạng thành viên và điều chỉnh
-          điểm thưởng CSKH.
+          Xem hồ sơ chi tiêu, lịch sử đơn hàng, hạng thành viên và điều chỉnh điểm thưởng CSKH.
         </p>
       </div>
 
       {notice && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice("")} className="text-xs underline">Đóng</button>
+          <button type="button" onClick={() => setNotice("")} className="text-xs underline">
+            Đóng
+          </button>
         </div>
       )}
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{error}</span>
-          <button type="button" onClick={() => setError("")} className="text-xs underline">Đóng</button>
+          <button type="button" onClick={() => setError("")} className="text-xs underline">
+            Đóng
+          </button>
         </div>
       )}
 
@@ -386,14 +385,10 @@ export default function AdminUsersPage() {
         loading={loading}
         canEdit={canEdit}
         selectedIds={selectedIds}
-        onSelectAll={(checked) =>
-          setSelectedIds(checked ? items.map((it) => it.id) : [])
-        }
+        onSelectAll={(checked) => setSelectedIds(checked ? items.map((it) => it.id) : [])}
         onToggleSelect={(id) =>
           setSelectedIds((prev) =>
-            prev.includes(id)
-              ? prev.filter((item) => item !== id)
-              : [...prev, id]
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
           )
         }
         onView360={(id) => void loadCustomer360(id)}

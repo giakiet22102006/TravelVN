@@ -14,23 +14,20 @@ import {
 
 describe("CSV export RFC 4180 & formula injection protection", () => {
   it("neutralizes spreadsheet formula prefixes (=, +, -, @, tab, CR)", () => {
-    assert.equal(
-      sanitizeCsvCell("=cmd|' /C calc'!A0"),
-      "'=cmd|' /C calc'!A0"
-    );
+    assert.equal(sanitizeCsvCell("=cmd|' /C calc'!A0"), "'=cmd|' /C calc'!A0");
     assert.equal(sanitizeCsvCell("+84912345678"), "'+84912345678");
     assert.equal(sanitizeCsvCell(-1), "'-1");
     assert.equal(sanitizeCsvCell("-100"), "'-100");
     assert.equal(sanitizeCsvCell("@SUM(A1:A5)"), "'@SUM(A1:A5)");
     assert.equal(sanitizeCsvCell("\t=1+1"), "'\t=1+1");
-    assert.equal(sanitizeCsvCell("\r+2"), "\"'\r+2\"");
+    assert.equal(sanitizeCsvCell("\r+2"), '"\'\r+2"');
   });
 
   it("escapes quotes, commas, and newlines per RFC 4180", () => {
     assert.equal(sanitizeCsvCell('Nguyen "VIP" A'), '"Nguyen ""VIP"" A"');
     assert.equal(sanitizeCsvCell("Hà Nội, Việt Nam"), '"Hà Nội, Việt Nam"');
     assert.equal(sanitizeCsvCell("Line 1\nLine 2"), '"Line 1\nLine 2"');
-    assert.equal(sanitizeCsvCell('=1+1,"evil"'), "\"'=1+1,\"\"evil\"\"\"");
+    assert.equal(sanitizeCsvCell('=1+1,"evil"'), '"\'=1+1,""evil"""');
     assert.equal(sanitizeCsvCell(null), "");
     assert.equal(sanitizeCsvCell(undefined), "");
   });
@@ -39,7 +36,7 @@ describe("CSV export RFC 4180 & formula injection protection", () => {
     const csv = buildCsvWithBom(
       ["STT", "Họ và tên", "SĐT", "Ghi chú"],
       [
-        [1, "Nguyễn Văn Ánh", "+84912345678", "=HYPERLINK(\"http://evil\")"],
+        [1, "Nguyễn Văn Ánh", "+84912345678", '=HYPERLINK("http://evil")'],
         [2, "Trần Thị B, Jr.", "0901234567", "Ăn chay"],
       ]
     );
@@ -48,10 +45,7 @@ describe("CSV export RFC 4180 & formula injection protection", () => {
     const lines = csv.slice(1).split("\r\n");
     assert.equal(lines.length, 3);
     assert.equal(lines[0], "STT,Họ và tên,SĐT,Ghi chú");
-    assert.equal(
-      lines[1],
-      "1,Nguyễn Văn Ánh,'+84912345678,\"'=HYPERLINK(\"\"http://evil\"\")\""
-    );
+    assert.equal(lines[1], '1,Nguyễn Văn Ánh,\'+84912345678,"\'=HYPERLINK(""http://evil"")"');
     assert.equal(lines[2], '2,"Trần Thị B, Jr.",0901234567,Ăn chay');
   });
 });
@@ -126,10 +120,7 @@ describe("Lifecycle email templates HTML XSS escaping & fail-safe senders", () =
 
     assert.equal(html.includes("<script>"), false);
     assert.equal(html.includes("&lt;script&gt;bad()&lt;/script&gt;"), true);
-    assert.equal(
-      html.includes("https://travelvn.example.com/tours/phu-quoc#reviews"),
-      true
-    );
+    assert.equal(html.includes("https://travelvn.example.com/tours/phu-quoc#reviews"), true);
 
     const badUrlHtml = renderPostTripReviewInviteEmailHtml({
       orderCode: "OD301",

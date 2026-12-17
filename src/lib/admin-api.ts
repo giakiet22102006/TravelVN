@@ -1,10 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { slugify } from "./format";
-import {
-  type OrderItemInventoryPayload,
-  restoreOrderInventoryShared,
-} from "./order-holds";
+import { type OrderItemInventoryPayload, restoreOrderInventoryShared } from "./order-holds";
 
 type OrderItemStockInput = OrderItemInventoryPayload;
 
@@ -24,9 +21,7 @@ export { validateTourPrices, type TourPriceInput } from "./tour-pricing";
 /**
  * Prevents soft-deleting categories that still hold active child categories or active tours.
  */
-export async function validateCategoriesDeletable(
-  ids: string[]
-): Promise<string | null> {
+export async function validateCategoriesDeletable(ids: string[]): Promise<string | null> {
   if (ids.length === 0) return null;
 
   const [childCount, tourCount] = await Promise.all([
@@ -55,10 +50,7 @@ export async function validateCategoriesDeletable(
   return null;
 }
 
-export function buildDateRangeFilter(
-  startDate?: string | null,
-  endDate?: string | null
-) {
+export function buildDateRangeFilter(startDate?: string | null, endDate?: string | null) {
   if (!startDate && !endDate) return undefined;
   const filter: { gte?: Date; lte?: Date } = {};
   if (startDate) {
@@ -91,10 +83,7 @@ export async function generateUniqueCategorySlug(
   }
 }
 
-export async function generateUniqueTourSlug(
-  name: string,
-  excludeId?: string
-): Promise<string> {
+export async function generateUniqueTourSlug(name: string, excludeId?: string): Promise<string> {
   const base = slugify(name) || "tour";
   let candidate = base;
   let counter = 1;
@@ -126,10 +115,7 @@ export async function generateUniqueTourCode(): Promise<string> {
   }
 }
 
-export async function generateUniqueNewsSlug(
-  title: string,
-  excludeId?: string
-): Promise<string> {
+export async function generateUniqueNewsSlug(title: string, excludeId?: string): Promise<string> {
   const base = slugify(title) || "tin-tuc";
   let candidate = base;
   let counter = 1;

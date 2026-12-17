@@ -70,9 +70,7 @@ function NewsFeaturedCell({
         onQuickPatch(
           item,
           { featured: !item.featured },
-          item.featured
-            ? "Đã bỏ ghim bài viết nổi bật"
-            : "Đã ghim làm bài viết nổi bật!",
+          item.featured ? "Đã bỏ ghim bài viết nổi bật" : "Đã ghim làm bài viết nổi bật!",
           "featured"
         )
       }
@@ -81,11 +79,7 @@ function NewsFeaturedCell({
         item.featured ? "" : "hover:bg-gray-200"
       }`}
     >
-      {isPatching ? (
-        <Loader2 className="w-3 h-3 animate-spin" />
-      ) : (
-        <Sparkles className="w-3 h-3" />
-      )}
+      {isPatching ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
       {featuredLabel}
     </button>
   );
@@ -103,9 +97,7 @@ function NewsStatusCell({
   onQuickPatch: NewsTableProps["onQuickPatch"];
 }) {
   const isActive = item.status === "ACTIVE";
-  const badgeClass = isActive
-    ? "bg-[#CCFBF1] text-[#0F766E]"
-    : "bg-gray-100 text-gray-700";
+  const badgeClass = isActive ? "bg-[#CCFBF1] text-[#0F766E]" : "bg-gray-100 text-gray-700";
   const label = isActive ? "Hiển thị" : "Tạm ẩn";
 
   if (!canEdit) {
@@ -113,11 +105,7 @@ function NewsStatusCell({
       <span
         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}`}
       >
-        {isActive ? (
-          <Eye className="w-3 h-3" />
-        ) : (
-          <EyeOff className="w-3 h-3" />
-        )}
+        {isActive ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
         {label}
       </span>
     );

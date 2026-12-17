@@ -21,9 +21,7 @@ export function useOrderClaim({
   const [quickRegLoading, setQuickRegLoading] = useState(false);
   const [quickRegError, setQuickRegError] = useState<string | null>(null);
   const [quickRegConflict, setQuickRegConflict] = useState(false);
-  const [claimSuccess, setClaimSuccess] = useState<ClaimSuccessState | null>(
-    null
-  );
+  const [claimSuccess, setClaimSuccess] = useState<ClaimSuccessState | null>(null);
 
   const initClaimForOrder = useCallback((token: string | null) => {
     setClaimToken(token);
@@ -70,9 +68,7 @@ export function useOrderClaim({
           return;
         }
         if (!res.ok) {
-          setQuickRegError(
-            data.message || "Không thể tạo mật khẩu lưu đơn, vui lòng thử lại."
-          );
+          setQuickRegError(data.message || "Không thể tạo mật khẩu lưu đơn, vui lòng thử lại.");
           return;
         }
 
@@ -80,9 +76,7 @@ export function useOrderClaim({
           setCurrentUser(data.user);
         }
         const orderPointsAwarded =
-          typeof data.pointsAwarded === "number" && data.pointsAwarded > 0
-            ? data.pointsAwarded
-            : 0;
+          typeof data.pointsAwarded === "number" && data.pointsAwarded > 0 ? data.pointsAwarded : 0;
         if (createdOrder.paymentStatus === "PAID" || orderPointsAwarded > 0) {
           refreshedPaidOrderRef.current = createdOrder.id;
         }
@@ -98,13 +92,7 @@ export function useOrderClaim({
         setQuickRegLoading(false);
       }
     },
-    [
-      claimToken,
-      createdOrder,
-      quickRegPassword,
-      refreshedPaidOrderRef,
-      setCurrentUser,
-    ]
+    [claimToken, createdOrder, quickRegPassword, refreshedPaidOrderRef, setCurrentUser]
   );
 
   const handleQuickRegPasswordChange = useCallback((value: string) => {

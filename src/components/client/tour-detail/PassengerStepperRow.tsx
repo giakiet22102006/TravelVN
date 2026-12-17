@@ -9,20 +9,13 @@ interface PassengerStepperRowProps {
   onHint: (hint: string | null) => void;
 }
 
-export function PassengerStepperRow({
-  tier,
-  onHint,
-}: PassengerStepperRowProps) {
+export function PassengerStepperRow({ tier, onHint }: PassengerStepperRowProps) {
   const atMin = tier.qty <= tier.minQty;
   const atMax = tier.qty >= tier.stock;
 
   function handleDecrease() {
     if (atMin) {
-      onHint(
-        tier.minQty > 0
-          ? `Tối thiểu ${tier.minQty} ${tier.name} để đặt tour`
-          : null
-      );
+      onHint(tier.minQty > 0 ? `Tối thiểu ${tier.minQty} ${tier.name} để đặt tour` : null);
       return;
     }
     onHint(null);
@@ -114,9 +107,7 @@ export function PassengerStepperRow({
           )}
           <div>
             {tier.qty} x{" "}
-            <span className="text-client-accent">
-              {tier.unitPrice.toLocaleString("vi-VN")}
-            </span>
+            <span className="text-client-accent">{tier.unitPrice.toLocaleString("vi-VN")}</span>
           </div>
         </div>
       </div>

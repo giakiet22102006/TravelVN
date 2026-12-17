@@ -39,9 +39,7 @@ export function SingleRoomStepper({
             type="button"
             aria-label="Giảm số phòng đơn"
             aria-disabled={singleRoomCount <= 0}
-            onClick={() =>
-              onSetSingleRoomCount((prev) => Math.max(0, prev - 1))
-            }
+            onClick={() => onSetSingleRoomCount((prev) => Math.max(0, prev - 1))}
             className={`w-9 h-9 shrink-0 flex items-center justify-center transition-colors ${
               singleRoomCount <= 0
                 ? "text-ink-muted opacity-50 cursor-not-allowed bg-surface-page"
@@ -60,9 +58,7 @@ export function SingleRoomStepper({
             type="button"
             aria-label="Tăng số phòng đơn"
             aria-disabled={singleRoomCount >= qtyAdult}
-            onClick={() =>
-              onSetSingleRoomCount((prev) => Math.min(qtyAdult, prev + 1))
-            }
+            onClick={() => onSetSingleRoomCount((prev) => Math.min(qtyAdult, prev + 1))}
             className={`w-9 h-9 shrink-0 flex items-center justify-center transition-colors ${
               singleRoomCount >= qtyAdult
                 ? "text-ink-muted opacity-40 cursor-not-allowed bg-surface-page"
@@ -75,9 +71,7 @@ export function SingleRoomStepper({
 
         <div className="min-w-[90px] sm:min-w-[104px] text-right font-semibold text-ink tabular-nums shrink-0">
           {singleRoomCount > 0 ? (
-            <span className="text-client-accent">
-              +{formatCurrencyVND(singleRoomTotal)}
-            </span>
+            <span className="text-client-accent">+{formatCurrencyVND(singleRoomTotal)}</span>
           ) : (
             <span className="text-ink-muted">0đ</span>
           )}

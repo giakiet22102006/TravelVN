@@ -46,10 +46,7 @@ export default function AdminResetPasswordPage() {
   }
 
   return (
-    <AdminAuthCard
-      title="Đổi mật khẩu"
-      subtitle="Vui lòng nhập mật khẩu để tiếp tục"
-    >
+    <AdminAuthCard title="Đổi mật khẩu" subtitle="Vui lòng nhập mật khẩu để tiếp tục">
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
           <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 font-medium">
@@ -103,10 +100,7 @@ export default function AdminResetPasswordPage() {
 
         <p className="text-center text-sm font-semibold text-[#202224]/70">
           Quay lại trang{" "}
-          <Link
-            href="/admin/account/login"
-            className="text-[#4880FF] hover:underline font-bold"
-          >
+          <Link href="/admin/account/login" className="text-[#4880FF] hover:underline font-bold">
             Đăng nhập
           </Link>
         </p>

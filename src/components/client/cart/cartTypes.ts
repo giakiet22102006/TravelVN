@@ -77,11 +77,7 @@ export interface CartContextValue {
   items: CartItem[];
   hydrated: boolean;
   addItem: (payload: AddToCartPayload) => boolean;
-  updateQuantity: (
-    cartKey: string,
-    tier: "adult" | "child" | "baby",
-    quantity: number
-  ) => void;
+  updateQuantity: (cartKey: string, tier: "adult" | "child" | "baby", quantity: number) => void;
   updateSingleRoomCount: (cartKey: string, count: number) => void;
   toggleCheck: (cartKey: string, checked?: boolean) => void;
   toggleAll: (checked: boolean) => void;

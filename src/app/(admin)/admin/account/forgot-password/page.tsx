@@ -37,10 +37,7 @@ export default function AdminForgotPasswordPage() {
   }
 
   return (
-    <AdminAuthCard
-      title="Quên mật khẩu"
-      subtitle="Vui lòng nhập email để tiếp tục"
-    >
+    <AdminAuthCard title="Quên mật khẩu" subtitle="Vui lòng nhập email để tiếp tục">
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
           <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 font-medium">
@@ -49,9 +46,7 @@ export default function AdminForgotPasswordPage() {
         )}
 
         <div>
-          <label className="block text-[15px] font-semibold text-[#202224]/80 mb-2">
-            Email:
-          </label>
+          <label className="block text-[15px] font-semibold text-[#202224]/80 mb-2">Email:</label>
           <input
             type="email"
             required
@@ -73,10 +68,7 @@ export default function AdminForgotPasswordPage() {
 
         <p className="text-center text-sm font-semibold text-[#202224]/70">
           Bạn đã nhớ mật khẩu?{" "}
-          <Link
-            href="/admin/account/login"
-            className="text-[#4880FF] hover:underline font-bold"
-          >
+          <Link href="/admin/account/login" className="text-[#4880FF] hover:underline font-bold">
             Đăng nhập
           </Link>
         </p>

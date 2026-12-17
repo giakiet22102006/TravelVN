@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClientUserProfile } from "@/components/client/ClientLayoutShell";
 import type { CouponDefinition } from "@/lib/knowledge/coupons";
 import { calculateMaxRedeemablePoints, POINT_VALUE_VND } from "@/lib/loyalty";
-import {
-  clearSavedCouponCode,
-  readSavedCouponCode,
-  writeSavedCouponCode,
-} from "./storage";
+import { clearSavedCouponCode, readSavedCouponCode, writeSavedCouponCode } from "./storage";
 import type { CouponFeedback } from "./types";
 
 interface UseCartCouponAndLoyaltyParams {
@@ -47,12 +43,8 @@ export function useCartCouponAndLoyalty({
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [discount, setDiscount] = useState(0);
-  const [activeCouponList, setActiveCouponList] = useState<CouponDefinition[]>(
-    []
-  );
-  const [couponFeedback, setCouponFeedback] = useState<CouponFeedback | null>(
-    null
-  );
+  const [activeCouponList, setActiveCouponList] = useState<CouponDefinition[]>([]);
+  const [couponFeedback, setCouponFeedback] = useState<CouponFeedback | null>(null);
   const [usePoints, setUsePoints] = useState(false);
   const [redeemPointsInput, setRedeemPointsInput] = useState(0);
   const didRestoreCouponRef = useRef(false);
@@ -109,10 +101,7 @@ export function useCartCouponAndLoyalty({
   }, []);
 
   const validateCouponCode = useCallback(
-    async (
-      rawCode: string,
-      options?: { silentError?: boolean }
-    ): Promise<boolean> => {
+    async (rawCode: string, options?: { silentError?: boolean }): Promise<boolean> => {
       const code = rawCode.trim().toUpperCase();
       if (!code) {
         clearCoupon();
@@ -184,10 +173,7 @@ export function useCartCouponAndLoyalty({
   }, [appliedCoupon, checkedSubTotal, currentUser?.id, tourIdsKey, hydrated, validateCouponCode]);
 
   const postCouponSubTotal = Math.max(0, checkedSubTotal - discount);
-  const availablePoints = Math.max(
-    0,
-    Math.floor(currentUser?.loyaltyPoints ?? 0)
-  );
+  const availablePoints = Math.max(0, Math.floor(currentUser?.loyaltyPoints ?? 0));
   const maxRedeemablePoints = currentUser
     ? calculateMaxRedeemablePoints(postCouponSubTotal, availablePoints)
     : 0;
@@ -202,10 +188,7 @@ export function useCartCouponAndLoyalty({
   useEffect(() => {
     if (!currentUser || !usePoints) return;
     setRedeemPointsInput((prev) => {
-      const clamped = Math.min(
-        Math.max(0, Math.floor(prev)),
-        maxRedeemablePoints
-      );
+      const clamped = Math.min(Math.max(0, Math.floor(prev)), maxRedeemablePoints);
       return clamped === prev ? prev : clamped;
     });
   }, [currentUser, usePoints, maxRedeemablePoints]);

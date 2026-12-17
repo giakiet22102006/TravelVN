@@ -57,10 +57,7 @@ export interface EnvValidationResult {
 export function isStrictProductionRuntime(
   env: Record<string, string | undefined> = process.env
 ): boolean {
-  return (
-    env.NODE_ENV === "production" &&
-    env.NEXT_PHASE !== "phase-production-build"
-  );
+  return env.NODE_ENV === "production" && env.NEXT_PHASE !== "phase-production-build";
 }
 
 export function validateEnv(
@@ -149,9 +146,7 @@ export function getValidatedEnv(
 
   const result = validateEnv(rawEnv);
   if (!result.ok || !result.env) {
-    throw new Error(
-      `CRITICAL: Environment validation failed:\n- ${result.errors.join("\n- ")}`
-    );
+    throw new Error(`CRITICAL: Environment validation failed:\n- ${result.errors.join("\n- ")}`);
   }
 
   if (useCache) {

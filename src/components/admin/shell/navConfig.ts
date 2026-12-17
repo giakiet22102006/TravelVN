@@ -120,12 +120,7 @@ export const SECONDARY_NAV: AdminNavItem[] = [
     href: "/admin/settings/audit-logs",
     label: "Nhật ký kiểm toán",
     icon: ShieldCheck,
-    requiredPermissions: [
-      "role_view",
-      "admin_view",
-      "role-view",
-      "account-admin-view",
-    ],
+    requiredPermissions: ["role_view", "admin_view", "role-view", "account-admin-view"],
   },
   {
     href: "/admin/profile",

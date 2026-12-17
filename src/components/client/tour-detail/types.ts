@@ -77,27 +77,19 @@ export function pickEarliestDepartureForCity(
   const byCity = departures.filter((d) => d.departureLocation === city);
   const pool = byCity.length > 0 ? byCity : departures;
   const sorted = [...pool].sort(
-    (a, b) =>
-      new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime()
+    (a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime()
   );
   const cutoff = Date.now() - 24 * 60 * 60 * 1000;
   const upcomingWithStock = sorted.find(
     (d) => new Date(d.departureDate).getTime() >= cutoff && d.stockAdult > 0
   );
   if (upcomingWithStock) return upcomingWithStock;
-  const upcoming = sorted.find(
-    (d) => new Date(d.departureDate).getTime() >= cutoff
-  );
+  const upcoming = sorted.find((d) => new Date(d.departureDate).getTime() >= cutoff);
   return upcoming ?? sorted[0] ?? null;
 }
 
-export function dedupeGalleryImages(
-  avatar: string | null | undefined,
-  images: unknown
-): string[] {
-  const imgs = Array.isArray(images)
-    ? (images as string[]).filter(Boolean)
-    : [];
+export function dedupeGalleryImages(avatar: string | null | undefined, images: unknown): string[] {
+  const imgs = Array.isArray(images) ? (images as string[]).filter(Boolean) : [];
   const combined = [avatar, ...imgs].filter(
     (x): x is string => typeof x === "string" && x.length > 0
   );
@@ -105,9 +97,7 @@ export function dedupeGalleryImages(
   const seenKeys = new Set<string>();
   const unique: string[] = [];
   for (const rawUrl of combined) {
-    const dedupeKey = /^https?:\/\//i.test(rawUrl)
-      ? rawUrl.split("?")[0]
-      : rawUrl;
+    const dedupeKey = /^https?:\/\//i.test(rawUrl) ? rawUrl.split("?")[0] : rawUrl;
     if (seenKeys.has(dedupeKey)) continue;
     seenKeys.add(dedupeKey);
     unique.push(rawUrl);

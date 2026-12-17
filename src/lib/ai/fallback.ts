@@ -1,10 +1,6 @@
 import { formatCurrencyVND, slugify } from "@/lib/format";
 import type { ClientUserPublic } from "@/lib/client-auth";
-import type {
-  AssistantChatResponse,
-  AssistantTourContext,
-  ExtractedIntent,
-} from "@/lib/ai/types";
+import type { AssistantChatResponse, AssistantTourContext, ExtractedIntent } from "@/lib/ai/types";
 import {
   DESTINATION_CUES,
   extractVietnameseIntent,
@@ -32,9 +28,7 @@ async function handleCouponOrPolicyFallback(
 
   if (asksCoupons) {
     const info = await executeGetPromotionsAndPolicies({ topic: "coupons" });
-    const lines = (info.coupons || []).map(
-      (c) => `- **${c.code}**: ${c.description}`
-    );
+    const lines = (info.coupons || []).map((c) => `- **${c.code}**: ${c.description}`);
     return {
       reply: `Hiện VN.TRAVEL đang áp dụng các mã giảm giá sau (nhập tại trang Giỏ hàng /cart):\n\n${lines.join("\n")}`,
       recommendedTours: [],
@@ -58,13 +52,14 @@ async function handleCouponOrPolicyFallback(
 
   if (cancel) {
     parts.push(
-      `${cancel.title}:\n${cancel.rules.slice(0, 4).map((r) => `- ${r}`).join("\n")}`
+      `${cancel.title}:\n${cancel.rules
+        .slice(0, 4)
+        .map((r) => `- ${r}`)
+        .join("\n")}`
     );
   }
   if (payment && normalizedQuery.includes("thanh toan")) {
-    parts.push(
-      `${payment.title}:\n${payment.rules.map((r) => `- ${r}`).join("\n")}`
-    );
+    parts.push(`${payment.title}:\n${payment.rules.map((r) => `- ${r}`).join("\n")}`);
   }
 
   return {
@@ -80,9 +75,7 @@ async function handleOrdersFallback(
   const orderRes = await executeGetMyOrders({}, currentUser);
   if (!orderRes.authenticated) {
     return {
-      reply:
-        orderRes.message ||
-        "Vui lòng đăng nhập tại /login để xem đơn đặt tour của bạn.",
+      reply: orderRes.message || "Vui lòng đăng nhập tại /login để xem đơn đặt tour của bạn.",
       recommendedTours: [],
       source: "heuristic",
     };
@@ -95,10 +88,7 @@ async function handleOrdersFallback(
     };
   }
   const summary = orderRes.orders
-    .map(
-      (o) =>
-        `- Mã ${o.code}: ${formatCurrencyVND(o.total)} (${o.status}, ${o.paymentStatus})`
-    )
+    .map((o) => `- Mã ${o.code}: ${formatCurrencyVND(o.total)} (${o.status}, ${o.paymentStatus})`)
     .join("\n");
   return {
     reply: `Các đơn đặt tour gần nhất của bạn:\n${summary}`,
@@ -128,9 +118,7 @@ async function handleCurrentTourFallback(
     }
   }
 
-  const scheduleLines = t.schedules
-    .map((s) => `- **${s.title}**: ${s.description}`)
-    .join("\n");
+  const scheduleLines = t.schedules.map((s) => `- **${s.title}**: ${s.description}`).join("\n");
   const infoBlock = t.information ? `\n\n**Điểm nổi bật:** ${t.information}` : "";
   const scheduleBlock = scheduleLines
     ? `\n\n**Tóm tắt lịch trình ${t.schedules.length} ngày:**\n${scheduleLines}`
@@ -208,19 +196,12 @@ function handleCompareFallback(
   tours: AssistantTourContext[]
 ): AssistantChatResponse | null {
   const codeMatches = userMessage.toUpperCase().match(/\bTOUR\d+\b/g) || [];
-  const destMatches = DESTINATION_CUES.filter((kw) =>
-    normalizedQuery.includes(kw)
-  );
+  const destMatches = DESTINATION_CUES.filter((kw) => normalizedQuery.includes(kw));
   const compareInputs = [...codeMatches, ...destMatches];
   const fallbackTargets =
-    compareInputs.length >= 2
-      ? compareInputs
-      : tours.slice(0, 2).map((t) => t.code);
+    compareInputs.length >= 2 ? compareInputs : tours.slice(0, 2).map((t) => t.code);
 
-  const compareRes = executeCompareTours(
-    { tourCodesOrSlugs: fallbackTargets },
-    tours
-  );
+  const compareRes = executeCompareTours({ tourCodesOrSlugs: fallbackTargets }, tours);
   if (compareRes.foundCount === 0) return null;
 
   return {
@@ -232,13 +213,9 @@ function handleCompareFallback(
 
 function formatFallbackTourLine(t: AssistantTourContext, idx: number): string {
   const price = t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
-  const locs = Array.isArray(t.locations)
-    ? (t.locations as string[]).join(", ")
-    : "Hà Nội";
+  const locs = Array.isArray(t.locations) ? (t.locations as string[]).join(", ") : "Hà Nội";
   const ratingText =
-    (t.reviewCount ?? 0) > 0
-      ? `${t.ratingAvg ?? 5}★ (${t.reviewCount} đánh giá)`
-      : "Tour mới";
+    (t.reviewCount ?? 0) > 0 ? `${t.ratingAvg ?? 5}★ (${t.reviewCount} đánh giá)` : "Tour mới";
   return `${idx + 1}. ${t.name} — ${formatCurrencyVND(price)}/khách (${t.time}, khởi hành ${locs}, ${ratingText})`;
 }
 
@@ -273,10 +250,7 @@ export async function runDeterministicFallback(
     CURRENT_TOUR_CUES.some((cue) => normalizedQuery.includes(cue));
 
   if (asksCurrentTour && pageContext?.tourSlug) {
-    const currentTourRes = await handleCurrentTourFallback(
-      normalizedQuery,
-      pageContext.tourSlug
-    );
+    const currentTourRes = await handleCurrentTourFallback(normalizedQuery, pageContext.tourSlug);
     if (currentTourRes) return currentTourRes;
   }
 

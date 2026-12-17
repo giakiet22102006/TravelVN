@@ -8,10 +8,7 @@ import { AdminPagination } from "@/components/admin/AdminPagination";
 import { DeparturesFilterBar } from "@/components/admin/departures/DeparturesFilterBar";
 import { DeparturesTable } from "@/components/admin/departures/DeparturesTable";
 import { ManifestModal } from "@/components/admin/departures/ManifestModal";
-import type {
-  DepartureHubRow,
-  ManifestPayload,
-} from "@/components/admin/departures/types";
+import type { DepartureHubRow, ManifestPayload } from "@/components/admin/departures/types";
 
 export default function AdminDeparturesPage() {
   const { hasPermission } = useAdminPermissions();
@@ -37,9 +34,7 @@ export default function AdminDeparturesPage() {
   const [manifestOpen, setManifestOpen] = useState(false);
   const [manifestLoading, setManifestLoading] = useState(false);
   const [manifestError, setManifestError] = useState("");
-  const [manifestData, setManifestData] = useState<ManifestPayload | null>(
-    null
-  );
+  const [manifestData, setManifestData] = useState<ManifestPayload | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -125,9 +120,7 @@ export default function AdminDeparturesPage() {
   }
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Điều hành khởi hành" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Điều hành khởi hành" />;
   }
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -143,8 +136,8 @@ export default function AdminDeparturesPage() {
             <span>Điều hành khởi hành</span>
           </h1>
           <p className="text-xs sm:text-sm text-[#606060] mt-1">
-            Theo dõi tỷ lệ lấp đầy đoàn, số phòng đơn, thông tin chuyến bay và
-            xuất Danh sách hành khách (Passenger Manifest CSV).
+            Theo dõi tỷ lệ lấp đầy đoàn, số phòng đơn, thông tin chuyến bay và xuất Danh sách hành
+            khách (Passenger Manifest CSV).
           </p>
         </div>
       </div>

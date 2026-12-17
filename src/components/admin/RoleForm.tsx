@@ -21,12 +21,8 @@ interface RoleFormProps {
 export function RoleForm({ mode, initialData }: RoleFormProps) {
   const router = useRouter();
   const [name, setName] = useState(initialData?.name || "");
-  const [description, setDescription] = useState(
-    initialData?.description || ""
-  );
-  const [permissions, setPermissions] = useState<string[]>(
-    initialData?.permissions || []
-  );
+  const [description, setDescription] = useState(initialData?.description || "");
+  const [permissions, setPermissions] = useState<string[]>(initialData?.permissions || []);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -113,9 +109,7 @@ export function RoleForm({ mode, initialData }: RoleFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Mô tả ngắn
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Mô tả ngắn</label>
             <input
               type="text"
               value={description}
@@ -137,9 +131,7 @@ export function RoleForm({ mode, initialData }: RoleFormProps) {
               onClick={toggleAllPermissions}
               className="text-xs font-bold text-[#4880FF] hover:underline"
             >
-              {permissions.length === ALL_PERMISSION_KEYS.length
-                ? "Bỏ chọn tất cả"
-                : "Chọn tất cả"}
+              {permissions.length === ALL_PERMISSION_KEYS.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}
             </button>
           </div>
 
@@ -155,9 +147,7 @@ export function RoleForm({ mode, initialData }: RoleFormProps) {
                   onChange={() => togglePermission(perm.key)}
                   className="w-4 h-4 rounded accent-[#4880FF]"
                 />
-                <span className="text-sm font-semibold text-[#202224]">
-                  {perm.label}
-                </span>
+                <span className="text-sm font-semibold text-[#202224]">{perm.label}</span>
               </label>
             ))}
           </div>

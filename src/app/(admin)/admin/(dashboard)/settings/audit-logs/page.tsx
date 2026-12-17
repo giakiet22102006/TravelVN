@@ -30,27 +30,14 @@ interface AuditLogRow {
   createdAt: string;
 }
 
-const AUDIT_PERMISSIONS = [
-  "role_view",
-  "admin_view",
-  "role-view",
-  "account-admin-view",
-];
+const AUDIT_PERMISSIONS = ["role_view", "admin_view", "role-view", "account-admin-view"];
 
 function getActionBadgeClass(action: string): string {
   const upper = action.toUpperCase();
-  if (
-    upper.includes("DELETE") ||
-    upper.includes("LOCK") ||
-    upper.includes("REJECT")
-  ) {
+  if (upper.includes("DELETE") || upper.includes("LOCK") || upper.includes("REJECT")) {
     return "bg-[#FEE2E2] text-[#B91C1C]";
   }
-  if (
-    upper.includes("CREATE") ||
-    upper.includes("RESTORE") ||
-    upper.includes("APPROVE")
-  ) {
+  if (upper.includes("CREATE") || upper.includes("RESTORE") || upper.includes("APPROVE")) {
     return "bg-[#CCFBF1] text-[#0F766E]";
   }
   return "bg-[#E0EAFF] text-[#1D4ED8]";
@@ -98,9 +85,7 @@ export default function AdminAuditLogsPage() {
       if (targetTypeFilter) params.set("targetType", targetTypeFilter);
       if (debouncedSearch) params.set("search", debouncedSearch);
 
-      const res = await fetch(
-        `/api/admin/settings/audit-logs?${params.toString()}`
-      );
+      const res = await fetch(`/api/admin/settings/audit-logs?${params.toString()}`);
       const data = await res.json().catch(() => ({}));
       if (res.status === 403) {
         setForbidden(true);
@@ -145,9 +130,7 @@ export default function AdminAuditLogsPage() {
   async function copyMeta() {
     if (!selectedLog) return;
     try {
-      await navigator.clipboard.writeText(
-        JSON.stringify(selectedLog.meta, null, 2)
-      );
+      await navigator.clipboard.writeText(JSON.stringify(selectedLog.meta, null, 2));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -156,9 +139,7 @@ export default function AdminAuditLogsPage() {
   }
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Nhật ký kiểm toán hệ thống" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Nhật ký kiểm toán hệ thống" />;
   }
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -173,8 +154,8 @@ export default function AdminAuditLogsPage() {
           <span>Nhật ký kiểm toán (Audit Logs)</span>
         </h1>
         <p className="text-xs sm:text-sm text-[#606060] mt-1">
-          Theo dõi toàn bộ thay đổi nhạy cảm của quản trị viên trên đơn hàng,
-          phân quyền, tài khoản, mã giảm giá và cấu hình hệ thống.
+          Theo dõi toàn bộ thay đổi nhạy cảm của quản trị viên trên đơn hàng, phân quyền, tài khoản,
+          mã giảm giá và cấu hình hệ thống.
         </p>
       </div>
 
@@ -254,9 +235,7 @@ export default function AdminAuditLogsPage() {
               <th className="py-3.5 px-3 whitespace-nowrap">Hành động</th>
               <th className="py-3.5 px-3 whitespace-nowrap">Đối tượng</th>
               <th className="py-3.5 px-3 whitespace-nowrap">IP / Request ID</th>
-              <th className="py-3.5 px-3 text-right whitespace-nowrap">
-                Chi tiết
-              </th>
+              <th className="py-3.5 px-3 text-right whitespace-nowrap">Chi tiết</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E0E0E0] text-sm">
@@ -279,13 +258,9 @@ export default function AdminAuditLogsPage() {
                     {formatDateTimeVN(log.createdAt)}
                   </td>
                   <td className="py-3.5 px-3 text-xs">
-                    <div className="font-bold text-[#202224]">
-                      {log.actorEmail || "Hệ thống"}
-                    </div>
+                    <div className="font-bold text-[#202224]">{log.actorEmail || "Hệ thống"}</div>
                     {log.actorRole && (
-                      <div className="text-[11px] text-[#606060]">
-                        {log.actorRole}
-                      </div>
+                      <div className="text-[11px] text-[#606060]">{log.actorRole}</div>
                     )}
                   </td>
                   <td className="py-3.5 px-3">
@@ -296,9 +271,7 @@ export default function AdminAuditLogsPage() {
                     </span>
                   </td>
                   <td className="py-3.5 px-3 text-xs">
-                    <div className="font-bold text-[#202224]">
-                      {log.targetType}
-                    </div>
+                    <div className="font-bold text-[#202224]">{log.targetType}</div>
                     {log.targetId && (
                       <div className="text-[11px] font-mono text-[#4880FF] max-w-[180px] truncate">
                         {log.targetId}
@@ -379,8 +352,7 @@ export default function AdminAuditLogsPage() {
                   Audit Metadata — {selectedLog.action}
                 </h2>
                 <p className="text-xs text-[#606060] mt-0.5">
-                  {selectedLog.actorEmail || "Hệ thống"} •{" "}
-                  {selectedLog.targetType}
+                  {selectedLog.actorEmail || "Hệ thống"} • {selectedLog.targetType}
                   {selectedLog.targetId ? ` (${selectedLog.targetId})` : ""} •{" "}
                   {formatDateTimeVN(selectedLog.createdAt)}
                 </p>

@@ -13,16 +13,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatDateTimeVN } from "@/lib/format";
-import {
-  CONTACT_STATUS_BADGE_CLASSES,
-  CONTACT_STATUS_LABELS,
-} from "@/lib/permissions";
-import {
-  TYPE_BADGE_CLASSES,
-  TYPE_LABELS,
-  getContactDisplayLabel,
-  type ContactRow,
-} from "./types";
+import { CONTACT_STATUS_BADGE_CLASSES, CONTACT_STATUS_LABELS } from "@/lib/permissions";
+import { TYPE_BADGE_CLASSES, TYPE_LABELS, getContactDisplayLabel, type ContactRow } from "./types";
 
 interface ContactsTableProps {
   items: ContactRow[];
@@ -88,33 +80,23 @@ export function ContactsTable({
               <th className="py-3.5 px-2.5 whitespace-nowrap">Phân loại</th>
               <th className="py-3.5 px-2.5">Khách hàng</th>
               <th className="py-3.5 px-2.5">Nội dung / Tour quan tâm</th>
-              <th className="py-3.5 px-2.5 text-center whitespace-nowrap">
-                Trạng thái
-              </th>
+              <th className="py-3.5 px-2.5 text-center whitespace-nowrap">Trạng thái</th>
               <th className="py-3.5 px-2.5 whitespace-nowrap">Ngày tạo</th>
               {(canEdit || canDelete) && (
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">
-                  Hành động
-                </th>
+                <th className="py-3.5 px-3 text-center whitespace-nowrap">Hành động</th>
               )}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E0E0E0] text-sm">
             {loading ? (
               <tr>
-                <td
-                  colSpan={colSpan}
-                  className="py-10 text-center text-[#667479]"
-                >
+                <td colSpan={colSpan} className="py-10 text-center text-[#667479]">
                   Đang tải dữ liệu...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td
-                  colSpan={colSpan}
-                  className="py-10 text-center text-[#667479]"
-                >
+                <td colSpan={colSpan} className="py-10 text-center text-[#667479]">
                   Không có thông tin liên hệ nào phù hợp.
                 </td>
               </tr>
@@ -193,16 +175,12 @@ function ContactContentCell({ contact }: { contact: ContactRow }) {
 
   return (
     <td className="py-3.5 px-3 text-xs space-y-1 max-w-[300px]">
-      {contact.tourName && (
-        <div className="font-bold text-[#202224]">Tour: {contact.tourName}</div>
-      )}
+      {contact.tourName && <div className="font-bold text-[#202224]">Tour: {contact.tourName}</div>}
       {scheduleParts.length > 0 && (
         <div className="text-[#606060]">{scheduleParts.join(" • ")}</div>
       )}
       {contact.message && (
-        <p className="text-[#202224] line-clamp-2 leading-relaxed">
-          {contact.message}
-        </p>
+        <p className="text-[#202224] line-clamp-2 leading-relaxed">{contact.message}</p>
       )}
       {contact.adminNote && (
         <div className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-emerald-800">
@@ -210,9 +188,7 @@ function ContactContentCell({ contact }: { contact: ContactRow }) {
         </div>
       )}
       {!contact.tourName && !contact.message && !contact.adminNote && (
-        <span className="text-[#667479] italic">
-          Đăng ký nhận bản tin khuyến mãi
-        </span>
+        <span className="text-[#667479] italic">Đăng ký nhận bản tin khuyến mãi</span>
       )}
     </td>
   );
@@ -256,9 +232,7 @@ function ContactTableRow({
         </span>
       </td>
       <td className="py-3.5 px-3 text-xs space-y-1">
-        {c.fullName && (
-          <div className="font-bold text-sm text-[#202224]">{c.fullName}</div>
-        )}
+        {c.fullName && <div className="font-bold text-sm text-[#202224]">{c.fullName}</div>}
         {c.phone && (
           <div className="inline-flex items-center gap-1.5 text-[#4880FF] font-semibold">
             <Phone className="w-3.5 h-3.5 shrink-0" />
@@ -315,11 +289,7 @@ function ContactTableRow({
                       ? "border-[#D5D5D5] bg-[#FAFBFD] text-[#606060] hover:bg-amber-50 hover:text-[#B45309]"
                       : "border-[#CCFBF1] bg-[#CCFBF1] text-[#0F766E] hover:opacity-90"
                   }`}
-                  title={
-                    isProcessed
-                      ? "Chuyển lại chưa xử lý"
-                      : "Đánh dấu đã liên hệ"
-                  }
+                  title={isProcessed ? "Chuyển lại chưa xử lý" : "Đánh dấu đã liên hệ"}
                 >
                   {toggling ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

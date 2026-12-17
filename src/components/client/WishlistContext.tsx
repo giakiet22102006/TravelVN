@@ -35,9 +35,7 @@ function readGuestWishlistIds(): string[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return Array.from(
-      new Set(
-        parsed.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
-      )
+      new Set(parsed.filter((id): id is string => typeof id === "string" && id.trim().length > 0))
     ).slice(0, 50);
   } catch {
     return [];
@@ -52,9 +50,7 @@ function writeGuestWishlistIds(ids: string[]) {
   }
 }
 
-async function fetchGuestWishlistTours(
-  guestIds: string[]
-): Promise<TourCardData[] | null> {
+async function fetchGuestWishlistTours(guestIds: string[]): Promise<TourCardData[] | null> {
   const res = await fetch(
     `/api/client/tours/suggest?ids=${encodeURIComponent(guestIds.join(","))}`
   );
@@ -141,10 +137,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [currentUser]);
 
-  const isWishlisted = useCallback(
-    (tourId: string) => tourIds.includes(tourId),
-    [tourIds]
-  );
+  const isWishlisted = useCallback((tourId: string) => tourIds.includes(tourId), [tourIds]);
 
   const toggleWishlist = useCallback(
     async (tourOrId: TourCardData | string): Promise<boolean> => {
@@ -207,10 +200,9 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const res = await fetch(
-          `/api/client/wishlist?tourId=${encodeURIComponent(tourId)}`,
-          { method: "DELETE" }
-        );
+        const res = await fetch(`/api/client/wishlist?tourId=${encodeURIComponent(tourId)}`, {
+          method: "DELETE",
+        });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.tourIds)) setTourIds(data.tourIds);
@@ -247,9 +239,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  return (
-    <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>
-  );
+  return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;
 }
 
 export function useWishlist(): WishlistContextValue {

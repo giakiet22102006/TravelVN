@@ -40,9 +40,7 @@ function buildAdminToursQuery(params: {
   return sp.toString();
 }
 
-function getTourTrashConfirmDescription(
-  confirmState: AdminDeleteConfirmState
-): string {
+function getTourTrashConfirmDescription(confirmState: AdminDeleteConfirmState): string {
   if (confirmState?.kind === "one") {
     return `Bạn có chắc muốn chuyển tour "${confirmState.name}" vào thùng rác?`;
   }
@@ -83,13 +81,8 @@ export default function AdminToursPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const {
-    selectedIds,
-    isAllSelected,
-    toggleAll,
-    toggleOne,
-    clearSelection,
-  } = useAdminSelection(items);
+  const { selectedIds, isAllSelected, toggleAll, toggleOne, clearSelection } =
+    useAdminSelection(items);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -155,10 +148,7 @@ export default function AdminToursPage() {
     clearSelection,
   ]);
 
-  const deleteTourEndpoint = useCallback(
-    (id: string) => `/api/admin/tours/${id}`,
-    []
-  );
+  const deleteTourEndpoint = useCallback((id: string) => `/api/admin/tours/${id}`, []);
 
   const {
     bulkAction,
@@ -211,9 +201,7 @@ export default function AdminToursPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        Quản lý tour
-      </h1>
+      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Quản lý tour</h1>
 
       <AdminListAlerts
         notice={notice}

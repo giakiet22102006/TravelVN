@@ -12,13 +12,7 @@ interface ManifestModalProps {
   onClose: () => void;
 }
 
-export function ManifestModal({
-  open,
-  loading,
-  error,
-  data,
-  onClose,
-}: ManifestModalProps) {
+export function ManifestModal({ open, loading, error, data, onClose }: ManifestModalProps) {
   if (!open) return null;
 
   return (
@@ -40,9 +34,8 @@ export function ManifestModal({
             </h2>
             {data && (
               <p className="text-xs text-[#606060] mt-0.5">
-                {data.departure.tourName} • Khởi hành{" "}
-                {formatDateVN(data.departure.departureDate)} tại{" "}
-                {data.departure.departureLocation} ({data.totalPassengers} dòng)
+                {data.departure.tourName} • Khởi hành {formatDateVN(data.departure.departureDate)}{" "}
+                tại {data.departure.departureLocation} ({data.totalPassengers} dòng)
               </p>
             )}
           </div>
@@ -99,9 +92,7 @@ export function ManifestModal({
               <tbody className="divide-y divide-[#E0E0E0]">
                 {data.rows.map((r) => (
                   <tr key={`${r.orderCode}-${r.stt}`}>
-                    <td className="py-2.5 px-2.5 tabular-nums text-[#606060]">
-                      {r.stt}
-                    </td>
+                    <td className="py-2.5 px-2.5 tabular-nums text-[#606060]">{r.stt}</td>
                     <td className="py-2.5 px-2.5 font-bold text-[#4880FF] whitespace-nowrap">
                       {r.orderCode}
                     </td>
@@ -135,9 +126,7 @@ export function ManifestModal({
                       {r.documentNumber || "—"}
                     </td>
                     <td className="py-2.5 px-2.5 whitespace-nowrap">
-                      <div className="font-semibold text-[#202224]">
-                        {r.contactName}
-                      </div>
+                      <div className="font-semibold text-[#202224]">{r.contactName}</div>
                       <div className="text-[#606060]">{r.contactPhone}</div>
                     </td>
                     <td className="py-2.5 px-2.5 text-[#606060] max-w-[160px] truncate">

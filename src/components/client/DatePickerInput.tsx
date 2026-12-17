@@ -38,11 +38,7 @@ function parseDisplayToIso(text: string): string | null {
     return null;
   }
   const dt = new Date(year, month - 1, day);
-  if (
-    dt.getFullYear() !== year ||
-    dt.getMonth() !== month - 1 ||
-    dt.getDate() !== day
-  ) {
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
     return null;
   }
   return toIsoDate(year, month - 1, day);
@@ -108,10 +104,7 @@ export function DatePickerInput({
   useEffect(() => {
     if (!open) return;
     function handleOutside(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         if (onOpenChangeRef.current) onOpenChangeRef.current(false);
         if (controlledOpen === undefined) setInternalOpen(false);
       }
@@ -283,11 +276,7 @@ export function DatePickerInput({
             : "bg-surface-page hover:bg-white border border-border-subtle rounded-[10px] h-[54px] px-3.5 flex items-center gap-2.5 text-ink cursor-pointer focus-within:bg-white focus-within:border-client-primary focus-within:ring-2 focus-within:ring-client-primary/20 transition-colors"
         }
       >
-        <Calendar
-          className={`${
-            isCompact ? "w-4 h-4" : "w-5 h-5"
-          } text-client-primary shrink-0`}
-        />
+        <Calendar className={`${isCompact ? "w-4 h-4" : "w-5 h-5"} text-client-primary shrink-0`} />
         <div className="flex-1 min-w-0">
           {!isCompact && (
             <span className="block text-[10px] text-ink-muted leading-none mb-0.5">
@@ -311,9 +300,7 @@ export function DatePickerInput({
             maxLength={10}
             aria-label="Ngày khởi hành"
             className={`w-full bg-transparent text-[13px] font-medium tabular-nums placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 rounded ${
-              isCompact
-                ? "focus-visible:ring-client-primary/30"
-                : "focus-visible:ring-client-sun"
+              isCompact ? "focus-visible:ring-client-primary/30" : "focus-visible:ring-client-sun"
             }`}
           />
         </div>
@@ -368,10 +355,7 @@ export function DatePickerInput({
           {/* Weekday Labels */}
           <div className="grid grid-cols-7 gap-1 mb-1.5 text-center">
             {WEEKDAYS.map((wd) => (
-              <span
-                key={wd}
-                className="text-[11px] font-semibold text-ink-muted py-1"
-              >
+              <span key={wd} className="text-[11px] font-semibold text-ink-muted py-1">
                 {wd}
               </span>
             ))}

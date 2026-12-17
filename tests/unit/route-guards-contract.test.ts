@@ -31,10 +31,7 @@ describe("API route security & clean-code static contracts", () => {
   it("enforces getCurrentAdmin or requireAdmin on every /api/admin/** route (except /api/admin/auth/*)", () => {
     const adminRoutes = ALL_ROUTE_FILES.filter((f) => {
       const rel = toPosixRelative(f);
-      return (
-        rel.startsWith("src/app/api/admin/") &&
-        !rel.startsWith("src/app/api/admin/auth/")
-      );
+      return rel.startsWith("src/app/api/admin/") && !rel.startsWith("src/app/api/admin/auth/");
     });
 
     expect(adminRoutes.length).toBeGreaterThan(20);
@@ -142,10 +139,7 @@ describe("API route security & clean-code static contracts", () => {
   });
 
   it("enforces HMAC signature verification on /api/webhooks/payment", () => {
-    const webhookFile = path.resolve(
-      process.cwd(),
-      "src/app/api/webhooks/payment/route.ts"
-    );
+    const webhookFile = path.resolve(process.cwd(), "src/app/api/webhooks/payment/route.ts");
     expect(fs.existsSync(webhookFile)).toBe(true);
     const content = fs.readFileSync(webhookFile, "utf8");
     expect(content).toContain("processSignedPaymentWebhook");

@@ -1,22 +1,11 @@
 "use client";
 
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { MemberTier } from "@/types/ota";
 import { CartProvider } from "./CartContext";
 import { WishlistProvider } from "./WishlistContext";
-import {
-  ClientHeader,
-  type CategoryTreeItem,
-  type WebsiteInfoData,
-} from "./ClientHeader";
+import { ClientHeader, type CategoryTreeItem, type WebsiteInfoData } from "./ClientHeader";
 import { ClientFooter } from "./ClientFooter";
 import { ClientSplashHost } from "./splash/ClientSplashHost";
 
@@ -210,29 +199,22 @@ export function ClientLayoutShell({
   initialWebsiteInfo,
   initialUser,
 }: ClientLayoutShellProps) {
-  const hasServerMeta = Boolean(
-    initialCategoryTree && initialWebsiteInfo && initialCategories
-  );
+  const hasServerMeta = Boolean(initialCategoryTree && initialWebsiteInfo && initialCategories);
 
   const [categoryTree, setCategoryTree] = useState<CategoryTreeItem[]>(
     initialCategoryTree ?? DEFAULT_CATEGORY_TREE
   );
   const [categories, setCategories] = useState<ClientCategoryFlatItem[]>(
-    initialCategories ??
-      flattenTree(initialCategoryTree ?? DEFAULT_CATEGORY_TREE)
+    initialCategories ?? flattenTree(initialCategoryTree ?? DEFAULT_CATEGORY_TREE)
   );
   const [websiteInfo, setWebsiteInfo] = useState<WebsiteInfoData>(
     initialWebsiteInfo ?? DEFAULT_WEBSITE_INFO
   );
-  const [currentUser, setCurrentUser] = useState<ClientUserProfile | null>(
-    initialUser ?? null
-  );
+  const [currentUser, setCurrentUser] = useState<ClientUserProfile | null>(initialUser ?? null);
 
   useEffect(() => {
     const nextUser = initialUser ?? null;
-    setCurrentUser((prev) =>
-      isSameClientUserProfile(prev, nextUser) ? prev : nextUser
-    );
+    setCurrentUser((prev) => (isSameClientUserProfile(prev, nextUser) ? prev : nextUser));
   }, [initialUser]);
 
   const refreshUser = useCallback(async () => {

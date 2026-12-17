@@ -47,9 +47,7 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
   const [phone, setPhone] = useState(defaults.phone);
   const [roleId, setRoleId] = useState(defaults.roleId);
   const [positionCompany, setPositionCompany] = useState(defaults.positionCompany);
-  const [status, setStatus] = useState<"INITIAL" | "ACTIVE" | "INACTIVE">(
-    defaults.status
-  );
+  const [status, setStatus] = useState<"INITIAL" | "ACTIVE" | "INACTIVE">(defaults.status);
   const [password, setPassword] = useState("");
   const [avatar, setAvatar] = useState(defaults.avatar);
 
@@ -126,9 +124,7 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        {mode === "create"
-          ? "Tạo tài khoản quản trị"
-          : "Chỉnh sửa tài khoản quản trị"}
+        {mode === "create" ? "Tạo tài khoản quản trị" : "Chỉnh sửa tài khoản quản trị"}
       </h1>
 
       <form
@@ -171,9 +167,7 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Số điện thoại
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Số điện thoại</label>
             <input
               type="text"
               value={phone}
@@ -184,9 +178,7 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Nhóm quyền
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Nhóm quyền</label>
             <select
               value={roleId}
               onChange={(e) => setRoleId(e.target.value)}
@@ -202,9 +194,7 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Chức vụ
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Chức vụ</label>
             <input
               type="text"
               value={positionCompany}
@@ -215,16 +205,10 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Trạng thái
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Trạng thái</label>
             <select
               value={status}
-              onChange={(e) =>
-                setStatus(
-                  e.target.value as "INITIAL" | "ACTIVE" | "INACTIVE"
-                )
-              }
+              onChange={(e) => setStatus(e.target.value as "INITIAL" | "ACTIVE" | "INACTIVE")}
               className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
             >
               <option value="ACTIVE">Hoạt động</option>
@@ -255,11 +239,7 @@ export function AdminAccountForm({ mode, initialData }: AdminAccountFormProps) {
           </div>
         </div>
 
-        <ImageUploadBox
-          label="Ảnh đại diện"
-          value={avatar}
-          onChange={setAvatar}
-        />
+        <ImageUploadBox label="Ảnh đại diện" value={avatar} onChange={setAvatar} />
 
         <div className="flex flex-wrap items-center gap-4 pt-2">
           <button

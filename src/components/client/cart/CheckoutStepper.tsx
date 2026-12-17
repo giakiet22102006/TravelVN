@@ -48,9 +48,7 @@ export function CheckoutStepper({ step, onSelectStep }: CheckoutStepperProps) {
                 >
                   {isCompleted ? <Check className="w-4 h-4" /> : s.step}
                 </span>
-                <span className="text-[13.5px] font-bold truncate">
-                  {s.label}
-                </span>
+                <span className="text-[13.5px] font-bold truncate">{s.label}</span>
               </button>
             </li>
           );

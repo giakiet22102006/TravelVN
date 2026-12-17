@@ -48,10 +48,7 @@ export default async function NewsPage({
         </div>
       }
     >
-      <NewsListClient
-        initialResult={initialResult}
-        initialQueryKey={apiParams.toString()}
-      />
+      <NewsListClient initialResult={initialResult} initialQueryKey={apiParams.toString()} />
     </Suspense>
   );
 }

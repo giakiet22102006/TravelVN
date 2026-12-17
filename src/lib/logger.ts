@@ -52,18 +52,12 @@ function redactObject(
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(input)) {
-    result[key] = SENSITIVE_KEY_REGEX.test(key)
-      ? REDACTED
-      : redactRecursive(val, seen, depth + 1);
+    result[key] = SENSITIVE_KEY_REGEX.test(key) ? REDACTED : redactRecursive(val, seen, depth + 1);
   }
   return result;
 }
 
-function redactRecursive(
-  value: unknown,
-  seen: WeakSet<object>,
-  depth: number
-): unknown {
+function redactRecursive(value: unknown, seen: WeakSet<object>, depth: number): unknown {
   if (value === null || value === undefined) {
     return value;
   }
@@ -149,12 +143,7 @@ function safeStringify(entry: LogEntry): string {
   });
 }
 
-function emit(
-  level: LogLevel,
-  message: string,
-  context?: LogContext,
-  error?: unknown
-): void {
+function emit(level: LogLevel, message: string, context?: LogContext, error?: unknown): void {
   const serializedError = serializeError(error);
   const redactedContext =
     context && Object.keys(context).length > 0
@@ -200,10 +189,7 @@ export const logger: Logger = {
  * Create a scoped logger that automatically binds requestId (and optional
  * base context) to every structured log line for cross-service correlation.
  */
-export function withRequestContext(
-  requestId: string,
-  baseContext?: LogContext
-): Logger {
+export function withRequestContext(requestId: string, baseContext?: LogContext): Logger {
   const mergeContext = (context?: LogContext): LogContext => ({
     ...baseContext,
     ...context,

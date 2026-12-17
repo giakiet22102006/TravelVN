@@ -11,12 +11,7 @@ import {
   readSseResponse,
   resolveFabPositionClass,
 } from "./assistantHelpers";
-import {
-  INITIAL_MESSAGE,
-  STORAGE_MESSAGES_KEY,
-  STORAGE_OPEN_KEY,
-  type ChatMessage,
-} from "./types";
+import { INITIAL_MESSAGE, STORAGE_MESSAGES_KEY, STORAGE_OPEN_KEY, type ChatMessage } from "./types";
 
 export function useAiAssistantChat() {
   const pathname = usePathname() || "/";
@@ -95,10 +90,7 @@ export function useAiAssistantChat() {
   useEffect(() => {
     if (!hydrated || loading) return;
     try {
-      window.sessionStorage.setItem(
-        STORAGE_MESSAGES_KEY,
-        JSON.stringify(messages.slice(-20))
-      );
+      window.sessionStorage.setItem(STORAGE_MESSAGES_KEY, JSON.stringify(messages.slice(-20)));
     } catch {
       // Ignore quota errors
     }
@@ -161,10 +153,7 @@ export function useAiAssistantChat() {
     });
   }
 
-  async function consumeSseResponse(
-    res: Response,
-    botId: string
-  ): Promise<boolean> {
+  async function consumeSseResponse(res: Response, botId: string): Promise<boolean> {
     return readSseResponse(res, (eventName, payload) => {
       if (eventName === "status" && typeof payload.label === "string") {
         setStatusLabel(payload.label);
@@ -265,12 +254,8 @@ export function useAiAssistantChat() {
       const assistantMsg: ChatMessage = {
         id: botId,
         role: "assistant",
-        content: res.ok
-          ? data.reply
-          : data.message || "Xin lỗi, mình chưa thể trả lời lúc này.",
-        tours: Array.isArray(data.recommendedTours)
-          ? data.recommendedTours
-          : undefined,
+        content: res.ok ? data.reply : data.message || "Xin lỗi, mình chưa thể trả lời lúc này.",
+        tours: Array.isArray(data.recommendedTours) ? data.recommendedTours : undefined,
         source: data.source,
       };
       setMessages((prev) => [...prev, assistantMsg]);

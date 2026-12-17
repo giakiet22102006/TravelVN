@@ -10,11 +10,7 @@ const nunitoSans = Nunito_Sans({
   variable: "--font-nunito-sans",
 });
 
-export default function AdminRootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={`${nunitoSans.variable} font-nunito-sans bg-admin-bg text-admin-text min-h-screen`}

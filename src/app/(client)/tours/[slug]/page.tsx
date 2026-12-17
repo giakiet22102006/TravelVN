@@ -6,9 +6,10 @@ import { TourDetailClient } from "@/components/client/TourDetailClient";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app"
-).replace(/\/$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app").replace(
+  /\/$/,
+  ""
+);
 
 function buildSeoDescription(raw: string | null | undefined, fallback: string): string {
   const cleaned = (raw || fallback).replace(/\s+/g, " ").trim();
@@ -31,9 +32,7 @@ export async function generateMetadata({
   const ogTitle = `${data.tour.name} | VN.TRAVEL`;
   const description = buildSeoDescription(data.tour.information, data.tour.name);
   const url = `${SITE_URL}/tours/${encodeURIComponent(data.tour.slug)}`;
-  const images = data.tour.avatar
-    ? [{ url: data.tour.avatar, alt: data.tour.name }]
-    : [];
+  const images = data.tour.avatar ? [{ url: data.tour.avatar, alt: data.tour.name }] : [];
 
   return {
     title: data.tour.name,
@@ -49,11 +48,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function TourDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function TourDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const data = await getClientTourBySlug(slug);
 
@@ -63,8 +58,7 @@ export default async function TourDetailPage({
 
   const { tour } = data;
   const tourUrl = `${SITE_URL}/tours/${encodeURIComponent(tour.slug)}`;
-  const displayPrice =
-    tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
+  const displayPrice = tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
   const description = buildSeoDescription(tour.information, tour.name);
 
   const breadcrumbItems = [
@@ -111,9 +105,7 @@ export default async function TourDetailPage({
       price: displayPrice,
       priceCurrency: "VND",
       availability:
-        tour.stockAdult > 0
-          ? "https://schema.org/InStock"
-          : "https://schema.org/SoldOut",
+        tour.stockAdult > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
       url: tourUrl,
     },
   };
@@ -143,10 +135,7 @@ export default async function TourDetailPage({
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdText }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText }} />
       <TourDetailClient
         tour={data.tour}
         relatedTours={data.relatedTours}

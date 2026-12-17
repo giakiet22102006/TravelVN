@@ -11,18 +11,12 @@ interface TravelerCardProps {
   onDelete: (traveler: SavedTravelerItem) => void;
 }
 
-export function TravelerCard({
-  traveler: t,
-  onEdit,
-  onDelete,
-}: TravelerCardProps) {
+export function TravelerCard({ traveler: t, onEdit, onDelete }: TravelerCardProps) {
   return (
     <div className="bg-white rounded-[16px] border border-subtle p-5 shadow-sm flex flex-col justify-between gap-4">
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="text-[16px] font-bold text-ink break-words">
-            {t.fullName}
-          </h3>
+          <h3 className="text-[16px] font-bold text-ink break-words">{t.fullName}</h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-client-soft border border-client-border text-client-primary">
               {TIER_LABELS[t.defaultTier]}

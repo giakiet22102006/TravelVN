@@ -74,15 +74,10 @@ export function ReviewStatsHeader({
                 key={row.star}
                 type="button"
                 onClick={() =>
-                  onFilterRating(
-                    ratingFilter === starStr ? "" : starStr,
-                    verifiedOnly
-                  )
+                  onFilterRating(ratingFilter === starStr ? "" : starStr, verifiedOnly)
                 }
                 className={`w-full flex items-center gap-2.5 text-[12px] py-0.5 rounded hover:bg-white/70 transition-colors tabular-nums ${
-                  ratingFilter === starStr
-                    ? "font-bold text-client-primary"
-                    : "text-ink-muted"
+                  ratingFilter === starStr ? "font-bold text-client-primary" : "text-ink-muted"
                 }`}
               >
                 <span className="w-11 text-left inline-flex items-center gap-1">
@@ -95,9 +90,7 @@ export function ReviewStatsHeader({
                     style={{ width: `${row.pct}%` }}
                   />
                 </div>
-                <span className="w-8 text-right font-semibold tabular-nums">
-                  {row.count}
-                </span>
+                <span className="w-8 text-right font-semibold tabular-nums">{row.count}</span>
               </button>
             );
           })}
@@ -116,9 +109,7 @@ export function ReviewStatsHeader({
             </div>
             {aiSummary && (
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white border border-client-border text-client-primary">
-                {aiSummary.source === "gemini"
-                  ? "Gemini AI"
-                  : "Smart NLP Summary"}
+                {aiSummary.source === "gemini" ? "Gemini AI" : "Smart NLP Summary"}
               </span>
             )}
           </div>
@@ -163,9 +154,7 @@ export function ReviewStatsHeader({
                 <div className="rounded-[8px] bg-white/90 border border-client-border px-3 py-2 text-[12px] text-ink-muted flex items-start gap-1.5">
                   <Lightbulb className="w-4 h-4 shrink-0 text-client-primary mt-0.5" />
                   <div>
-                    <span className="font-bold text-client-primary">
-                      Mẹo từ AI:{" "}
-                    </span>
+                    <span className="font-bold text-client-primary">Mẹo từ AI: </span>
                     {aiSummary.tips}
                   </div>
                 </div>
@@ -173,9 +162,8 @@ export function ReviewStatsHeader({
             </div>
           ) : (
             <p className="text-[13px] text-ink-muted leading-relaxed">
-              Tour này chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ trải
-              nghiệm để hệ thống AI tổng hợp góc nhìn khách quan cho những du
-              khách tiếp theo!
+              Tour này chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ trải nghiệm để hệ thống
+              AI tổng hợp góc nhìn khách quan cho những du khách tiếp theo!
             </p>
           )}
         </div>

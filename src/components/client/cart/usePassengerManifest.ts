@@ -20,9 +20,7 @@ export function usePassengerManifest({
   onClearPassengerError,
 }: UsePassengerManifestParams) {
   const [saveTravelers, setSaveTravelers] = useState(false);
-  const [slotQuickFillHints, setSlotQuickFillHints] = useState<
-    Record<string, string>
-  >({});
+  const [slotQuickFillHints, setSlotQuickFillHints] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!currentUserId) {
@@ -31,10 +29,7 @@ export function usePassengerManifest({
     }
   }, [currentUserId]);
 
-  const passengerSlots = useMemo(
-    () => buildPassengerSlots(checkedItems),
-    [checkedItems]
-  );
+  const passengerSlots = useMemo(() => buildPassengerSlots(checkedItems), [checkedItems]);
 
   const [passengers, setPassengers] = useState<OrderPassengerInput[]>([]);
 
@@ -63,14 +58,8 @@ export function usePassengerManifest({
     });
   }
 
-  function updatePassengerField(
-    index: number,
-    field: keyof OrderPassengerInput,
-    value: string
-  ) {
-    setPassengers((prev) =>
-      prev.map((p, idx) => (idx === index ? { ...p, [field]: value } : p))
-    );
+  function updatePassengerField(index: number, field: keyof OrderPassengerInput, value: string) {
+    setPassengers((prev) => prev.map((p, idx) => (idx === index ? { ...p, [field]: value } : p)));
     onClearPassengerError();
     if (field === "fullName" || field === "birthDate") {
       clearSlotQuickFillHint(passengerSlots[index]?.key);
@@ -80,9 +69,7 @@ export function usePassengerManifest({
   function quickFillFirstPassenger() {
     const trimmed = fullName.trim();
     if (!trimmed || passengers.length === 0) return;
-    setPassengers((prev) =>
-      prev.map((p, idx) => (idx === 0 ? { ...p, fullName: trimmed } : p))
-    );
+    setPassengers((prev) => prev.map((p, idx) => (idx === 0 ? { ...p, fullName: trimmed } : p)));
     onClearPassengerError();
     clearSlotQuickFillHint(passengerSlots[0]?.key);
   }
@@ -110,7 +97,8 @@ export function usePassengerManifest({
     setSlotQuickFillHints((prev) => {
       const next = { ...prev };
       if (traveler.defaultTier !== slot.tier) {
-        next[slot.key] = `Hành khách mặc định hạng ${TIER_LABELS[traveler.defaultTier]}, hệ thống giữ nguyên hạng vé ${TIER_LABELS[slot.tier]} theo suất đã chọn.`;
+        next[slot.key] =
+          `Hành khách mặc định hạng ${TIER_LABELS[traveler.defaultTier]}, hệ thống giữ nguyên hạng vé ${TIER_LABELS[slot.tier]} theo suất đã chọn.`;
       } else {
         delete next[slot.key];
       }

@@ -39,11 +39,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json({
       message: "Đã đăng xuất khỏi tất cả thiết bị thành công!",
     });
-    response.cookies.set(
-      ADMIN_TOKEN_COOKIE,
-      "",
-      buildCookieOptions(0, isHttpsRequest(req))
-    );
+    response.cookies.set(ADMIN_TOKEN_COOKIE, "", buildCookieOptions(0, isHttpsRequest(req)));
     return response;
   } catch (error) {
     logger.error("POST /api/admin/profile/logout-all error:", error);

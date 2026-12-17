@@ -13,14 +13,9 @@ import {
 } from "@/components/admin/hooks/useAdminBulkAction";
 import { CategoriesFilterBar } from "@/components/admin/categories/CategoriesFilterBar";
 import { CategoriesTable } from "@/components/admin/categories/CategoriesTable";
-import type {
-  CategoryRow,
-  CreatorOption,
-} from "@/components/admin/categories/types";
+import type { CategoryRow, CreatorOption } from "@/components/admin/categories/types";
 
-function getCategoryDeleteDescription(
-  confirmState: AdminDeleteConfirmState
-): string {
+function getCategoryDeleteDescription(confirmState: AdminDeleteConfirmState): string {
   if (confirmState?.kind === "one") {
     return `Bạn có chắc muốn xóa danh mục "${confirmState.name}"?`;
   }
@@ -56,13 +51,8 @@ export default function AdminCategoriesPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const {
-    selectedIds,
-    isAllSelected,
-    toggleAll,
-    toggleOne,
-    clearSelection,
-  } = useAdminSelection(items);
+  const { selectedIds, isAllSelected, toggleAll, toggleOne, clearSelection } =
+    useAdminSelection(items);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -112,20 +102,9 @@ export default function AdminCategoriesPage() {
     } finally {
       setLoading(false);
     }
-  }, [
-    page,
-    status,
-    createdById,
-    startDate,
-    endDate,
-    debouncedSearch,
-    clearSelection,
-  ]);
+  }, [page, status, createdById, startDate, endDate, debouncedSearch, clearSelection]);
 
-  const deleteCategoryEndpoint = useCallback(
-    (id: string) => `/api/admin/categories/${id}`,
-    []
-  );
+  const deleteCategoryEndpoint = useCallback((id: string) => `/api/admin/categories/${id}`, []);
 
   const {
     bulkAction,
@@ -158,9 +137,7 @@ export default function AdminCategoriesPage() {
   }, [canView, fetchCategories]);
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Quản lý danh mục" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Quản lý danh mục" />;
   }
 
   function resetFilters() {
@@ -179,9 +156,7 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        Quản lý danh mục
-      </h1>
+      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Quản lý danh mục</h1>
 
       <AdminListAlerts
         notice={notice}

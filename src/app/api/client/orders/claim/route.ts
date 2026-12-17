@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
-import {
-  CLIENT_USER_SELECT,
-  getCurrentUser,
-  toClientUserPublic,
-} from "@/lib/client-auth";
+import { CLIENT_USER_SELECT, getCurrentUser, toClientUserPublic } from "@/lib/client-auth";
 import { attachClientSessionCookie } from "@/lib/oauth";
 import { grantWelcomeBonusTx } from "@/lib/loyalty";
 import {
@@ -15,11 +11,7 @@ import {
   OrderClaimError,
   verifyOrderClaimToken,
 } from "@/lib/order-claim";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 class ClaimRouteError extends Error {
@@ -40,19 +32,13 @@ async function parseClaimRequestBody(
     const raw = await req.json();
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return {
-        error: NextResponse.json(
-          { message: "Dữ liệu yêu cầu không hợp lệ" },
-          { status: 400 }
-        ),
+        error: NextResponse.json({ message: "Dữ liệu yêu cầu không hợp lệ" }, { status: 400 }),
       };
     }
     return { body: raw as Record<string, unknown> };
   } catch {
     return {
-      error: NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      ),
+      error: NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 }),
     };
   }
 }
@@ -62,11 +48,7 @@ async function handleQuickRegisterMode(
   body: Record<string, unknown>
 ): Promise<NextResponse> {
   const ip = getClientIp(req);
-  const rl = await checkRateLimitAsync(
-    `order-claim-quick:${ip}`,
-    10,
-    10 * 60 * 1000
-  );
+  const rl = await checkRateLimitAsync(`order-claim-quick:${ip}`, 10, 10 * 60 * 1000);
   if (!rl.allowed) {
     return rateLimitExceededResponse(
       rl.retryAfterSec,
@@ -74,11 +56,9 @@ async function handleQuickRegisterMode(
     );
   }
 
-  const claimToken =
-    typeof body.claimToken === "string" ? body.claimToken.trim() : "";
+  const claimToken = typeof body.claimToken === "string" ? body.claimToken.trim() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  const fullName =
-    typeof body.fullName === "string" ? body.fullName.trim() : "";
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
 
   const parsed = verifyOrderClaimToken(claimToken);
   if (!parsed) {
@@ -92,16 +72,13 @@ async function handleQuickRegisterMode(
   }
 
   if (password.length < 6) {
-    return NextResponse.json(
-      { message: "Mật khẩu phải có ít nhất 6 ký tự" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Mật khẩu phải có ít nhất 6 ký tự" }, { status: 400 });
   }
 
   const passwordHash = await hashPassword(password);
 
-  const { user, tokenVersion, claimResult, welcomeBonus } =
-    await prisma.$transaction(async (tx) => {
+  const { user, tokenVersion, claimResult, welcomeBonus } = await prisma.$transaction(
+    async (tx) => {
       const targetOrder = await tx.order.findFirst({
         where: { id: parsed.orderId, deleted: false },
         select: {
@@ -136,10 +113,7 @@ async function handleQuickRegisterMode(
       });
 
       if (existingUser) {
-        if (
-          !existingUser.deleted &&
-          existingUser.status === RecordStatus.ACTIVE
-        ) {
+        if (!existingUser.deleted && existingUser.status === RecordStatus.ACTIVE) {
           throw new ClaimRouteError(
             "EMAIL_EXISTS",
             "Email này đã có tài khoản. Vui lòng đăng nhập để lưu đơn hàng.",
@@ -153,8 +127,7 @@ async function handleQuickRegisterMode(
         );
       }
 
-      const resolvedFullName =
-        fullName || targetOrder.fullName || parsed.email.split("@")[0];
+      const resolvedFullName = fullName || targetOrder.fullName || parsed.email.split("@")[0];
 
       const created = await tx.user.create({
         data: {
@@ -189,7 +162,8 @@ async function handleQuickRegisterMode(
         claimResult: claimed,
         welcomeBonus: welcome.points,
       };
-    });
+    }
+  );
 
   const response = NextResponse.json(
     {
@@ -204,24 +178,14 @@ async function handleQuickRegisterMode(
     },
     { status: 201 }
   );
-  return await attachClientSessionCookie(
-    response,
-    user,
-    req,
-    passwordHash,
-    tokenVersion
-  );
+  return await attachClientSessionCookie(response, user, req, passwordHash, tokenVersion);
 }
 
 async function checkManualLinkRateLimit(
   req: NextRequest,
   userId: string
 ): Promise<NextResponse | null> {
-  const userRl = await checkRateLimitAsync(
-    `claim-order-user:${userId}`,
-    5,
-    10 * 60 * 1000
-  );
+  const userRl = await checkRateLimitAsync(`claim-order-user:${userId}`, 5, 10 * 60 * 1000);
   if (!userRl.allowed) {
     return rateLimitExceededResponse(
       userRl.retryAfterSec,
@@ -230,11 +194,7 @@ async function checkManualLinkRateLimit(
   }
 
   const ip = getClientIp(req);
-  const ipRl = await checkRateLimitAsync(
-    `claim-order-ip:${ip}`,
-    20,
-    10 * 60 * 1000
-  );
+  const ipRl = await checkRateLimitAsync(`claim-order-ip:${ip}`, 20, 10 * 60 * 1000);
   if (!ipRl.allowed) {
     return rateLimitExceededResponse(
       ipRl.retryAfterSec,
@@ -254,10 +214,8 @@ async function handleLinkMode(
     return NextResponse.json({ message: "Chưa đăng nhập" }, { status: 401 });
   }
 
-  const claimToken =
-    typeof body.claimToken === "string" ? body.claimToken.trim() : "";
-  const orderCode =
-    typeof body.orderCode === "string" ? body.orderCode.trim() : "";
+  const claimToken = typeof body.claimToken === "string" ? body.claimToken.trim() : "";
+  const orderCode = typeof body.orderCode === "string" ? body.orderCode.trim() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
 
   if (!claimToken) {
@@ -314,8 +272,7 @@ export async function POST(req: NextRequest) {
       return parsed.error!;
     }
 
-    const mode =
-      typeof parsed.body.mode === "string" ? parsed.body.mode.trim() : "";
+    const mode = typeof parsed.body.mode === "string" ? parsed.body.mode.trim() : "";
 
     if (mode === "quick-register") {
       return await handleQuickRegisterMode(req, parsed.body);
@@ -325,10 +282,7 @@ export async function POST(req: NextRequest) {
       return await handleLinkMode(req, parsed.body);
     }
 
-    return NextResponse.json(
-      { message: "Chế độ liên kết đơn hàng không hợp lệ" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Chế độ liên kết đơn hàng không hợp lệ" }, { status: 400 });
   } catch (error) {
     if (error instanceof OrderClaimError) {
       return NextResponse.json(
@@ -342,10 +296,7 @@ export async function POST(req: NextRequest) {
         { status: error.status }
       );
     }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json(
         {
           message: "Thông tin tài khoản hoặc giao dịch điểm đã tồn tại.",
@@ -355,9 +306,6 @@ export async function POST(req: NextRequest) {
       );
     }
     logger.error("POST /api/client/orders/claim error:", error);
-    return NextResponse.json(
-      { message: "Có lỗi xảy ra khi liên kết đơn hàng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Có lỗi xảy ra khi liên kết đơn hàng" }, { status: 500 });
   }
 }

@@ -66,10 +66,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items, total, page, limit });
   } catch (error) {
     logger.error("GET /api/admin/reviews error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách đánh giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách đánh giá" }, { status: 500 });
   }
 }
 
@@ -78,9 +75,7 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const action = String(body.action || "");
 
-    const auth = await requireAdmin(
-      action === "DELETE" ? "review_delete" : "review_edit"
-    );
+    const auth = await requireAdmin(action === "DELETE" ? "review_delete" : "review_edit");
     if (auth.error) return auth.error;
 
     if (action === "REGENERATE_SUMMARY") {
@@ -101,10 +96,7 @@ export async function PATCH(req: NextRequest) {
 
     const ids: string[] = Array.isArray(body.ids) ? body.ids : [];
     if (ids.length === 0) {
-      return NextResponse.json(
-        { message: "Vui lòng chọn ít nhất một đánh giá" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng chọn ít nhất một đánh giá" }, { status: 400 });
     }
 
     const targetReviews = await prisma.review.findMany({
@@ -124,24 +116,16 @@ export async function PATCH(req: NextRequest) {
         data: { deleted: true },
       });
     } else {
-      return NextResponse.json(
-        { message: "Hành động hàng loạt không hợp lệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Hành động hàng loạt không hợp lệ" }, { status: 400 });
     }
 
-    await Promise.all(
-      affectedTourIds.map((tourId) => syncTourReviewStatsAndSummary(tourId))
-    );
+    await Promise.all(affectedTourIds.map((tourId) => syncTourReviewStatsAndSummary(tourId)));
 
     return NextResponse.json({
       message: "Đã cập nhật đánh giá và đồng bộ điểm tour thành công!",
     });
   } catch (error) {
     logger.error("PATCH /api/admin/reviews error:", error);
-    return NextResponse.json(
-      { message: "Lỗi thực hiện thao tác hàng loạt" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi thực hiện thao tác hàng loạt" }, { status: 500 });
   }
 }

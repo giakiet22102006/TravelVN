@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { Award, Loader2, ShoppingBag, Sparkles, X } from "lucide-react";
 import { formatCurrencyVND, formatDateTimeVN } from "@/lib/format";
-import {
-  ORDER_STATUS_BADGE_CLASSES,
-  ORDER_STATUS_LABELS,
-} from "@/lib/permissions";
+import { ORDER_STATUS_BADGE_CLASSES, ORDER_STATUS_LABELS } from "@/lib/permissions";
 import { TIER_BADGE_CLASSES, type Customer360Detail } from "./types";
 
 interface Customer360DrawerProps {
@@ -60,9 +57,7 @@ export function Customer360Drawer({
         <div className="sticky top-0 z-10 px-6 py-4 bg-white border-b border-[#E0E0E0] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Award className="w-5 h-5 text-[#4880FF]" />
-            <h2 className="text-lg font-bold text-[#202224]">
-              Hồ sơ Customer 360
-            </h2>
+            <h2 className="text-lg font-bold text-[#202224]">Hồ sơ Customer 360</h2>
           </div>
           <button
             type="button"
@@ -135,9 +130,7 @@ function Customer360Content({
       {/* Identity & Tier */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-xl font-extrabold text-[#202224]">
-            {customer.fullName}
-          </h3>
+          <h3 className="text-xl font-extrabold text-[#202224]">{customer.fullName}</h3>
           <p className="text-xs text-[#606060] mt-0.5">
             {customer.email}
             {customer.phone ? ` • ${customer.phone}` : ""}
@@ -149,8 +142,7 @@ function Customer360Content({
         </div>
         <span
           className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
-            TIER_BADGE_CLASSES[customer.memberTier.tier] ||
-            TIER_BADGE_CLASSES.BRONZE
+            TIER_BADGE_CLASSES[customer.memberTier.tier] || TIER_BADGE_CLASSES.BRONZE
           }`}
         >
           {customer.memberTier.label}
@@ -160,9 +152,7 @@ function Customer360Content({
       {/* KPI Summary */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl bg-[#F5F6FA] border border-[#E0E0E0] p-3.5">
-          <div className="text-[11px] font-semibold text-[#606060]">
-            Tổng chi tiêu (LTV)
-          </div>
+          <div className="text-[11px] font-semibold text-[#606060]">Tổng chi tiêu (LTV)</div>
           <div className="text-base font-extrabold text-[#202224] mt-1 tabular-nums">
             {formatCurrencyVND(customer.totalSpent)}
           </div>
@@ -171,9 +161,7 @@ function Customer360Content({
           </div>
         </div>
         <div className="rounded-xl bg-[#F5F6FA] border border-[#E0E0E0] p-3.5">
-          <div className="text-[11px] font-semibold text-[#606060]">
-            Điểm khả dụng
-          </div>
+          <div className="text-[11px] font-semibold text-[#606060]">Điểm khả dụng</div>
           <div className="text-base font-extrabold text-[#0F766E] mt-1 tabular-nums">
             {customer.loyaltyPoints.toLocaleString("vi-VN")}
           </div>
@@ -182,9 +170,7 @@ function Customer360Content({
           </div>
         </div>
         <div className="rounded-xl bg-[#F5F6FA] border border-[#E0E0E0] p-3.5">
-          <div className="text-[11px] font-semibold text-[#606060]">
-            Điểm tích lũy hạng
-          </div>
+          <div className="text-[11px] font-semibold text-[#606060]">Điểm tích lũy hạng</div>
           <div className="text-base font-extrabold text-[#4880FF] mt-1 tabular-nums">
             {customer.lifetimePoints.toLocaleString("vi-VN")}
           </div>
@@ -255,9 +241,7 @@ function Customer360Content({
               disabled={adjustingPoints}
               className="h-9 px-4 rounded-lg bg-[#4880FF] hover:bg-[#3a6ce0] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
             >
-              {adjustingPoints && (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              )}
+              {adjustingPoints && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Xác nhận điều chỉnh điểm
             </button>
           </div>
@@ -271,16 +255,11 @@ function Customer360Content({
           <span>Đơn hàng gần đây ({customer.orders.length})</span>
         </h4>
         {customer.orders.length === 0 ? (
-          <p className="text-xs text-[#667479] italic">
-            Khách hàng chưa có đơn đặt tour nào.
-          </p>
+          <p className="text-xs text-[#667479] italic">Khách hàng chưa có đơn đặt tour nào.</p>
         ) : (
           <div className="divide-y divide-[#E0E0E0] rounded-xl border border-[#E0E0E0]">
             {customer.orders.map((ord) => (
-              <div
-                key={ord.id}
-                className="p-3 flex items-center justify-between gap-3 text-xs"
-              >
+              <div key={ord.id} className="p-3 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
                   <Link
                     href={`/admin/orders/edit/${ord.id}`}
@@ -319,20 +298,13 @@ function Customer360Content({
           Lịch sử điểm thưởng ({customer.loyaltyTransactions.length})
         </h4>
         {customer.loyaltyTransactions.length === 0 ? (
-          <p className="text-xs text-[#667479] italic">
-            Chưa có giao dịch điểm thưởng.
-          </p>
+          <p className="text-xs text-[#667479] italic">Chưa có giao dịch điểm thưởng.</p>
         ) : (
           <div className="divide-y divide-[#E0E0E0] rounded-xl border border-[#E0E0E0]">
             {customer.loyaltyTransactions.map((tx) => (
-              <div
-                key={tx.id}
-                className="p-3 flex items-start justify-between gap-3 text-xs"
-              >
+              <div key={tx.id} className="p-3 flex items-start justify-between gap-3 text-xs">
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#202224]">
-                    {tx.description}
-                  </div>
+                  <div className="font-semibold text-[#202224]">{tx.description}</div>
                   <div className="text-[11px] text-[#667479] mt-0.5">
                     {tx.type} • {formatDateTimeVN(tx.createdAt)}
                   </div>

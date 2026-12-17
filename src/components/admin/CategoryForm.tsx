@@ -38,14 +38,7 @@ function buildIndentedOptions(
     if (cat.id === excludeId) continue;
     if ((cat.parentId || null) === parentId) {
       result.push({ id: cat.id, label: `${prefix}${cat.name}` });
-      result.push(
-        ...buildIndentedOptions(
-          categories,
-          cat.id,
-          `${prefix}-- `,
-          excludeId
-        )
-      );
+      result.push(...buildIndentedOptions(categories, cat.id, `${prefix}-- `, excludeId));
     }
   }
   return result;
@@ -56,13 +49,9 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
   const [name, setName] = useState(initialData?.name || "");
   const [parentId, setParentId] = useState(initialData?.parentId || "");
   const [position, setPosition] = useState<number>(initialData?.position || 1);
-  const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(
-    initialData?.status || "ACTIVE"
-  );
+  const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(initialData?.status || "ACTIVE");
   const [avatar, setAvatar] = useState(initialData?.avatar || "");
-  const [description, setDescription] = useState(
-    initialData?.description || ""
-  );
+  const [description, setDescription] = useState(initialData?.description || "");
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -92,12 +81,7 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
     };
   }, []);
 
-  const parentOptions = buildIndentedOptions(
-    categories,
-    null,
-    "",
-    initialData?.id
-  );
+  const parentOptions = buildIndentedOptions(categories, null, "", initialData?.id);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -106,9 +90,7 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
 
     try {
       const endpoint =
-        mode === "create"
-          ? "/api/admin/categories"
-          : `/api/admin/categories/${initialData?.id}`;
+        mode === "create" ? "/api/admin/categories" : `/api/admin/categories/${initialData?.id}`;
       const method = mode === "create" ? "POST" : "PUT";
 
       const res = await fetch(endpoint, {
@@ -171,9 +153,7 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Danh mục cha
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Danh mục cha</label>
             <select
               value={parentId}
               onChange={(e) => setParentId(e.target.value)}
@@ -189,9 +169,7 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Vị trí
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Vị trí</label>
             <input
               type="number"
               min={1}
@@ -202,14 +180,10 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-2">
-              Trạng thái
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-2">Trạng thái</label>
             <select
               value={status}
-              onChange={(e) =>
-                setStatus(e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE")
-              }
+              onChange={(e) => setStatus(e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE")}
               className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
             >
               <option value="ACTIVE">Hoạt động</option>
@@ -218,16 +192,10 @@ export function CategoryForm({ mode, initialData }: CategoryFormProps) {
           </div>
         </div>
 
-        <ImageUploadBox
-          label="Ảnh đại diện"
-          value={avatar}
-          onChange={setAvatar}
-        />
+        <ImageUploadBox label="Ảnh đại diện" value={avatar} onChange={setAvatar} />
 
         <div>
-          <label className="block text-sm font-semibold text-[#606060] mb-2">
-            Mô tả
-          </label>
+          <label className="block text-sm font-semibold text-[#606060] mb-2">Mô tả</label>
           <textarea
             rows={5}
             value={description}

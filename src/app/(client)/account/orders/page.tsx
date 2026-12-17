@@ -11,10 +11,7 @@ import {
   CancelRefundRequestModal,
   UnpaidCancelModal,
 } from "@/components/client/account/orders/OrderCancelModals";
-import {
-  STATUS_TABS,
-  type CustomerOrder,
-} from "@/components/client/account/orders/types";
+import { STATUS_TABS, type CustomerOrder } from "@/components/client/account/orders/types";
 
 export default function CustomerOrdersPage() {
   const { currentUser, refreshUser } = useClientMeta();
@@ -23,11 +20,8 @@ export default function CustomerOrdersPage() {
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [confirmCancelOrder, setConfirmCancelOrder] =
-    useState<CustomerOrder | null>(null);
-  const [cancelReqOrder, setCancelReqOrder] = useState<CustomerOrder | null>(
-    null
-  );
+  const [confirmCancelOrder, setConfirmCancelOrder] = useState<CustomerOrder | null>(null);
+  const [cancelReqOrder, setCancelReqOrder] = useState<CustomerOrder | null>(null);
   const [cancelReqReason, setCancelReqReason] = useState("");
   const [submittingCancelReq, setSubmittingCancelReq] = useState(false);
   const [cancelReqError, setCancelReqError] = useState<string | null>(null);
@@ -51,9 +45,7 @@ export default function CustomerOrdersPage() {
     }
     setLoading(true);
     try {
-      const qs = statusFilter
-        ? `?status=${encodeURIComponent(statusFilter)}`
-        : "";
+      const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
       const res = await fetch(`/api/client/account/orders${qs}`);
       if (!res.ok) {
         setOrders([]);
@@ -92,10 +84,9 @@ export default function CustomerOrdersPage() {
     setCancellingId(order.id);
     setFeedback(null);
     try {
-      const res = await fetch(
-        `/api/client/account/orders/${encodeURIComponent(order.id)}/cancel`,
-        { method: "PATCH" }
-      );
+      const res = await fetch(`/api/client/account/orders/${encodeURIComponent(order.id)}/cancel`, {
+        method: "PATCH",
+      });
       const data = await res.json();
       if (!res.ok) {
         setFeedback({
@@ -201,12 +192,9 @@ export default function CustomerOrdersPage() {
       <div className="max-w-[680px] mx-auto px-4 py-14 text-center">
         <div className="bg-white rounded-[16px] border border-subtle p-8 shadow-sm space-y-4">
           <UserCheck className="w-12 h-12 mx-auto text-client-primary" />
-          <h1 className="text-[22px] font-bold text-ink">
-            Đăng nhập để xem lịch sử đặt tour
-          </h1>
+          <h1 className="text-[22px] font-bold text-ink">Đăng nhập để xem lịch sử đặt tour</h1>
           <p className="text-[14px] text-ink-muted">
-            Theo dõi trạng thái đơn hàng, thông tin thanh toán và lịch khởi hành
-            của riêng bạn.
+            Theo dõi trạng thái đơn hàng, thông tin thanh toán và lịch khởi hành của riêng bạn.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
@@ -229,9 +217,7 @@ export default function CustomerOrdersPage() {
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 py-8 sm:py-10">
-      <h1 className="text-[24px] sm:text-[28px] font-bold text-ink mb-6">
-        Đơn Hàng Của Tôi
-      </h1>
+      <h1 className="text-[24px] sm:text-[28px] font-bold text-ink mb-6">Đơn Hàng Của Tôi</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-4">
@@ -292,12 +278,9 @@ export default function CustomerOrdersPage() {
           ) : orders.length === 0 ? (
             <div className="bg-white rounded-[16px] border border-subtle p-12 text-center shadow-sm">
               <PackageOpen className="w-12 h-12 mx-auto text-ink-muted mb-3" />
-              <p className="text-[16px] font-bold text-ink">
-                Chưa có đơn hàng nào
-              </p>
+              <p className="text-[16px] font-bold text-ink">Chưa có đơn hàng nào</p>
               <p className="text-[13px] text-ink-muted mt-1">
-                Hãy khám phá các hành trình hấp dẫn của VN.TRAVEL để đặt chuyến
-                đi đầu tiên nhé!
+                Hãy khám phá các hành trình hấp dẫn của VN.TRAVEL để đặt chuyến đi đầu tiên nhé!
               </p>
               <Link
                 href="/tours"

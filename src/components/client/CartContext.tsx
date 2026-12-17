@@ -70,26 +70,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Direct Booking mode: setting an active booking replaces any previous draft trip (max 1 active trip)
   const addItem = useCallback((payload: AddToCartPayload): boolean => {
-    const cartKey = buildCartKey(
-      payload.tourId,
-      payload.departureLocation,
-      payload.departureId
-    );
-    const nextAdult = clamp(
-      payload.quantityAdult,
-      0,
-      Math.max(0, payload.stockAdult)
-    );
-    const nextChild = clamp(
-      payload.quantityChild,
-      0,
-      Math.max(0, payload.stockChild)
-    );
-    const nextBaby = clamp(
-      payload.quantityBaby,
-      0,
-      Math.max(0, payload.stockBaby)
-    );
+    const cartKey = buildCartKey(payload.tourId, payload.departureLocation, payload.departureId);
+    const nextAdult = clamp(payload.quantityAdult, 0, Math.max(0, payload.stockAdult));
+    const nextChild = clamp(payload.quantityChild, 0, Math.max(0, payload.stockChild));
+    const nextBaby = clamp(payload.quantityBaby, 0, Math.max(0, payload.stockBaby));
 
     if (nextAdult + nextChild + nextBaby <= 0) {
       return false;
@@ -118,20 +102,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const updateSingleRoomCount = useCallback(
-    (cartKey: string, count: number) => {
-      setItems((prev) =>
-        prev.map((item) => {
-          if (item.cartKey !== cartKey || item.active === false) return item;
-          return {
-            ...item,
-            singleRoomCount: clamp(count, 0, item.quantityAdult),
-          };
-        })
-      );
-    },
-    []
-  );
+  const updateSingleRoomCount = useCallback((cartKey: string, count: number) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.cartKey !== cartKey || item.active === false) return item;
+        return {
+          ...item,
+          singleRoomCount: clamp(count, 0, item.quantityAdult),
+        };
+      })
+    );
+  }, []);
 
   const toggleCheck = useCallback((cartKey: string, checked?: boolean) => {
     setItems((prev) =>
@@ -146,9 +127,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const toggleAll = useCallback((checked: boolean) => {
     setItems((prev) =>
       prev.map((item) =>
-        item.active === false
-          ? { ...item, checked: false }
-          : { ...item, checked }
+        item.active === false ? { ...item, checked: false } : { ...item, checked }
       )
     );
   }, []);
@@ -171,9 +150,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       new Set(
         currentItems
           .map((i) => i.departureId)
-          .filter(
-            (id): id is string => typeof id === "string" && id.trim().length > 0
-          )
+          .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
       )
     );
 
@@ -191,14 +168,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return { changed: false, notices: [] };
       }
       const tourMap = buildValidatedIdMap<CartValidatedTour>(data.tours);
-      const departureMap = buildValidatedIdMap<CartValidatedDeparture>(
-        data?.departures
-      );
-      const summary = reconcileCartItems(
-        itemsRef.current,
-        tourMap,
-        departureMap
-      );
+      const departureMap = buildValidatedIdMap<CartValidatedDeparture>(data?.departures);
+      const summary = reconcileCartItems(itemsRef.current, tourMap, departureMap);
       setItems((prev) => reconcileCartItems(prev, tourMap, departureMap).items);
       return { changed: summary.changed, notices: summary.notices };
     } catch {
@@ -207,10 +178,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const totalItemCount = useMemo(() => items.length, [items]);
-  const checkedSubTotal = useMemo(
-    () => calculateCheckedSubTotal(items),
-    [items]
-  );
+  const checkedSubTotal = useMemo(() => calculateCheckedSubTotal(items), [items]);
 
   const value = useMemo<CartContextValue>(
     () => ({

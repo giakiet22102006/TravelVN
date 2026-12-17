@@ -115,9 +115,7 @@ export default function AdminCouponsPage() {
     setFormError("");
     setSaving(true);
     try {
-      const endpoint = editingId
-        ? `/api/admin/coupons/${editingId}`
-        : "/api/admin/coupons";
+      const endpoint = editingId ? `/api/admin/coupons/${editingId}` : "/api/admin/coupons";
       const res = await fetch(endpoint, {
         method: editingId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -193,9 +191,7 @@ export default function AdminCouponsPage() {
   }
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Quản lý mã giảm giá" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Quản lý mã giảm giá" />;
   }
 
   return (
@@ -207,8 +203,8 @@ export default function AdminCouponsPage() {
             <span>Mã giảm giá &amp; Khuyến mãi</span>
           </h1>
           <p className="text-xs sm:text-sm text-[#606060] mt-1">
-            Quản lý mã ưu đãi động trong PostgreSQL, kiểm soát hạn mức lượt dùng
-            và điều kiện thành viên.
+            Quản lý mã ưu đãi động trong PostgreSQL, kiểm soát hạn mức lượt dùng và điều kiện thành
+            viên.
           </p>
         </div>
 
@@ -227,11 +223,7 @@ export default function AdminCouponsPage() {
       {notice && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setNotice("")} className="text-xs underline">
             Đóng
           </button>
         </div>
@@ -240,11 +232,7 @@ export default function AdminCouponsPage() {
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm font-semibold flex items-center justify-between">
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            className="text-xs underline"
-          >
+          <button type="button" onClick={() => setError("")} className="text-xs underline">
             Đóng
           </button>
         </div>

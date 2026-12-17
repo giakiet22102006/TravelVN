@@ -6,11 +6,7 @@ interface AdminAuthCardProps {
   children: React.ReactNode;
 }
 
-export function AdminAuthCard({
-  title,
-  subtitle,
-  children,
-}: AdminAuthCardProps) {
+export function AdminAuthCard({ title, subtitle, children }: AdminAuthCardProps) {
   return (
     <div className="min-h-screen w-full bg-[#4880FF] relative flex items-center justify-center p-4 overflow-hidden">
       {/* Subtle geometric backdrop accents inspired by Figma Project 2 auth template */}
@@ -22,9 +18,7 @@ export function AdminAuthCard({
           <h1 className="text-[28px] sm:text-[32px] font-bold text-[#202224] tracking-tight">
             {title}
           </h1>
-          <p className="text-[15px] text-[#202224]/75 mt-2 font-semibold">
-            {subtitle}
-          </p>
+          <p className="text-[15px] text-[#202224]/75 mt-2 font-semibold">{subtitle}</p>
         </div>
         {children}
       </div>

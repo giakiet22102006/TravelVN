@@ -3,16 +3,11 @@
 import { useEffect, useState } from "react";
 import type { SavedTravelerItem } from "@/types/ota";
 
-async function parsePaidOrderCount(
-  result: PromiseSettledResult<Response>
-): Promise<number> {
+async function parsePaidOrderCount(result: PromiseSettledResult<Response>): Promise<number> {
   if (result.status !== "fulfilled" || !result.value.ok) return 0;
   try {
     const data = (await result.value.json()) as { paidOrderCount?: unknown };
-    if (
-      typeof data.paidOrderCount === "number" &&
-      Number.isFinite(data.paidOrderCount)
-    ) {
+    if (typeof data.paidOrderCount === "number" && Number.isFinite(data.paidOrderCount)) {
       return Math.max(0, Math.floor(data.paidOrderCount));
     }
     return 0;
@@ -27,9 +22,7 @@ async function parseSavedTravelers(
   if (result.status !== "fulfilled" || !result.value.ok) return [];
   try {
     const data = (await result.value.json()) as { travelers?: unknown };
-    return Array.isArray(data.travelers)
-      ? (data.travelers as SavedTravelerItem[])
-      : [];
+    return Array.isArray(data.travelers) ? (data.travelers as SavedTravelerItem[]) : [];
   } catch {
     return [];
   }

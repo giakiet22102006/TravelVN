@@ -33,10 +33,7 @@ interface QuotedEntry {
   stockBaby: number;
 }
 
-function matchesDeparture(
-  dep: TourDeparturePublic,
-  criteria: QuoteFilterCriteria
-): boolean {
+function matchesDeparture(dep: TourDeparturePublic, criteria: QuoteFilterCriteria): boolean {
   if (criteria.normDepLoc) {
     const dLoc = slugify(dep.departureLocation).replace(/-/g, " ");
     if (!dLoc.includes(criteria.normDepLoc) && !criteria.normDepLoc.includes(dLoc)) {
@@ -53,10 +50,7 @@ function matchesDeparture(
   );
 }
 
-function matchesLegacyTour(
-  tour: AssistantTourContext,
-  criteria: QuoteFilterCriteria
-): boolean {
+function matchesLegacyTour(tour: AssistantTourContext, criteria: QuoteFilterCriteria): boolean {
   if (criteria.normDepLoc) {
     const locs = Array.isArray(tour.locations)
       ? tour.locations.map((l) => slugify(String(l)).replace(/-/g, " "))
@@ -67,9 +61,7 @@ function matchesLegacyTour(
     if (!locMatched) return false;
   }
   if (criteria.monthPrefix) {
-    const dtStr = tour.departureDate
-      ? new Date(tour.departureDate).toISOString().slice(0, 7)
-      : "";
+    const dtStr = tour.departureDate ? new Date(tour.departureDate).toISOString().slice(0, 7) : "";
     if (dtStr !== criteria.monthPrefix) return false;
   }
   return (
@@ -83,33 +75,19 @@ function pickPositiveOrFallback(primary: number, fallback: number): number {
   return primary > 0 ? primary : fallback;
 }
 
-function resolveQuoteUnitPrices(
-  tour: AssistantTourContext,
-  chosenDep: TourDeparturePublic | null
-) {
+function resolveQuoteUnitPrices(tour: AssistantTourContext, chosenDep: TourDeparturePublic | null) {
   if (chosenDep) {
     return {
-      adultUnit: pickPositiveOrFallback(
-        chosenDep.priceNewAdult,
-        chosenDep.priceAdult
-      ),
-      childUnit: pickPositiveOrFallback(
-        chosenDep.priceNewChild,
-        chosenDep.priceChild
-      ),
-      babyUnit: pickPositiveOrFallback(
-        chosenDep.priceNewBaby,
-        chosenDep.priceBaby
-      ),
+      adultUnit: pickPositiveOrFallback(chosenDep.priceNewAdult, chosenDep.priceAdult),
+      childUnit: pickPositiveOrFallback(chosenDep.priceNewChild, chosenDep.priceChild),
+      babyUnit: pickPositiveOrFallback(chosenDep.priceNewBaby, chosenDep.priceBaby),
       surcharge: chosenDep.singleRoomSurcharge,
     };
   }
 
   const adultUnit = pickPositiveOrFallback(tour.priceNewAdult, tour.priceAdult);
   const childUnit =
-    (tour.priceNewChild ?? 0) > 0
-      ? tour.priceNewChild!
-      : Math.round(adultUnit * 0.7);
+    (tour.priceNewChild ?? 0) > 0 ? tour.priceNewChild! : Math.round(adultUnit * 0.7);
   return {
     adultUnit,
     childUnit,
@@ -118,10 +96,7 @@ function resolveQuoteUnitPrices(
   };
 }
 
-function buildQuoteSummary(
-  criteria: PassengerCounts,
-  quoteTotalVND: number
-): string {
+function buildQuoteSummary(criteria: PassengerCounts, quoteTotalVND: number): string {
   const paxParts = [`${criteria.adults} NL`];
   if (criteria.children > 0) paxParts.push(`${criteria.children} TE`);
   if (criteria.babies > 0) paxParts.push(`${criteria.babies} EB`);
@@ -143,23 +118,14 @@ function selectMatchingDeparture(
     return { matched: false, chosenDep: null };
   }
 
-  const upcoming = matchingDeps.find(
-    (d) => new Date(d.departureDate).getTime() >= criteria.nowMs
-  );
+  const upcoming = matchingDeps.find((d) => new Date(d.departureDate).getTime() >= criteria.nowMs);
   return { matched: true, chosenDep: upcoming || matchingDeps[0] };
 }
 
-function resolveDepartureMeta(
-  tour: AssistantTourContext,
-  chosenDep: TourDeparturePublic | null
-) {
+function resolveDepartureMeta(tour: AssistantTourContext, chosenDep: TourDeparturePublic | null) {
   const fallbackLoc =
-    Array.isArray(tour.locations) && tour.locations[0]
-      ? String(tour.locations[0])
-      : "Hà Nội";
-  const tourDateStr = tour.departureDate
-    ? new Date(tour.departureDate).toISOString()
-    : null;
+    Array.isArray(tour.locations) && tour.locations[0] ? String(tour.locations[0]) : "Hà Nội";
+  const tourDateStr = tour.departureDate ? new Date(tour.departureDate).toISOString() : null;
   return {
     depLocation: chosenDep?.departureLocation || fallbackLoc,
     depDateStr: chosenDep?.departureDate ?? tourDateStr,
@@ -177,10 +143,7 @@ function resolveTourQuoteEntry(
   const { matched, chosenDep } = selectMatchingDeparture(tour, criteria);
   if (!matched) return null;
 
-  const { adultUnit, childUnit, babyUnit, surcharge } = resolveQuoteUnitPrices(
-    tour,
-    chosenDep
-  );
+  const { adultUnit, childUnit, babyUnit, surcharge } = resolveQuoteUnitPrices(tour, chosenDep);
 
   const quoteTotalVND =
     criteria.adults * adultUnit +
@@ -243,9 +206,7 @@ export function executeFindDeparturesWithQuote(
     children,
     babies,
     singleRooms,
-    normDepLoc: args.departureLocation
-      ? slugify(args.departureLocation).replace(/-/g, " ")
-      : "",
+    normDepLoc: args.departureLocation ? slugify(args.departureLocation).replace(/-/g, " ") : "",
     monthPrefix:
       args.departureMonth && /^\d{4}-\d{2}$/.test(args.departureMonth.trim())
         ? args.departureMonth.trim()
@@ -260,9 +221,7 @@ export function executeFindDeparturesWithQuote(
   }
 
   results.sort(
-    (a, b) =>
-      a.quoteTotalVND - b.quoteTotalVND ||
-      (b.tour.ratingAvg ?? 5) - (a.tour.ratingAvg ?? 5)
+    (a, b) => a.quoteTotalVND - b.quoteTotalVND || (b.tour.ratingAvg ?? 5) - (a.tour.ratingAvg ?? 5)
   );
 
   const limit = Math.min(Math.max(Number(args.limit) || 4, 1), 6);

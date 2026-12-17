@@ -111,9 +111,7 @@ export default function AdminOrdersPage() {
   }, [canView, fetchOrders]);
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Quản lý đơn hàng" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Quản lý đơn hàng" />;
   }
 
   function resetFilters() {
@@ -161,9 +159,7 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        Quản lý đơn hàng
-      </h1>
+      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Quản lý đơn hàng</h1>
 
       <AdminListAlerts
         notice={notice}

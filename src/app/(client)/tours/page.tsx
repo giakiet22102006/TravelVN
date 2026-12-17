@@ -4,9 +4,7 @@ import { ToursCatalogClient } from "@/components/client/ToursCatalogClient";
 
 export const dynamic = "force-dynamic";
 
-function firstParam(
-  raw: string | string[] | undefined
-): string {
+function firstParam(raw: string | string[] | undefined): string {
   if (Array.isArray(raw)) return (raw[0] || "").trim();
   return (raw || "").trim();
 }
@@ -48,9 +46,7 @@ function buildToursApiParams(fields: {
   return apiParams.toString();
 }
 
-function parseToursPageParams(
-  sp: Record<string, string | string[] | undefined>
-) {
+function parseToursPageParams(sp: Record<string, string | string[] | undefined>) {
   const category = firstParam(sp.category);
   const destination = firstParam(sp.destination) || firstParam(sp.keyword);
   const departureLocation = firstParam(sp.departureLocation);
@@ -114,10 +110,7 @@ export default async function ToursPage({
         </div>
       }
     >
-      <ToursCatalogClient
-        initialResult={initialResult}
-        initialQueryKey={initialQueryKey}
-      />
+      <ToursCatalogClient initialResult={initialResult} initialQueryKey={initialQueryKey} />
     </Suspense>
   );
 }

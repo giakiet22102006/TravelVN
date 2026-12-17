@@ -44,9 +44,7 @@ export function SearchAutocompleteBox({
   const containerRef = useRef<HTMLDivElement>(null);
   const cacheRef = useRef<Map<string, SuggestPayload>>(new Map());
 
-  const [destinations, setDestinations] = useState<string[]>(
-    DEFAULT_DESTINATIONS.slice(0, 6)
-  );
+  const [destinations, setDestinations] = useState<string[]>(DEFAULT_DESTINATIONS.slice(0, 6));
   const [tours, setTours] = useState<TourCardData[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -54,10 +52,7 @@ export function SearchAutocompleteBox({
   // Close on outside click
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         onOpenChange(false);
       }
     }
@@ -76,9 +71,7 @@ export function SearchAutocompleteBox({
     const cached = cacheRef.current.get(q);
     if (cached) {
       setDestinations(
-        cached.destinations.length > 0
-          ? cached.destinations
-          : DEFAULT_DESTINATIONS.slice(0, 5)
+        cached.destinations.length > 0 ? cached.destinations : DEFAULT_DESTINATIONS.slice(0, 5)
       );
       setTours(cached.tours);
       setLoading(false);
@@ -91,16 +84,12 @@ export function SearchAutocompleteBox({
 
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(
-          `/api/client/tours/suggest?q=${encodeURIComponent(q)}`
-        );
+        const res = await fetch(`/api/client/tours/suggest?q=${encodeURIComponent(q)}`);
         if (!res.ok) throw new Error("Suggest failed");
         const data = (await res.json()) as Partial<SuggestPayload>;
         if (cancelled) return;
         const nextPayload: SuggestPayload = {
-          destinations: Array.isArray(data.destinations)
-            ? data.destinations
-            : [],
+          destinations: Array.isArray(data.destinations) ? data.destinations : [],
           tours: Array.isArray(data.tours) ? data.tours : [],
         };
         cacheRef.current.set(q, nextPayload);
@@ -108,8 +97,8 @@ export function SearchAutocompleteBox({
           nextPayload.destinations.length > 0
             ? nextPayload.destinations
             : q
-            ? []
-            : DEFAULT_DESTINATIONS.slice(0, 5)
+              ? []
+              : DEFAULT_DESTINATIONS.slice(0, 5)
         );
         setTours(nextPayload.tours);
       } catch {
@@ -213,9 +202,7 @@ export function SearchAutocompleteBox({
             <div>
               <div className="flex items-center gap-1.5 text-[13px] font-bold text-ink mb-2.5">
                 <Flame className="w-4 h-4 text-client-accent" />
-                <span>
-                  {value.trim() ? "Điểm đến gợi ý" : "Địa điểm nổi bật"}
-                </span>
+                <span>{value.trim() ? "Điểm đến gợi ý" : "Địa điểm nổi bật"}</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {destinations.map((place, idx) => {
@@ -248,11 +235,7 @@ export function SearchAutocompleteBox({
 
           {tours.length > 0 && (
             <div
-              className={
-                destinations.length > 0
-                  ? "mt-4 pt-3 border-t border-border-subtle"
-                  : ""
-              }
+              className={destinations.length > 0 ? "mt-4 pt-3 border-t border-border-subtle" : ""}
             >
               <p className="text-[12px] font-semibold text-ink-muted mb-2">
                 {value.trim() ? "Tour phù hợp nhất" : "Tour được quan tâm"}
@@ -261,8 +244,7 @@ export function SearchAutocompleteBox({
                 {tours.map((t, idx) => {
                   const optIdx = destinations.length + idx;
                   const isActive = activeIndex === optIdx;
-                  const displayPrice =
-                    t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
+                  const displayPrice = t.priceNewAdult > 0 ? t.priceNewAdult : t.priceAdult;
                   return (
                     <Link
                       key={t.id}
@@ -291,9 +273,7 @@ export function SearchAutocompleteBox({
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-ink truncate">
-                          {t.name}
-                        </p>
+                        <p className="text-[13px] font-semibold text-ink truncate">{t.name}</p>
                         <div className="mt-0.5 flex items-center justify-between gap-2 text-[12px]">
                           <span className="text-client-accent font-bold tabular-nums">
                             {formatCurrencyVND(displayPrice)}
@@ -313,8 +293,8 @@ export function SearchAutocompleteBox({
 
           {!loading && destinations.length === 0 && tours.length === 0 && (
             <p className="text-[13px] text-ink-muted text-center py-4">
-              Chưa tìm thấy tour hoặc điểm đến khớp &ldquo;{value.trim()}&rdquo;.
-              Bấm Tìm Kiếm để xem tất cả kết quả.
+              Chưa tìm thấy tour hoặc điểm đến khớp &ldquo;{value.trim()}&rdquo;. Bấm Tìm Kiếm để
+              xem tất cả kết quả.
             </p>
           )}
         </div>

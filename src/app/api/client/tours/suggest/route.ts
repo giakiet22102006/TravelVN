@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getClientToursByLookups,
-  suggestToursAndDestinations,
-} from "@/lib/client-data";
+import { getClientToursByLookups, suggestToursAndDestinations } from "@/lib/client-data";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -30,9 +27,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     logger.error("GET /api/client/tours/suggest error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải gợi ý tìm kiếm tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải gợi ý tìm kiếm tour" }, { status: 500 });
   }
 }

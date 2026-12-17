@@ -37,10 +37,7 @@ export function DashboardRevenueChart({
   const plotH = chartH - padT - padB;
 
   const coords = points.map((pt, idx) => {
-    const x =
-      points.length > 1
-        ? padL + (idx / (points.length - 1)) * plotW
-        : padL + plotW / 2;
+    const x = points.length > 1 ? padL + (idx / (points.length - 1)) * plotW : padL + plotW / 2;
     const y = padT + plotH - (pt.revenue / maxRevenue) * plotH;
     return { x, y, pt };
   });
@@ -48,10 +45,7 @@ export function DashboardRevenueChart({
   const linePath =
     coords.length > 0
       ? coords
-          .map(
-            (c, idx) =>
-              `${idx === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`
-          )
+          .map((c, idx) => `${idx === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
           .join(" ")
       : "";
   const areaPath =
@@ -61,22 +55,17 @@ export function DashboardRevenueChart({
 
   const hovered = hoveredIdx !== null ? coords[hoveredIdx] : null;
   const yTicks = [0, 0.25, 0.5, 0.75, 1];
-  const monthOptions =
-    data?.monthOptions || (activeMonth ? [activeMonth] : []);
+  const monthOptions = data?.monthOptions || (activeMonth ? [activeMonth] : []);
 
   return (
     <div className="bg-white rounded-[14px] border border-[#E0E0E0] p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-xl font-bold text-[#202224]">
-            Biểu đồ doanh thu
-          </h2>
+          <h2 className="text-xl font-bold text-[#202224]">Biểu đồ doanh thu</h2>
           {data && (
             <p className="text-xs font-semibold text-[#606060] mt-1">
               Doanh thu thực tế trong tháng:{" "}
-              <span className="text-[#4880FF]">
-                {formatCurrencyVND(data.kpis.monthRevenue)}
-              </span>
+              <span className="text-[#4880FF]">{formatCurrencyVND(data.kpis.monthRevenue)}</span>
             </p>
           )}
         </div>
@@ -110,14 +99,12 @@ export function DashboardRevenueChart({
                 <span>Ngày {hovered.pt.label}</span>
                 <span>•</span>
                 <span>
-                  Doanh thu: {formatCurrencyVND(hovered.pt.revenue)} (
-                  {hovered.pt.orderCount} đơn)
+                  Doanh thu: {formatCurrencyVND(hovered.pt.revenue)} ({hovered.pt.orderCount} đơn)
                 </span>
               </div>
             ) : (
               <span className="text-xs text-[#667479]">
-                Di chuột vào các điểm trên biểu đồ để xem doanh thu chi tiết
-                theo ngày.
+                Di chuột vào các điểm trên biểu đồ để xem doanh thu chi tiết theo ngày.
               </span>
             )}
           </div>
@@ -187,8 +174,7 @@ export function DashboardRevenueChart({
 
             {coords.map((c, idx) => {
               const isHovered = hoveredIdx === idx;
-              const showXTick =
-                idx === 0 || idx === coords.length - 1 || idx % 5 === 0;
+              const showXTick = idx === 0 || idx === coords.length - 1 || idx % 5 === 0;
               return (
                 <g key={c.pt.day}>
                   {showXTick && (

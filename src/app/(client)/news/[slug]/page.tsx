@@ -2,16 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Calendar,
-  Clock,
-  Compass,
-  Eye,
-  Tag,
-  User,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Clock, Compass, Eye, Tag, User } from "lucide-react";
 import { getClientNewsBySlug } from "@/lib/client-data";
 import { formatDateVN } from "@/lib/format";
 import { SmartImage } from "@/components/client/SmartImage";
@@ -20,9 +11,10 @@ import { NewsViewTracker } from "@/components/client/NewsViewTracker";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app"
-).replace(/\/$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://travel-vn-kappa.vercel.app").replace(
+  /\/$/,
+  ""
+);
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=85";
@@ -129,10 +121,7 @@ function renderArticleBlocks(content: string) {
 
     flushBullets(idx);
     blocks.push(
-      <p
-        key={`p-${idx}`}
-        className="my-3.5 text-[15px] sm:text-[16px] text-ink leading-[1.8]"
-      >
+      <p key={`p-${idx}`} className="my-3.5 text-[15px] sm:text-[16px] text-ink leading-[1.8]">
         {renderInlineText(line)}
       </p>
     );
@@ -142,11 +131,7 @@ function renderArticleBlocks(content: string) {
   return blocks;
 }
 
-export default async function NewsDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function NewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const data = await getClientNewsBySlug(slug);
 
@@ -179,10 +164,7 @@ export default async function NewsDetailPage({
 
   return (
     <div className="max-w-[1184px] mx-auto px-4 py-6 sm:py-9">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdText }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText }} />
       <NewsViewTracker slug={article.slug} />
 
       {/* Breadcrumb */}
@@ -198,9 +180,7 @@ export default async function NewsDetailPage({
           Tin tức
         </Link>
         <span>&gt;</span>
-        <span className="text-client-primary font-semibold line-clamp-1">
-          {article.title}
-        </span>
+        <span className="text-client-primary font-semibold line-clamp-1">{article.title}</span>
       </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -236,11 +216,8 @@ export default async function NewsDetailPage({
             <p className="mt-2.5 text-[13px] text-ink-muted inline-flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-client-primary" />
               <span>
-                Biên tập bởi{" "}
-                <strong className="text-ink">
-                  {article.createdBy.fullName}
-                </strong>{" "}
-                — VN.TRAVEL Editorial
+                Biên tập bởi <strong className="text-ink">{article.createdBy.fullName}</strong> —
+                VN.TRAVEL Editorial
               </span>
             </p>
           )}
@@ -278,9 +255,7 @@ export default async function NewsDetailPage({
 
             {article.relatedDestination && (
               <Link
-                href={`/tours?destination=${encodeURIComponent(
-                  article.relatedDestination
-                )}`}
+                href={`/tours?destination=${encodeURIComponent(article.relatedDestination)}`}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-[8px] bg-client-primary hover:bg-client-primary-hover text-white text-[14px] font-semibold transition-colors shadow-sm"
               >
                 <Compass className="w-4 h-4" />
@@ -294,9 +269,7 @@ export default async function NewsDetailPage({
         <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-[116px]">
           {relatedNews.length > 0 && (
             <div className="bg-white rounded-[16px] border border-border-subtle p-5 shadow-sm">
-              <h2 className="text-[18px] font-bold text-ink mb-4">
-                Bài Viết Liên Quan
-              </h2>
+              <h2 className="text-[18px] font-bold text-ink mb-4">Bài Viết Liên Quan</h2>
               <div className="space-y-4">
                 {relatedNews.map((item) => (
                   <Link
@@ -339,17 +312,14 @@ export default async function NewsDetailPage({
               Sẵn sàng lên lịch cho chuyến đi tiếp theo?
             </h3>
             <p className="text-[13px] text-white/90 mt-2 leading-relaxed">
-              Dùng ngay mã <strong className="text-client-sun">GIAM10</strong>{" "}
-              (giảm 10% tối đa 1.000.000đ) hoặc{" "}
-              <strong className="text-client-sun">TOUR2026</strong> khi đặt tour
+              Dùng ngay mã <strong className="text-client-sun">GIAM10</strong> (giảm 10% tối đa
+              1.000.000đ) hoặc <strong className="text-client-sun">TOUR2026</strong> khi đặt tour
               trọn gói tại VN.TRAVEL.
             </p>
             <Link
               href={
                 article.relatedDestination
-                  ? `/tours?destination=${encodeURIComponent(
-                      article.relatedDestination
-                    )}`
+                  ? `/tours?destination=${encodeURIComponent(article.relatedDestination)}`
                   : "/tours"
               }
               className="mt-4 inline-flex items-center justify-center gap-1.5 w-full min-h-[44px] rounded-[10px] bg-white text-client-primary hover:bg-client-sun hover:text-client-deep font-bold text-[14px] transition-colors"
@@ -377,9 +347,7 @@ export default async function NewsDetailPage({
             <Link
               href={
                 article.relatedDestination
-                  ? `/tours?destination=${encodeURIComponent(
-                      article.relatedDestination
-                    )}`
+                  ? `/tours?destination=${encodeURIComponent(article.relatedDestination)}`
                   : "/tours"
               }
               className="text-[14px] font-semibold text-client-primary hover:underline inline-flex items-center gap-1"

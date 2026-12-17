@@ -40,10 +40,7 @@ export function UserEditModal({
         className="bg-white rounded-[14px] border border-[#E0E0E0] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-[#E0E0E0] pb-3">
-          <h2
-            id="user-modal-title"
-            className="text-xl font-bold text-[#202224]"
-          >
+          <h2 id="user-modal-title" className="text-xl font-bold text-[#202224]">
             Chỉnh sửa người dùng
           </h2>
           <button
@@ -122,9 +119,7 @@ export function UserEditModal({
               <select
                 id="user-modal-status"
                 value={values.status}
-                onChange={(e) =>
-                  onChange({ status: e.target.value as UserStatus })
-                }
+                onChange={(e) => onChange({ status: e.target.value as UserStatus })}
                 className="w-full h-11 px-4 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
               >
                 <option value="ACTIVE">Hoạt động</option>

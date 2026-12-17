@@ -36,8 +36,7 @@ export function TourDeparturesManager({
   const [form, setForm] = useState<DepartureFormState>(DEFAULT_DEPARTURE_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [confirmDeleteDep, setConfirmDeleteDep] =
-    useState<DepartureItem | null>(null);
+  const [confirmDeleteDep, setConfirmDeleteDep] = useState<DepartureItem | null>(null);
 
   const loadDepartures = useCallback(async () => {
     setLoading(true);
@@ -52,9 +51,7 @@ export function TourDeparturesManager({
       setDepartures(items);
       onDeparturesChange?.(items.length);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Lỗi tải lịch khởi hành"
-      );
+      setError(err instanceof Error ? err.message : "Lỗi tải lịch khởi hành");
     } finally {
       setLoading(false);
     }
@@ -148,10 +145,9 @@ export function TourDeparturesManager({
     setError("");
     setNotice("");
     try {
-      const res = await fetch(
-        `/api/admin/tours/${tourId}/departures/${dep.id}`,
-        { method: "DELETE" }
-      );
+      const res = await fetch(`/api/admin/tours/${tourId}/departures/${dep.id}`, {
+        method: "DELETE",
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.message || "Không thể xóa lịch khởi hành");
@@ -175,13 +171,12 @@ export function TourDeparturesManager({
           <h2 className="text-lg font-bold text-[#202224] flex items-center gap-2">
             <Calendar className="w-5 h-5 text-[#4880FF]" />
             <span>
-              Quản lý Lịch khởi hành &amp; Giá theo ngày{" "}
-              {tourCode ? `(${tourCode})` : ""}
+              Quản lý Lịch khởi hành &amp; Giá theo ngày {tourCode ? `(${tourCode})` : ""}
             </span>
           </h2>
           <p className="text-xs text-[#606060] mt-1">
-            Mọi thay đổi ở đây tự động đồng bộ giá thấp nhất, ngày khởi hành
-            gần nhất và tổng số chỗ lên Tour cha.
+            Mọi thay đổi ở đây tự động đồng bộ giá thấp nhất, ngày khởi hành gần nhất và tổng số chỗ
+            lên Tour cha.
           </p>
         </div>
 

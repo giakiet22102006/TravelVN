@@ -44,8 +44,7 @@ export function OrderClaimBanner({
           <Award className="w-5 h-5 text-status-success shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="text-[15px] font-bold text-status-success">
-              Đã lưu đơn {orderCode} &amp; cộng +{WELCOME_BONUS_POINTS} điểm
-              thưởng!
+              Đã lưu đơn {orderCode} &amp; cộng +{WELCOME_BONUS_POINTS} điểm thưởng!
             </p>
             <p className="text-[13px] text-ink">
               {claimSuccess.orderPointsAwarded > 0
@@ -84,14 +83,12 @@ export function OrderClaimBanner({
         <Gift className="w-5 h-5 text-client-primary shrink-0 mt-0.5" />
         <div className="space-y-1">
           <h2 className="text-[15px] sm:text-[16px] font-bold text-client-primary">
-            Tạo mật khẩu lưu đơn {orderCode} &amp; nhận ngay +
-            {WELCOME_BONUS_POINTS} điểm thưởng ={" "}
+            Tạo mật khẩu lưu đơn {orderCode} &amp; nhận ngay +{WELCOME_BONUS_POINTS} điểm thưởng ={" "}
             {formatCurrencyVND(WELCOME_BONUS_POINTS * POINT_VALUE_VND)}
           </h2>
           <p className="text-[12.5px] text-ink-muted">
-            Email liên kết: <strong className="text-ink">{orderEmail}</strong>.
-            Chỉ cần tạo mật khẩu 1 lần để lưu đơn này vào tài khoản, xem
-            e-Voucher mọi lúc và tích điểm hoàn tiền.
+            Email liên kết: <strong className="text-ink">{orderEmail}</strong>. Chỉ cần tạo mật khẩu
+            1 lần để lưu đơn này vào tài khoản, xem e-Voucher mọi lúc và tích điểm hoàn tiền.
           </p>
         </div>
       </div>

@@ -95,8 +95,7 @@ const executeToursQueryCached = unstable_cache(
       const allMatching = await prisma.tour.findMany({
         where,
         select: { ...CLIENT_TOUR_SELECT, information: hasTextFilter },
-        orderBy:
-          ORDER_BY_MAP[q.sort] ?? [{ position: "asc" }, { createdAt: "desc" }],
+        orderBy: ORDER_BY_MAP[q.sort] ?? [{ position: "asc" }, { createdAt: "desc" }],
       });
 
       const filtered = applyPostFilters(allMatching as QueryableTourRow[], q);
@@ -117,8 +116,7 @@ const executeToursQueryCached = unstable_cache(
     const tours = await prisma.tour.findMany({
       where,
       select: CLIENT_TOUR_SELECT,
-      orderBy:
-        ORDER_BY_MAP[q.sort] ?? [{ position: "asc" }, { createdAt: "desc" }],
+      orderBy: ORDER_BY_MAP[q.sort] ?? [{ position: "asc" }, { createdAt: "desc" }],
       skip: (effectivePage - 1) * q.limit,
       take: q.limit,
     });
@@ -193,14 +191,10 @@ export async function suggestToursAndDestinations(query: string, limit = 6) {
   const normQ = normalizeVietnameseText(q);
 
   const matchedDestinations = normQ
-    ? popularDestinations.filter((d) =>
-        normalizeVietnameseText(d).includes(normQ)
-      )
+    ? popularDestinations.filter((d) => normalizeVietnameseText(d).includes(normQ))
     : popularDestinations.slice(0, 5);
 
-  const matchedTours = normQ
-    ? allTours.filter((t) => matchesSearchTerm(t, q))
-    : allTours;
+  const matchedTours = normQ ? allTours.filter((t) => matchesSearchTerm(t, q)) : allTours;
 
   return {
     destinations: matchedDestinations.slice(0, 5),
@@ -208,16 +202,15 @@ export async function suggestToursAndDestinations(query: string, limit = 6) {
   };
 }
 
-export async function getClientToursByLookups(input: {
-  slugs?: string[];
-  ids?: string[];
-}) {
-  const slugs = Array.from(
-    new Set((input.slugs ?? []).map((s) => s.trim()).filter(Boolean))
-  ).slice(0, 20);
-  const ids = Array.from(
-    new Set((input.ids ?? []).map((s) => s.trim()).filter(Boolean))
-  ).slice(0, 20);
+export async function getClientToursByLookups(input: { slugs?: string[]; ids?: string[] }) {
+  const slugs = Array.from(new Set((input.slugs ?? []).map((s) => s.trim()).filter(Boolean))).slice(
+    0,
+    20
+  );
+  const ids = Array.from(new Set((input.ids ?? []).map((s) => s.trim()).filter(Boolean))).slice(
+    0,
+    20
+  );
 
   if (slugs.length === 0 && ids.length === 0) return [];
 
@@ -237,12 +230,8 @@ export async function getClientToursByLookups(input: {
   const serialized = rows.map(serializeTourDates);
   if (slugs.length > 0) {
     const bySlug = new Map(serialized.map((t) => [t.slug, t]));
-    return slugs
-      .map((s) => bySlug.get(s))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    return slugs.map((s) => bySlug.get(s)).filter((t): t is NonNullable<typeof t> => Boolean(t));
   }
   const byId = new Map(serialized.map((t) => [t.id, t]));
-  return ids
-    .map((id) => byId.get(id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  return ids.map((id) => byId.get(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
 }

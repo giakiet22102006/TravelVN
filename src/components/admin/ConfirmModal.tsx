@@ -63,17 +63,12 @@ export function ConfirmModal({
           <div className="flex items-center gap-3">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                tone === "danger"
-                  ? "bg-red-50 text-[#EF3826]"
-                  : "bg-[#4880FF]/10 text-[#4880FF]"
+                tone === "danger" ? "bg-red-50 text-[#EF3826]" : "bg-[#4880FF]/10 text-[#4880FF]"
               }`}
             >
               <AlertTriangle className="w-5 h-5" />
             </div>
-            <h2
-              id="confirm-modal-title"
-              className="text-base font-bold text-[#202224]"
-            >
+            <h2 id="confirm-modal-title" className="text-base font-bold text-[#202224]">
               {title}
             </h2>
           </div>

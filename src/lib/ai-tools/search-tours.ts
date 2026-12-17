@@ -12,15 +12,10 @@ function getDiscountRatio(tour: AssistantTourContext): number {
   return (tour.priceAdult - tour.priceNewAdult) / tour.priceAdult;
 }
 
-function matchesDepartureLocation(
-  tour: AssistantTourContext,
-  depNorm: string
-): boolean {
+function matchesDepartureLocation(tour: AssistantTourContext, depNorm: string): boolean {
   const depLocs =
     tour.departures && tour.departures.length > 0
-      ? tour.departures.map((d) =>
-          slugify(d.departureLocation).replace(/-/g, " ")
-        )
+      ? tour.departures.map((d) => slugify(d.departureLocation).replace(/-/g, " "))
       : Array.isArray(tour.locations)
         ? tour.locations.map((l) => slugify(String(l)).replace(/-/g, " "))
         : [];
@@ -43,8 +38,7 @@ function sortSearchResults(
   if (sortBy === "rating-desc") {
     tours.sort(
       (a, b) =>
-        (b.ratingAvg ?? 5) - (a.ratingAvg ?? 5) ||
-        (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+        (b.ratingAvg ?? 5) - (a.ratingAvg ?? 5) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
     );
     return;
   }
@@ -92,8 +86,7 @@ export function executeSearchTours(
 
   if (args.dealOnly) {
     filtered = filtered.filter(
-      (t) =>
-        t.priceAdult > 0 && t.priceNewAdult > 0 && t.priceNewAdult < t.priceAdult
+      (t) => t.priceAdult > 0 && t.priceNewAdult > 0 && t.priceNewAdult < t.priceAdult
     );
   }
 
@@ -113,9 +106,7 @@ export function executeSearchTours(
       originalPriceVND: t.priceAdult,
       duration: t.time,
       vehicle: t.vehicle || "",
-      departures: Array.isArray(t.locations)
-        ? t.locations.map((x) => String(x))
-        : [],
+      departures: Array.isArray(t.locations) ? t.locations.map((x) => String(x)) : [],
       ratingAvg: t.ratingAvg ?? 5,
       reviewCount: t.reviewCount ?? 0,
     })),

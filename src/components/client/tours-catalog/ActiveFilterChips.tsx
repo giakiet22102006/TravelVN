@@ -9,10 +9,7 @@ interface ActiveFilterChipsProps {
   onResetAll: () => void;
 }
 
-export function ActiveFilterChips({
-  chips,
-  onResetAll,
-}: ActiveFilterChipsProps) {
+export function ActiveFilterChips({ chips, onResetAll }: ActiveFilterChipsProps) {
   if (chips.length === 0) return null;
 
   return (

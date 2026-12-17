@@ -26,29 +26,15 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/rate-limit";
 import { buildCspHeader, resolveRequestId, validateCsrfOrigin } from "@/middleware";
-import {
-  logger,
-  redactSensitiveData,
-  redactUrlSecrets,
-  withRequestContext,
-} from "@/lib/logger";
-import {
-  getUptimeSeconds,
-  isShuttingDown,
-  markShuttingDown,
-} from "@/lib/runtime-state";
+import { logger, redactSensitiveData, redactUrlSecrets, withRequestContext } from "@/lib/logger";
+import { getUptimeSeconds, isShuttingDown, markShuttingDown } from "@/lib/runtime-state";
 import { redactAuditMeta, recordAuditLog } from "@/lib/audit";
-import {
-  MAX_IMAGE_UPLOAD_BYTES,
-  MAX_IMAGE_UPLOAD_LABEL,
-} from "@/lib/upload-limits";
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_LABEL } from "@/lib/upload-limits";
 import { StorageService, detectSafeImageType } from "@/lib/storage";
 import { prisma } from "@/lib/prisma";
 
-const STRONG_CLIENT_SECRET =
-  "client-super-strong-secret-9f8e7d6c5b4a3210987654321abcdef";
-const STRONG_ADMIN_SECRET =
-  "admin-super-strong-secret-1a2b3c4d5e6f7890abcdef1234567890";
+const STRONG_CLIENT_SECRET = "client-super-strong-secret-9f8e7d6c5b4a3210987654321abcdef";
+const STRONG_ADMIN_SECRET = "admin-super-strong-secret-1a2b3c4d5e6f7890abcdef1234567890";
 
 function withEnv(
   overrides: Record<string, string | undefined>,
@@ -157,8 +143,7 @@ describe("JWT cryptographic domain separation & tokenVersion", () => {
         NODE_ENV: "production",
         NEXT_PHASE: undefined,
         JWT_SECRET: STRONG_CLIENT_SECRET,
-        ADMIN_JWT_SECRET:
-          "completely-different-rotated-admin-secret-0000111122223333",
+        ADMIN_JWT_SECRET: "completely-different-rotated-admin-secret-0000111122223333",
       },
       async () => {
         expect(await verifyAdminToken(tokenSignedWithOldSecret)).toBeNull();
@@ -196,9 +181,9 @@ describe("JWT cryptographic domain separation & tokenVersion", () => {
         ADMIN_JWT_SECRET: undefined,
       },
       async () => {
-        await expect(
-          signClientToken({ sub: "u1", email: "a@b.com" })
-        ).rejects.toThrow(/JWT_SECRET must be set/);
+        await expect(signClientToken({ sub: "u1", email: "a@b.com" })).rejects.toThrow(
+          /JWT_SECRET must be set/
+        );
       }
     );
 
@@ -210,9 +195,9 @@ describe("JWT cryptographic domain separation & tokenVersion", () => {
         ADMIN_JWT_SECRET: "placeholder-admin-secret-not-allowed-in-prod",
       },
       async () => {
-        await expect(
-          signAdminToken({ sub: "a1", email: "a@b.com" })
-        ).rejects.toThrow(/ADMIN_JWT_SECRET/);
+        await expect(signAdminToken({ sub: "a1", email: "a@b.com" })).rejects.toThrow(
+          /ADMIN_JWT_SECRET/
+        );
       }
     );
   });
@@ -253,12 +238,8 @@ describe("Environment Zod fail-fast validation (src/lib/env.ts)", () => {
     expect(MIN_PRODUCTION_SECRET_LENGTH).toBe(32);
     expect(isWeakSecret(undefined)).toBe(true);
     expect(isWeakSecret("too-short-secret")).toBe(true);
-    expect(isWeakSecret("replace-with-strong-random-secret-value-1234")).toBe(
-      true
-    );
-    expect(isWeakSecret("ci-build-placeholder-secret-at-least-32-chars")).toBe(
-      true
-    );
+    expect(isWeakSecret("replace-with-strong-random-secret-value-1234")).toBe(true);
+    expect(isWeakSecret("ci-build-placeholder-secret-at-least-32-chars")).toBe(true);
     expect(isWeakSecret("dev-local-secret-0123456789abcdef01234567")).toBe(true);
     expect(isWeakSecret(STRONG_CLIENT_SECRET)).toBe(false);
   });
@@ -276,7 +257,9 @@ describe("Environment Zod fail-fast validation (src/lib/env.ts)", () => {
       NEXT_PHASE: "phase-production-build",
       JWT_SECRET: "ci-build-placeholder-secret-at-least-32-chars",
     });
-    expect(isStrictProductionRuntime({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })).toBe(false);
+    expect(
+      isStrictProductionRuntime({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })
+    ).toBe(false);
     expect(buildPhase.ok).toBe(true);
 
     const prodWeakOptional = validateEnv({
@@ -327,9 +310,7 @@ describe("Rate limiter IPv6 /64 normalization & Upstash REST pipeline", () => {
       "2001:db8:85a3:0::/64"
     );
     expect(normalizeClientIp("2001:db8:85a3::1")).toBe("2001:db8:85a3:0::/64");
-    expect(normalizeClientIp("[2001:db8:85a3::99]:44321")).toBe(
-      "2001:db8:85a3:0::/64"
-    );
+    expect(normalizeClientIp("[2001:db8:85a3::99]:44321")).toBe("2001:db8:85a3:0::/64");
     expect(normalizeClientIp("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
     expect(normalizeClientIp("::1")).toBe("::1");
     expect(normalizeClientIp("::ffff:192.0.2.128")).toBe("192.0.2.128");
@@ -358,10 +339,10 @@ describe("Rate limiter IPv6 /64 normalization & Upstash REST pipeline", () => {
 
   it("sends Upstash REST single-pipeline [INCR, PEXPIRE NX, PTTL] and enforces limit", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([{ result: 2 }, { result: 1 }, { result: 45_000 }]),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
+      new Response(JSON.stringify([{ result: 2 }, { result: 1 }, { result: 45_000 }]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -389,10 +370,10 @@ describe("Rate limiter IPv6 /64 normalization & Upstash REST pipeline", () => {
 
   it("handles missing/negative PTTL by falling back to windowMs when blocked", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([{ result: 6 }, { result: 0 }, { result: -1 }]),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
+      new Response(JSON.stringify([{ result: 6 }, { result: 0 }, { result: -1 }]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -562,29 +543,23 @@ describe("Middleware CSRF origin validation & request ID propagation", () => {
   });
 
   it("preserves safe request IDs and generates UUIDs for missing or unsafe values", () => {
-    expect(
-      resolveRequestId(new Headers({ "x-request-id": "req-abc_123.45" }))
-    ).toBe("req-abc_123.45");
-    expect(
-      resolveRequestId(new Headers({ "x-vercel-id": "sin1::abc123-def456" }))
-    ).toBe("sin1::abc123-def456");
+    expect(resolveRequestId(new Headers({ "x-request-id": "req-abc_123.45" }))).toBe(
+      "req-abc_123.45"
+    );
+    expect(resolveRequestId(new Headers({ "x-vercel-id": "sin1::abc123-def456" }))).toBe(
+      "sin1::abc123-def456"
+    );
 
     const generated1 = resolveRequestId(
       new Headers({ "x-request-id": "bad value <script>alert(1)</script>" })
     );
-    const generatedShort = resolveRequestId(
-      new Headers({ "x-request-id": "ab" })
-    );
+    const generatedShort = resolveRequestId(new Headers({ "x-request-id": "ab" }));
     const generated2 = resolveRequestId(new Headers());
-    expect(generated1).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    );
+    expect(generated1).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     expect(generatedShort).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     );
-    expect(generated2).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    );
+    expect(generated2).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
   });
 
   it("allows Origin matching x-forwarded-host/proto and NEXT_PUBLIC_APP_URL", async () => {
@@ -636,15 +611,11 @@ describe("Middleware CSRF origin validation & request ID propagation", () => {
 describe("Structured logger redaction & request context", () => {
   it("redacts URL query secrets, credentials/DSNs, and Bearer tokens", () => {
     expect(
-      redactUrlSecrets(
-        "https://api.example.com/cb?code=oauth123&token=secretTok&safe=ok"
-      )
-    ).toBe(
-      "https://api.example.com/cb?code=[REDACTED]&token=[REDACTED]&safe=ok"
+      redactUrlSecrets("https://api.example.com/cb?code=oauth123&token=secretTok&safe=ok")
+    ).toBe("https://api.example.com/cb?code=[REDACTED]&token=[REDACTED]&safe=ok");
+    expect(redactUrlSecrets("postgresql://admin:s3cr3t@db.internal:5432/travelvn")).toBe(
+      "postgresql://[REDACTED]@db.internal:5432/travelvn"
     );
-    expect(
-      redactUrlSecrets("postgresql://admin:s3cr3t@db.internal:5432/travelvn")
-    ).toBe("postgresql://[REDACTED]@db.internal:5432/travelvn");
     expect(redactUrlSecrets("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9")).toBe(
       "Authorization: Bearer [REDACTED]"
     );
@@ -668,25 +639,15 @@ describe("Structured logger redaction & request context", () => {
     }) as Record<string, unknown>;
 
     expect(redacted.password).toBe("[REDACTED]");
-    expect((redacted.nested as Record<string, unknown>).apiKey).toBe(
-      "[REDACTED]"
-    );
-    expect((redacted.nested as Record<string, unknown>).otpCode).toBe(
-      "[REDACTED]"
-    );
-    expect((redacted.nested as Record<string, unknown>).cookie).toBe(
-      "[REDACTED]"
-    );
-    expect((redacted.nested as Record<string, unknown>).note).toBe(
-      "Bearer [REDACTED]"
-    );
+    expect((redacted.nested as Record<string, unknown>).apiKey).toBe("[REDACTED]");
+    expect((redacted.nested as Record<string, unknown>).otpCode).toBe("[REDACTED]");
+    expect((redacted.nested as Record<string, unknown>).cookie).toBe("[REDACTED]");
+    expect((redacted.nested as Record<string, unknown>).note).toBe("Bearer [REDACTED]");
     expect(redacted.when).toBe("2026-06-01T00:00:00.000Z");
     expect((redacted.err as Record<string, unknown>).message).toBe(
       "Failed https://[REDACTED]@host/path?secret=[REDACTED]"
     );
-    expect((redacted.circular as Record<string, unknown>).self).toBe(
-      "[Circular]"
-    );
+    expect((redacted.circular as Record<string, unknown>).self).toBe("[Circular]");
   });
 
   it("binds requestId via withRequestContext and emits JSON payloads safely", () => {
@@ -714,9 +675,7 @@ describe("Structured logger redaction & request context", () => {
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
     const errorPayload = JSON.parse(String(errorSpy.mock.calls[0][0]));
-    expect(errorPayload.error.message).toBe(
-      "postgres://[REDACTED]@localhost/db"
-    );
+    expect(errorPayload.error.message).toBe("postgres://[REDACTED]@localhost/db");
   });
 });
 
@@ -762,9 +721,7 @@ describe("Runtime state & Audit metadata redaction", () => {
     expect(meta.newPassword).toBe("[REDACTED]");
     expect(meta.resetToken).toBe("[REDACTED]");
     expect(meta.otp).toBe("[REDACTED]");
-    expect((meta.nested as Record<string, unknown>).clientSecret).toBe(
-      "[REDACTED]"
-    );
+    expect((meta.nested as Record<string, unknown>).clientSecret).toBe("[REDACTED]");
     expect((meta.nested as Record<string, unknown>).safeField).toBe("kept");
     expect((meta.nested as Record<string, unknown>).big).toBe("99");
     expect(String(meta.longText).endsWith("...[truncated]")).toBe(true);
@@ -862,39 +819,34 @@ describe("Image upload limits & magic-byte validation", () => {
     const fakeFile = new File(["<svg></svg>"], "evil.svg", {
       type: "image/jpeg",
     });
-    await expect(
-      StorageService.uploadImage(fakeFile, Buffer.from("<svg></svg>"))
-    ).rejects.toThrow("UNSUPPORTED_IMAGE_TYPE");
+    await expect(StorageService.uploadImage(fakeFile, Buffer.from("<svg></svg>"))).rejects.toThrow(
+      "UNSUPPORTED_IMAGE_TYPE"
+    );
   });
 
   it("streams verified images through Cloudinary adapter when CLOUDINARY_URL is configured", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ secure_url: "https://res.cloudinary.com/demo/img.png" }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
+      new Response(JSON.stringify({ secure_url: "https://res.cloudinary.com/demo/img.png" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const pngBuf = Buffer.from([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
-    ]);
+    const pngBuf = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
     const file = new File([pngBuf], "photo.png", { type: "image/png" });
 
-    await withEnv(
-      { CLOUDINARY_URL: "cloudinary://myKey:mySecret@myCloud" },
-      async () => {
-        const res = await StorageService.uploadImage(file, pngBuf);
-        expect(res).toEqual({
-          url: "https://res.cloudinary.com/demo/img.png",
-          provider: "cloudinary",
-        });
-        expect(fetchMock).toHaveBeenCalledWith(
-          "https://api.cloudinary.com/v1_1/myCloud/image/upload",
-          expect.objectContaining({ method: "POST" })
-        );
-      }
-    );
+    await withEnv({ CLOUDINARY_URL: "cloudinary://myKey:mySecret@myCloud" }, async () => {
+      const res = await StorageService.uploadImage(file, pngBuf);
+      expect(res).toEqual({
+        url: "https://res.cloudinary.com/demo/img.png",
+        provider: "cloudinary",
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://api.cloudinary.com/v1_1/myCloud/image/upload",
+        expect.objectContaining({ method: "POST" })
+      );
+    });
   });
 
   it("throws when Cloudinary returns a non-2xx error response", async () => {
@@ -903,19 +855,14 @@ describe("Image upload limits & magic-byte validation", () => {
       vi.fn().mockResolvedValueOnce(new Response("Quota exceeded", { status: 429 }))
     );
 
-    const pngBuf = Buffer.from([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
-    ]);
+    const pngBuf = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
     const file = new File([pngBuf], "photo.png", { type: "image/png" });
 
-    await withEnv(
-      { CLOUDINARY_URL: "cloudinary://myKey:mySecret@myCloud" },
-      async () => {
-        await expect(StorageService.uploadImage(file, pngBuf)).rejects.toThrow(
-          /Cloudinary upload failed/
-        );
-      }
-    );
+    await withEnv({ CLOUDINARY_URL: "cloudinary://myKey:mySecret@myCloud" }, async () => {
+      await expect(StorageService.uploadImage(file, pngBuf)).rejects.toThrow(
+        /Cloudinary upload failed/
+      );
+    });
   });
 
   it("falls back to inline base64 data URI when local filesystem is read-only", async () => {

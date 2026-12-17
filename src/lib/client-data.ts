@@ -19,8 +19,4 @@ export {
   getClientToursByLookups,
 } from "@/lib/client-data/tours-query";
 export { getClientTourBySlug } from "@/lib/client-data/tours-detail";
-export {
-  getHomeHotNews,
-  queryClientNews,
-  getClientNewsBySlug,
-} from "@/lib/client-data/news";
+export { getHomeHotNews, queryClientNews, getClientNewsBySlug } from "@/lib/client-data/news";

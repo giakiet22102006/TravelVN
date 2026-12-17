@@ -36,8 +36,7 @@ export function useCartCheckout() {
   const [syncNotices, setSyncNotices] = useState<string[]>([]);
   const didSyncRef = useRef(false);
 
-  const { paidOrderCount, loyaltyLoaded, savedTravelers } =
-    useMemberCheckoutMeta(currentUser?.id);
+  const { paidOrderCount, loyaltyLoaded, savedTravelers } = useMemberCheckoutMeta(currentUser?.id);
 
   useEffect(() => {
     if (!hydrated || didSyncRef.current) return;
@@ -77,16 +76,12 @@ export function useCartCheckout() {
     companyAddress: "",
     invoiceEmail: "",
   });
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethodType>("BANK_TRANSFER");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("BANK_TRANSFER");
   const [agreedTerms, setAgreedTerms] = useState(false);
 
-  const updateVatInvoiceField = useCallback(
-    (field: keyof VatInvoiceInput, value: string) => {
-      setVatInvoice((prev) => ({ ...prev, [field]: value }));
-    },
-    []
-  );
+  const updateVatInvoiceField = useCallback((field: keyof VatInvoiceInput, value: string) => {
+    setVatInvoice((prev) => ({ ...prev, [field]: value }));
+  }, []);
 
   const fullNameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
@@ -102,8 +97,7 @@ export function useCartCheckout() {
   const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [createdOrder, setCreatedOrder] =
-    useState<CreatedOrderResponse | null>(null);
+  const [createdOrder, setCreatedOrder] = useState<CreatedOrderResponse | null>(null);
   const refreshedPaidOrderRef = useRef<string | null>(null);
 
   const polling = usePaymentStatusPolling({
@@ -125,19 +119,12 @@ export function useCartCheckout() {
     [items]
   );
 
-  const selectableItems = useMemo(
-    () => items.filter((item) => item.active !== false),
-    [items]
-  );
+  const selectableItems = useMemo(() => items.filter((item) => item.active !== false), [items]);
 
-  const allChecked =
-    selectableItems.length > 0 &&
-    checkedItems.length === selectableItems.length;
+  const allChecked = selectableItems.length > 0 && checkedItems.length === selectableItems.length;
 
   const clearFieldError = useCallback((field: keyof CheckoutFieldErrors) => {
-    setFieldErrors((prev) =>
-      prev[field] ? { ...prev, [field]: undefined } : prev
-    );
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
   }, []);
 
   const clearPassengerError = useCallback(() => {
@@ -169,12 +156,7 @@ export function useCartCheckout() {
   }
 
   function validateStep2(): boolean {
-    const nextErrors = validateContactAndPassengers(
-      fullName,
-      phone,
-      email,
-      manifest.passengers
-    );
+    const nextErrors = validateContactAndPassengers(fullName, phone, email, manifest.passengers);
 
     if (requestVatInvoice) {
       const companyName = vatInvoice.companyName.trim();
@@ -184,8 +166,7 @@ export function useCartCheckout() {
       if (companyName.length < 2) {
         nextErrors.vatInvoice = "Vui lòng nhập tên công ty hợp lệ (tối thiểu 2 ký tự).";
       } else if (!/^[0-9]{10}(-[0-9]{3})?$/.test(taxCode)) {
-        nextErrors.vatInvoice =
-          "Mã số thuế không hợp lệ (gồm 10 số hoặc định dạng 10 số-3 số).";
+        nextErrors.vatInvoice = "Mã số thuế không hợp lệ (gồm 10 số hoặc định dạng 10 số-3 số).";
       } else if (companyAddress.length < 5) {
         nextErrors.vatInvoice = "Vui lòng nhập đầy đủ địa chỉ đăng ký kinh doanh.";
       } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invoiceEmail)) {
@@ -274,12 +255,9 @@ export function useCartCheckout() {
     if (!agreedTerms) {
       setFieldErrors((prev) => ({
         ...prev,
-        agreedTerms:
-          "Vui lòng đồng ý với Điều khoản đặt tour và Chính sách hoàn hủy.",
+        agreedTerms: "Vui lòng đồng ý với Điều khoản đặt tour và Chính sách hoàn hủy.",
       }));
-      setSubmitError(
-        "Vui lòng xác nhận đồng ý với Điều khoản đặt tour trước khi hoàn tất."
-      );
+      setSubmitError("Vui lòng xác nhận đồng ý với Điều khoản đặt tour trước khi hoàn tất.");
       return;
     }
 
@@ -307,9 +285,7 @@ export function useCartCheckout() {
         order?: CreatedOrderResponse;
       };
       if (!res.ok || !data.order) {
-        setSubmitError(
-          data.message || "Không thể tạo đơn hàng, vui lòng thử lại."
-        );
+        setSubmitError(data.message || "Không thể tạo đơn hàng, vui lòng thử lại.");
         return;
       }
 
@@ -323,10 +299,7 @@ export function useCartCheckout() {
       clearCheckedItems();
       couponAndLoyalty.clearCoupon();
       couponAndLoyalty.resetPointsRedemption();
-      if (
-        currentUser &&
-        ((data.order.pointsRedeemed ?? 0) > 0 || redeemedOnSubmit > 0)
-      ) {
+      if (currentUser && ((data.order.pointsRedeemed ?? 0) > 0 || redeemedOnSubmit > 0)) {
         void refreshUser();
       }
       window.scrollTo({ top: 0, behavior: "smooth" });

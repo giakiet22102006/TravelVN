@@ -9,8 +9,7 @@ export const TRAVELVN_POLICIES: readonly PolicySection[] = [
   {
     id: "cancellation",
     title: "Chính sách hoàn, hủy và đổi lịch khởi hành",
-    summary:
-      "Áp dụng theo số ngày thông báo trước ngày khởi hành chính thức của tour.",
+    summary: "Áp dụng theo số ngày thông báo trước ngày khởi hành chính thức của tour.",
     rules: [
       "Hủy trước ngày khởi hành từ 15 ngày trở lên: Hoàn 100% tiền cọc (hoặc hỗ trợ đổi ngày khởi hành miễn phí).",
       "Hủy trước ngày khởi hành từ 7 đến 14 ngày: Phí hủy 30% tổng giá trị tour.",
@@ -33,8 +32,7 @@ export const TRAVELVN_POLICIES: readonly PolicySection[] = [
   {
     id: "booking",
     title: "Quy định đặt tour và giữ chỗ",
-    summary:
-      "Cung cấp đầy đủ thông tin hành khách theo từng nhóm tuổi để giữ chỗ chính xác.",
+    summary: "Cung cấp đầy đủ thông tin hành khách theo từng nhóm tuổi để giữ chỗ chính xác.",
     rules: [
       "Khách hàng cần cung cấp họ tên, số điện thoại liên hệ và số lượng hành khách theo độ tuổi: Người lớn, Trẻ em, Em bé.",
       "Có thể áp dụng mã giảm giá tại trang Giỏ hàng (/cart) trước khi xác nhận đặt tour.",

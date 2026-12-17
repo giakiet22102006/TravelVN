@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  OrderStatus,
-  PaymentStatus,
-  RecordStatus,
-  RefundStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentStatus, RecordStatus, RefundStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { computeMemberTier } from "@/lib/loyalty";
@@ -12,10 +7,7 @@ import { USER_PUBLIC_SELECT } from "@/lib/permissions";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(["user_view", "user_edit"]);
     if (auth.error) return auth.error;
@@ -32,10 +24,7 @@ export async function GET(
     });
 
     if (!user) {
-      return NextResponse.json(
-        { message: "Không tìm thấy người dùng" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy người dùng" }, { status: 404 });
     }
 
     const paidWhere = {
@@ -46,48 +35,47 @@ export async function GET(
       refundStatus: { not: RefundStatus.REFUNDED },
     };
 
-    const [paidAgg, paidOrderCount, orders, loyaltyTransactions] =
-      await Promise.all([
-        prisma.order.aggregate({
-          where: paidWhere,
-          _sum: { total: true },
-        }),
-        prisma.order.count({ where: paidWhere }),
-        prisma.order.findMany({
-          where: { userId: id, deleted: false },
-          orderBy: { createdAt: "desc" },
-          take: 10,
-          select: {
-            id: true,
-            code: true,
-            total: true,
-            status: true,
-            paymentStatus: true,
-            refundStatus: true,
-            createdAt: true,
-            items: {
-              select: {
-                id: true,
-                name: true,
-                departureDate: true,
-              },
+    const [paidAgg, paidOrderCount, orders, loyaltyTransactions] = await Promise.all([
+      prisma.order.aggregate({
+        where: paidWhere,
+        _sum: { total: true },
+      }),
+      prisma.order.count({ where: paidWhere }),
+      prisma.order.findMany({
+        where: { userId: id, deleted: false },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          code: true,
+          total: true,
+          status: true,
+          paymentStatus: true,
+          refundStatus: true,
+          createdAt: true,
+          items: {
+            select: {
+              id: true,
+              name: true,
+              departureDate: true,
             },
           },
-        }),
-        prisma.loyaltyTransaction.findMany({
-          where: { userId: id },
-          orderBy: { createdAt: "desc" },
-          take: 20,
-          select: {
-            id: true,
-            type: true,
-            points: true,
-            description: true,
-            orderId: true,
-            createdAt: true,
-          },
-        }),
-      ]);
+        },
+      }),
+      prisma.loyaltyTransaction.findMany({
+        where: { userId: id },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: {
+          id: true,
+          type: true,
+          points: true,
+          description: true,
+          orderId: true,
+          createdAt: true,
+        },
+      }),
+    ]);
 
     const memberTier = computeMemberTier(user.lifetimePoints);
     const totalSpent = paidAgg._sum.total ?? 0;
@@ -104,17 +92,11 @@ export async function GET(
     });
   } catch (error) {
     logger.error("GET /api/admin/users/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin người dùng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin người dùng" }, { status: 500 });
   }
 }
 
-function resolveRecordStatus(
-  raw: unknown,
-  fallback: RecordStatus
-): RecordStatus {
+function resolveRecordStatus(raw: unknown, fallback: RecordStatus): RecordStatus {
   return Object.values(RecordStatus).includes(raw as RecordStatus)
     ? (raw as RecordStatus)
     : fallback;
@@ -124,10 +106,7 @@ function optionalTrimmed(raw: unknown): string | null {
   return raw ? String(raw).trim() : null;
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("user_edit");
     if (auth.error) return auth.error;
@@ -137,21 +116,17 @@ export async function PUT(
       where: { id, deleted: false },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy người dùng" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy người dùng" }, { status: 404 });
     }
 
     const body = (await req.json()) as Record<string, unknown>;
     const fullName = String(body.fullName || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
 
     if (!fullName || !email) {
-      return NextResponse.json(
-        { message: "Họ tên và Email không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Họ tên và Email không được để trống" }, { status: 400 });
     }
 
     const emailTaken = await prisma.user.findFirst({
@@ -167,8 +142,7 @@ export async function PUT(
 
     const status = resolveRecordStatus(body.status, existing.status);
     const isLockingUser =
-      status === RecordStatus.INACTIVE &&
-      existing.status !== RecordStatus.INACTIVE;
+      status === RecordStatus.INACTIVE && existing.status !== RecordStatus.INACTIVE;
 
     const item = await prisma.user.update({
       where: { id },
@@ -211,17 +185,11 @@ export async function PUT(
     });
   } catch (error) {
     logger.error("PUT /api/admin/users/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật người dùng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật người dùng" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("user_edit");
     if (auth.error) return auth.error;
@@ -232,10 +200,7 @@ export async function DELETE(
       select: { id: true },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy người dùng" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy người dùng" }, { status: 404 });
     }
 
     await prisma.user.update({
@@ -261,9 +226,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Xóa người dùng thành công!" });
   } catch (error) {
     logger.error("DELETE /api/admin/users/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa người dùng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa người dùng" }, { status: 500 });
   }
 }

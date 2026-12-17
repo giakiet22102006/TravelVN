@@ -2,15 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  FileText,
-  Loader2,
-  Plane,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, FileText, Loader2, Plane, Sparkles } from "lucide-react";
 import { BankTransferInfoBox } from "@/components/client/BankTransferInfoBox";
 import { formatCurrencyVND, formatDateVN } from "@/lib/format";
 import { OrderClaimBanner } from "./OrderClaimBanner";
@@ -49,10 +41,8 @@ function getConfirmationHeaderCopy(
     return {
       iconClass: "bg-status-success-bg text-status-success",
       title: "Thanh Toán & Xác Nhận Thành Công!",
-      subtitle:
-        "Hệ thống đã ghi nhận thanh toán và xuất e-Voucher điện tử cho hành trình của bạn.",
-      badgeClass:
-        "bg-status-success-bg border-status-success-border text-status-success",
+      subtitle: "Hệ thống đã ghi nhận thanh toán và xuất e-Voucher điện tử cho hành trình của bạn.",
+      badgeClass: "bg-status-success-bg border-status-success-border text-status-success",
       badgeText: "Đã thanh toán",
     };
   }
@@ -64,8 +54,7 @@ function getConfirmationHeaderCopy(
         refundStatus === "REFUND_REQUIRED"
           ? "Thanh toán đến sau khi hết hạn giữ chỗ. Bộ phận CSKH VN.TRAVEL đã tiếp nhận yêu cầu hoàn tiền cho bạn."
           : "Thời gian giữ chỗ 15 phút đã kết thúc và số chỗ đã được hoàn trả.",
-      badgeClass:
-        "bg-status-danger-bg border-status-danger-border text-status-danger",
+      badgeClass: "bg-status-danger-bg border-status-danger-border text-status-danger",
       badgeText: "Đã hủy",
     };
   }
@@ -74,8 +63,7 @@ function getConfirmationHeaderCopy(
     title: "Đặt Tour Thành Công!",
     subtitle:
       "Cảm ơn bạn đã đặt tour tại VN.TRAVEL. Vui lòng hoàn tất thanh toán để kích hoạt e-Voucher tự động.",
-    badgeClass:
-      "bg-status-warn-bg border-status-warn-border text-status-warn",
+    badgeClass: "bg-status-warn-bg border-status-warn-border text-status-warn",
     badgeText: "Chờ thanh toán",
   };
 }
@@ -100,8 +88,8 @@ function PendingPaymentInstructions({
       )}
       {order.paymentMethod === "MOMO" && (
         <div className="mt-4 bg-status-warn-bg border border-status-warn-border rounded-[12px] p-4 text-[13px] text-status-warn">
-          Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng liên hệ
-          CSKH để chuyển sang Chuyển khoản VietQR hoặc tiền mặt cho đơn{" "}
+          Phương thức Ví MoMo đã ngừng hỗ trợ thanh toán mới. Vui lòng liên hệ CSKH để chuyển sang
+          Chuyển khoản VietQR hoặc tiền mặt cho đơn{" "}
           <strong className="tabular-nums">{order.code}</strong>.
         </div>
       )}
@@ -114,8 +102,8 @@ function PendingPaymentInstructions({
               <span>Chế độ kiểm thử thanh toán (Sandbox Webhook)</span>
             </p>
             <p className="text-ink-muted text-[12px] mt-0.5">
-              Bấm nút bên cạnh để giả lập ngân hàng gửi Webhook ký HMAC xác nhận
-              thanh toán ngay lập tức.
+              Bấm nút bên cạnh để giả lập ngân hàng gửi Webhook ký HMAC xác nhận thanh toán ngay lập
+              tức.
             </p>
           </div>
           <button
@@ -131,9 +119,7 @@ function PendingPaymentInstructions({
       )}
 
       {sandboxNotice && (
-        <p className="mt-2 text-[12px] text-status-danger font-medium">
-          {sandboxNotice}
-        </p>
+        <p className="mt-2 text-[12px] text-status-danger font-medium">{sandboxNotice}</p>
       )}
     </>
   );
@@ -158,9 +144,7 @@ function OrderSummaryDetailsGrid({ order }: { order: CreatedOrderResponse }) {
       )}
       <div>
         <span className="text-ink-muted">Phương thức thanh toán:</span>{" "}
-        <strong className="text-ink">
-          {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-        </strong>
+        <strong className="text-ink">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</strong>
       </div>
       {(order.discount ?? 0) > 0 && (
         <div>
@@ -227,13 +211,8 @@ export function OrderConfirmationView({
 }: OrderConfirmationViewProps) {
   const isPaid = order.paymentStatus === "PAID";
   const isCancelled = order.status === "CANCELLED";
-  const isAwaitingOnline =
-    order.status === "INITIAL" && !isPaid && order.paymentMethod !== "CASH";
-  const headerCopy = getConfirmationHeaderCopy(
-    isPaid,
-    isCancelled,
-    order.refundStatus
-  );
+  const isAwaitingOnline = order.status === "INITIAL" && !isPaid && order.paymentMethod !== "CASH";
+  const headerCopy = getConfirmationHeaderCopy(isPaid, isCancelled, order.refundStatus);
 
   const voucherHref = `/orders/${encodeURIComponent(
     order.code
@@ -256,12 +235,8 @@ export function OrderConfirmationView({
             )}
           </div>
 
-          <h1 className="text-[24px] sm:text-[28px] font-bold text-ink">
-            {headerCopy.title}
-          </h1>
-          <p className="text-[14px] text-ink-muted mt-1.5 max-w-[540px]">
-            {headerCopy.subtitle}
-          </p>
+          <h1 className="text-[24px] sm:text-[28px] font-bold text-ink">{headerCopy.title}</h1>
+          <p className="text-[14px] text-ink-muted mt-1.5 max-w-[540px]">{headerCopy.subtitle}</p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-client-soft border border-client-border text-client-primary text-[14px] font-bold tabular-nums">
@@ -287,9 +262,7 @@ export function OrderConfirmationView({
               <Clock className="w-4 h-4 shrink-0" />
               <span>
                 Thời gian giữ chỗ còn lại:{" "}
-                <strong className="text-[15px]">
-                  {formatCountdown(countdownMs)}
-                </strong>
+                <strong className="text-[15px]">{formatCountdown(countdownMs)}</strong>
               </span>
             </div>
           )}
@@ -337,8 +310,7 @@ export function OrderConfirmationView({
                   <strong className="text-ink tabular-nums">
                     {formatDateVN(item.departureDate)}
                   </strong>{" "}
-                  tại{" "}
-                  <strong className="text-ink">{item.departureLocation}</strong>
+                  tại <strong className="text-ink">{item.departureLocation}</strong>
                   {item.departureCode && (
                     <span className="ml-2 text-client-primary font-semibold tabular-nums">
                       ({item.departureCode})
@@ -358,8 +330,7 @@ export function OrderConfirmationView({
               </div>
               <div className="text-right space-y-0.5 shrink-0">
                 <div className="text-client-primary font-semibold tabular-nums">
-                  NL: {item.quantityAdult} | TE: {item.quantityChild} | EB:{" "}
-                  {item.quantityBaby}
+                  NL: {item.quantityAdult} | TE: {item.quantityChild} | EB: {item.quantityBaby}
                 </div>
                 {(item.singleRoomCount || 0) > 0 && (
                   <div className="text-[12px] text-ink-muted tabular-nums">

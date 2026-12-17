@@ -83,9 +83,7 @@ export function ProfileAndPasswordForms({
                 : "bg-status-danger-bg text-status-danger border border-status-danger-border"
             }`}
           >
-            {profileMsg.type === "success" && (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            )}
+            {profileMsg.type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>{profileMsg.text}</span>
           </div>
         )}
@@ -182,11 +180,7 @@ export function ProfileAndPasswordForms({
       >
         <h2 className="text-[18px] font-bold text-ink flex items-center gap-2 pb-3 border-b border-subtle">
           <KeyRound className="w-5 h-5 text-client-primary" />
-          <span>
-            {hasPassword
-              ? "Đổi mật khẩu đăng nhập"
-              : "Thiết lập mật khẩu bổ sung"}
-          </span>
+          <span>{hasPassword ? "Đổi mật khẩu đăng nhập" : "Thiết lập mật khẩu bổ sung"}</span>
         </h2>
 
         {passwordMsg && (

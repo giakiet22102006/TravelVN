@@ -147,9 +147,7 @@ const getClientTourBySlugCached = unstable_cache(
       tour: {
         ...tour,
         departures: tour.departures.map(serializeDeparture),
-        departureDate: tour.departureDate
-          ? tour.departureDate.toISOString()
-          : null,
+        departureDate: tour.departureDate ? tour.departureDate.toISOString() : null,
         createdAt: tour.createdAt.toISOString(),
         updatedAt: tour.updatedAt.toISOString(),
         deletedAt: tour.deletedAt ? tour.deletedAt.toISOString() : null,
@@ -166,6 +164,4 @@ const getClientTourBySlugCached = unstable_cache(
   }
 );
 
-export const getClientTourBySlug = cache(async (slug: string) =>
-  getClientTourBySlugCached(slug)
-);
+export const getClientTourBySlug = cache(async (slug: string) => getClientTourBySlugCached(slug));

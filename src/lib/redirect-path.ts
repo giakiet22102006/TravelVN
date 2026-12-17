@@ -57,21 +57,12 @@ export function sanitizeNextPath(raw: string | null | undefined): string | null 
     }
 
     const candidate = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    if (
-      isUnsafeRelativePath(candidate) ||
-      /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(candidate)
-    ) {
+    if (isUnsafeRelativePath(candidate) || /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(candidate)) {
       return null;
     }
 
     const reparsed = new URL(candidate, SENTINEL_ORIGIN);
-    if (
-      !isValidParsedOriginPath(
-        reparsed,
-        SENTINEL_ORIGIN,
-        "sentinel.invalid"
-      )
-    ) {
+    if (!isValidParsedOriginPath(reparsed, SENTINEL_ORIGIN, "sentinel.invalid")) {
       return null;
     }
 
@@ -81,9 +72,6 @@ export function sanitizeNextPath(raw: string | null | undefined): string | null 
   }
 }
 
-export function sanitizeRedirectPath(
-  raw: string | null | undefined,
-  fallback = "/"
-): string {
+export function sanitizeRedirectPath(raw: string | null | undefined, fallback = "/"): string {
   return sanitizeNextPath(raw) ?? fallback;
 }

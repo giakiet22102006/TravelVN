@@ -61,9 +61,7 @@ export function TourDetailClient({
 
   const schedulesList = useMemo<ScheduleItem[]>(() => {
     if (!Array.isArray(tour.schedules)) return [];
-    return (tour.schedules as ScheduleItem[]).filter(
-      (s) => s && (s.title || s.description)
-    );
+    return (tour.schedules as ScheduleItem[]).filter((s) => s && (s.title || s.description));
   }, [tour.schedules]);
 
   function scrollToBookingBox() {
@@ -142,8 +140,8 @@ export function TourDetailClient({
                 Cần tư vấn lịch trình hoặc báo giá đoàn riêng?
               </p>
               <p className="text-[12.5px] text-ink-muted mt-0.5">
-                Để lại số điện thoại, chuyên viên VN.TRAVEL sẽ gọi lại hỗ trợ
-                miễn phí cho hành trình này.
+                Để lại số điện thoại, chuyên viên VN.TRAVEL sẽ gọi lại hỗ trợ miễn phí cho hành
+                trình này.
               </p>
             </div>
             <button

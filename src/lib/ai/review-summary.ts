@@ -68,15 +68,11 @@ function buildHeuristicSummary(
   reviews: ReviewSummaryInput[]
 ): TourAiReviewSummary {
   const count = reviews.length;
-  const avg = Number(
-    (reviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1)
-  );
+  const avg = Number((reviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1));
   const verifiedCount = reviews.filter((r) => r.isVerifiedBooking).length;
   const highRatings = reviews.filter((r) => r.rating >= 4).length;
 
-  const corpus = reviews
-    .map((r) => slugify(r.comment).replace(/-/g, " "))
-    .join(" | ");
+  const corpus = reviews.map((r) => slugify(r.comment).replace(/-/g, " ")).join(" | ");
 
   const pros = matchAspects(corpus, PRO_ASPECT_MATCHERS, 3);
   if (pros.length === 0) {
@@ -84,9 +80,7 @@ function buildHeuristicSummary(
       `Tỷ lệ đánh giá tích cực đạt ${Math.round((highRatings / count) * 100)}% (${highRatings}/${count} lượt)`
     );
     if (verifiedCount > 0) {
-      pros.push(
-        `Có ${verifiedCount} đánh giá từ khách đã trực tiếp đặt và trải nghiệm tour`
-      );
+      pros.push(`Có ${verifiedCount} đánh giá từ khách đã trực tiếp đặt và trải nghiệm tour`);
     }
   }
 
@@ -98,14 +92,9 @@ function buildHeuristicSummary(
   }
 
   const sentimentSummary =
-    avg >= 4.5
-      ? "rất hài lòng"
-      : avg >= 3.8
-        ? "khá hài lòng"
-        : "có ý kiến trái chiều";
+    avg >= 4.5 ? "rất hài lòng" : avg >= 3.8 ? "khá hài lòng" : "có ý kiến trái chiều";
 
-  const verifiedSnippet =
-    verifiedCount > 0 ? ` (${verifiedCount} khách đã xác thực đặt tour)` : "";
+  const verifiedSnippet = verifiedCount > 0 ? ` (${verifiedCount} khách đã xác thực đặt tour)` : "";
 
   const overview = `Dựa trên ${count} đánh giá từ du khách${verifiedSnippet}, nhìn chung mọi người ${sentimentSummary} với "${tourName}" (điểm trung bình ${avg}/5 sao).`;
 
@@ -179,10 +168,16 @@ Trả về JSON đúng cấu trúc: { "overview": string, "pros": string[], "con
   return {
     overview: String(aiResult.overview).trim(),
     pros: Array.isArray(aiResult.pros)
-      ? aiResult.pros.map((s) => String(s).trim()).filter(Boolean).slice(0, 3)
+      ? aiResult.pros
+          .map((s) => String(s).trim())
+          .filter(Boolean)
+          .slice(0, 3)
       : fallback.pros,
     cons: Array.isArray(aiResult.cons)
-      ? aiResult.cons.map((s) => String(s).trim()).filter(Boolean).slice(0, 2)
+      ? aiResult.cons
+          .map((s) => String(s).trim())
+          .filter(Boolean)
+          .slice(0, 2)
       : fallback.cons,
     tips: aiResult.tips ? String(aiResult.tips).trim() : fallback.tips,
     updatedAt: new Date().toISOString(),

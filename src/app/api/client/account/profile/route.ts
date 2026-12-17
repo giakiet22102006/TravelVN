@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import {
-  CLIENT_USER_SELECT,
-  getCurrentUser,
-  toClientUserPublic,
-} from "@/lib/client-auth";
+import { CLIENT_USER_SELECT, getCurrentUser, toClientUserPublic } from "@/lib/client-auth";
 import { logger } from "@/lib/logger";
 
 export async function GET() {
@@ -33,10 +29,7 @@ export async function PUT(req: NextRequest) {
       }
       body = raw as Record<string, unknown>;
     } catch {
-      return NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 });
     }
     const fullName = String(body.fullName || "").trim();
     const phone = String(body.phone || "").trim();
@@ -45,10 +38,7 @@ export async function PUT(req: NextRequest) {
     const avatar = rawAvatar || null;
 
     if (!fullName) {
-      return NextResponse.json(
-        { message: "Họ và tên không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Họ và tên không được để trống" }, { status: 400 });
     }
 
     if (phone) {
@@ -81,9 +71,6 @@ export async function PUT(req: NextRequest) {
     });
   } catch (error) {
     logger.error("PUT /api/client/account/profile error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật thông tin cá nhân" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật thông tin cá nhân" }, { status: 500 });
   }
 }

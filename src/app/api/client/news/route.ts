@@ -14,9 +14,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     logger.error("GET /api/client/news error:", error);
-    return NextResponse.json(
-      { message: "Không thể tải danh sách tin tức" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể tải danh sách tin tức" }, { status: 500 });
   }
 }

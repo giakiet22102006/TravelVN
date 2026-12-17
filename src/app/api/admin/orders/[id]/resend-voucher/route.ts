@@ -5,10 +5,7 @@ import { sendOrderConfirmationEmail } from "@/lib/email";
 import { buildVoucherVerificationUrl } from "@/lib/qr";
 import { logger } from "@/lib/logger";
 
-export async function POST(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("order_edit");
     if (auth.error) return auth.error;
@@ -20,10 +17,7 @@ export async function POST(
     });
 
     if (!order) {
-      return NextResponse.json(
-        { message: "Không tìm thấy đơn hàng" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy đơn hàng" }, { status: 404 });
     }
 
     const to = order.email?.trim();
@@ -44,9 +38,7 @@ export async function POST(
       voucherUrl,
       items: order.items.map((it) => ({
         name: it.name,
-        departureDate: it.departureDate
-          ? it.departureDate.toISOString().slice(0, 10)
-          : null,
+        departureDate: it.departureDate ? it.departureDate.toISOString().slice(0, 10) : null,
         departureLocation: it.departureLocation,
         quantityAdult: it.quantityAdult,
         quantityChild: it.quantityChild,
@@ -65,8 +57,7 @@ export async function POST(
       return NextResponse.json({
         sent: false,
         skipped: true,
-        message:
-          "Hệ thống chưa cấu hình RESEND_API_KEY nên chưa thể gửi email thực tế.",
+        message: "Hệ thống chưa cấu hình RESEND_API_KEY nên chưa thể gửi email thực tế.",
       });
     }
 
@@ -76,9 +67,6 @@ export async function POST(
     });
   } catch (error) {
     logger.error("POST /api/admin/orders/[id]/resend-voucher error:", error);
-    return NextResponse.json(
-      { message: "Lỗi gửi lại e-Voucher" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi gửi lại e-Voucher" }, { status: 500 });
   }
 }

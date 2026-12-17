@@ -44,8 +44,8 @@ export function TourPoliciesFields({
           Chính sách dịch vụ, Điểm đón &amp; Lưu ý Visa (Riêng theo Tour)
         </h2>
         <p className="text-xs text-[#606060] mt-0.5">
-          Mỗi dòng tương ứng với 1 mục hiển thị trên trang chi tiết Tour. Để
-          trống sẽ dùng mẫu chuẩn mặc định của hệ thống.
+          Mỗi dòng tương ứng với 1 mục hiển thị trên trang chi tiết Tour. Để trống sẽ dùng mẫu chuẩn
+          mặc định của hệ thống.
         </p>
       </div>
 
@@ -100,9 +100,7 @@ export function TourPoliciesFields({
             rows={4}
             value={pickupPointsText}
             onChange={(e) => onPickupPointsChange(e.target.value)}
-            placeholder={
-              "05:30 — Sân bay Quốc tế Nội Bài (Cổng D2)\n06:00 — Nhà Hát Lớn Hà Nội..."
-            }
+            placeholder={"05:30 — Sân bay Quốc tế Nội Bài (Cổng D2)\n06:00 — Nhà Hát Lớn Hà Nội..."}
             className="w-full p-3.5 rounded-lg border border-[#D5D5D5] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#4880FF] focus:bg-white"
           />
         </div>

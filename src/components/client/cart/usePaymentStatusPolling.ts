@@ -5,9 +5,7 @@ import type { CreatedOrderResponse } from "./types";
 
 interface UsePaymentStatusPollingParams {
   createdOrder: CreatedOrderResponse | null;
-  setCreatedOrder: React.Dispatch<
-    React.SetStateAction<CreatedOrderResponse | null>
-  >;
+  setCreatedOrder: React.Dispatch<React.SetStateAction<CreatedOrderResponse | null>>;
   currentUserId: string | undefined;
   refreshUser: () => Promise<void>;
   refreshedPaidOrderRef: React.MutableRefObject<string | null>;
@@ -84,10 +82,7 @@ export function usePaymentStatusPolling({
 
     void pollOrderStatus(createdOrder);
 
-    if (
-      createdOrder.status !== "INITIAL" ||
-      createdOrder.paymentStatus === "PAID"
-    ) {
+    if (createdOrder.status !== "INITIAL" || createdOrder.paymentStatus === "PAID") {
       return;
     }
 
@@ -139,11 +134,7 @@ export function usePaymentStatusPolling({
     updateRemaining();
     const interval = window.setInterval(updateRemaining, 1000);
     return () => window.clearInterval(interval);
-  }, [
-    createdOrder?.expiresAt,
-    createdOrder?.status,
-    createdOrder?.paymentStatus,
-  ]);
+  }, [createdOrder?.expiresAt, createdOrder?.status, createdOrder?.paymentStatus]);
 
   const handleSimulateSandboxPayment = useCallback(async () => {
     if (!createdOrder) return;

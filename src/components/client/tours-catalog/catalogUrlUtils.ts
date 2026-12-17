@@ -65,8 +65,7 @@ function buildLocationAndScheduleChips(
   const chips: CatalogFilterChip[] = [];
 
   if (u.category) {
-    const catName =
-      categories.find((c) => c.slug === u.category)?.name || u.category;
+    const catName = categories.find((c) => c.slug === u.category)?.name || u.category;
     chips.push({
       id: "category",
       label: `Danh mục: ${catName}`,
@@ -111,8 +110,7 @@ function buildLocationAndScheduleChips(
     chips.push({
       id: "passengers",
       label: `Khách: ${parts.join(", ")}`,
-      onRemove: () =>
-        navigateWithParams({ adult: null, child: null, baby: null, page: 1 }),
+      onRemove: () => navigateWithParams({ adult: null, child: null, baby: null, page: 1 }),
     });
   }
 
@@ -128,11 +126,8 @@ function buildPricingAndAttributeChips(
   if (u.minPrice > SLIDER_MIN || u.maxPrice < SLIDER_MAX) {
     chips.push({
       id: "price",
-      label: `Giá: ${formatCurrencyVND(u.minPrice)} – ${formatCurrencyVND(
-        u.maxPrice
-      )}`,
-      onRemove: () =>
-        navigateWithParams({ minPrice: null, maxPrice: null, page: 1 }),
+      label: `Giá: ${formatCurrencyVND(u.minPrice)} – ${formatCurrencyVND(u.maxPrice)}`,
+      onRemove: () => navigateWithParams({ minPrice: null, maxPrice: null, page: 1 }),
     });
   } else if (u.priceRange) {
     chips.push({
@@ -143,8 +138,7 @@ function buildPricingAndAttributeChips(
   }
   if (u.durationBucket) {
     const durLabel =
-      DURATION_OPTIONS.find((d) => d.value === u.durationBucket)?.label ||
-      u.durationBucket;
+      DURATION_OPTIONS.find((d) => d.value === u.durationBucket)?.label || u.durationBucket;
     chips.push({
       id: "durationBucket",
       label: `Thời lượng: ${durLabel}`,
@@ -161,8 +155,7 @@ function buildPricingAndAttributeChips(
   if (u.hotelStar > 0) {
     chips.push({
       id: "hotelStar",
-      label:
-        u.hotelStar === 5 ? "Khách sạn 5★" : `Khách sạn từ ${u.hotelStar}★`,
+      label: u.hotelStar === 5 ? "Khách sạn 5★" : `Khách sạn từ ${u.hotelStar}★`,
       onRemove: () => navigateWithParams({ hotelStar: null, page: 1 }),
     });
   }

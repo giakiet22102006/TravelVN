@@ -72,9 +72,7 @@ function OtpPasswordForm() {
         setError(data.message || "Không thể gửi lại mã OTP");
         return;
       }
-      setNotice(
-        data.message || "Đã gửi lại mã OTP mới. Vui lòng kiểm tra email."
-      );
+      setNotice(data.message || "Đã gửi lại mã OTP mới. Vui lòng kiểm tra email.");
       setCooldown(60);
     } catch {
       setError("Không thể kết nối máy chủ");
@@ -116,10 +114,7 @@ function OtpPasswordForm() {
 
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <label
-            htmlFor="otp-code"
-            className="block text-[15px] font-semibold text-[#202224]/80"
-          >
+          <label htmlFor="otp-code" className="block text-[15px] font-semibold text-[#202224]/80">
             Mã OTP:
           </label>
           <button
@@ -133,11 +128,7 @@ function OtpPasswordForm() {
             ) : (
               <RotateCw className="w-3.5 h-3.5" />
             )}
-            <span>
-              {cooldown > 0
-                ? `Gửi lại mã OTP (${cooldown}s)`
-                : "Gửi lại mã OTP"}
-            </span>
+            <span>{cooldown > 0 ? `Gửi lại mã OTP (${cooldown}s)` : "Gửi lại mã OTP"}</span>
           </button>
         </div>
         <input
@@ -162,10 +153,7 @@ function OtpPasswordForm() {
 
       <p className="text-center text-sm font-semibold text-[#202224]/70">
         Bạn đã nhớ mật khẩu?{" "}
-        <Link
-          href="/admin/account/login"
-          className="text-[#4880FF] hover:underline font-bold"
-        >
+        <Link href="/admin/account/login" className="text-[#4880FF] hover:underline font-bold">
           Đăng nhập
         </Link>
       </p>
@@ -175,10 +163,7 @@ function OtpPasswordForm() {
 
 export default function AdminOtpPasswordPage() {
   return (
-    <AdminAuthCard
-      title="Nhập mã OTP"
-      subtitle="Vui lòng nhập mã OTP để tiếp tục"
-    >
+    <AdminAuthCard title="Nhập mã OTP" subtitle="Vui lòng nhập mã OTP để tiếp tục">
       <Suspense fallback={<div className="text-center py-4 text-sm">Đang tải...</div>}>
         <OtpPasswordForm />
       </Suspense>

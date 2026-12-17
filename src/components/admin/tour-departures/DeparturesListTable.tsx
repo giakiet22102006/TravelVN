@@ -30,8 +30,7 @@ export function DeparturesListTable({
   if (departures.length === 0) {
     return (
       <div className="py-8 text-center text-sm text-[#606060] bg-[#F5F6FA] rounded-xl border border-dashed border-[#D5D5D5]">
-        Chưa có lịch khởi hành riêng. Tour đang dùng cấu hình giá và số chỗ mặc
-        định.
+        Chưa có lịch khởi hành riêng. Tour đang dùng cấu hình giá và số chỗ mặc định.
       </div>
     );
   }
@@ -53,23 +52,17 @@ export function DeparturesListTable({
         <tbody className="divide-y divide-[#E0E0E0]">
           {departures.map((dep) => (
             <tr key={dep.id} className="hover:bg-[#F5F6FA]/60">
-              <td className="py-3 px-3 font-bold text-[#202224] tabular-nums">
-                {dep.code}
-              </td>
+              <td className="py-3 px-3 font-bold text-[#202224] tabular-nums">{dep.code}</td>
               <td className="py-3 px-3 tabular-nums text-xs">
                 <div className="font-semibold text-[#202224]">
                   {formatDateVN(dep.departureDate)}
                 </div>
                 {dep.returnDate && (
-                  <div className="text-[#606060]">
-                    Về: {formatDateVN(dep.returnDate)}
-                  </div>
+                  <div className="text-[#606060]">Về: {formatDateVN(dep.returnDate)}</div>
                 )}
               </td>
               <td className="py-3 px-3 text-xs">
-                <div className="font-semibold text-[#202224]">
-                  {dep.departureLocation}
-                </div>
+                <div className="font-semibold text-[#202224]">{dep.departureLocation}</div>
                 {(dep.airline || dep.flightOut) && (
                   <div className="text-[#4880FF] inline-flex items-center gap-1 mt-0.5">
                     <Plane className="w-3 h-3" />
@@ -82,9 +75,7 @@ export function DeparturesListTable({
               </td>
               <td className="py-3 px-3 tabular-nums text-xs">
                 <div className="font-bold text-[#B91C1C]">
-                  {formatCurrencyVND(
-                    dep.priceNewAdult > 0 ? dep.priceNewAdult : dep.priceAdult
-                  )}
+                  {formatCurrencyVND(dep.priceNewAdult > 0 ? dep.priceNewAdult : dep.priceAdult)}
                 </div>
                 <div className="text-[#606060]">
                   P.Đơn: {formatCurrencyVND(dep.singleRoomSurcharge)}

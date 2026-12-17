@@ -86,9 +86,7 @@ export function ReviewFormCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 className="text-[16px] font-bold text-ink">
-          {editingReviewId
-            ? "Chỉnh sửa đánh giá của bạn"
-            : "Viết đánh giá & bình luận của bạn"}
+          {editingReviewId ? "Chỉnh sửa đánh giá của bạn" : "Viết đánh giá & bình luận của bạn"}
         </h3>
         <span className="text-[12px] text-client-primary inline-flex items-center gap-1 font-medium">
           <ShieldCheck className="w-4 h-4" />
@@ -103,8 +101,7 @@ export function ReviewFormCard({
               Đăng nhập để chia sẻ cảm nhận về tour
             </p>
             <p className="text-[12px] text-ink-muted mt-0.5">
-              Hỗ trợ đăng nhập nhanh 1 chạm bằng Google hoặc tài khoản khách
-              hàng VN.TRAVEL.
+              Hỗ trợ đăng nhập nhanh 1 chạm bằng Google hoặc tài khoản khách hàng VN.TRAVEL.
             </p>
           </div>
           <Link
@@ -147,9 +144,7 @@ export function ReviewFormCard({
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold text-ink-muted">
-                Chọn mức hài lòng:
-              </span>
+              <span className="text-[13px] font-semibold text-ink-muted">Chọn mức hài lòng:</span>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -224,9 +219,7 @@ export function ReviewFormCard({
                   <Camera className="w-4 h-4" />
                 )}
                 <span>
-                  {uploadingImage
-                    ? "Đang tải..."
-                    : `Thêm ảnh (${reviewImages.length}/4)`}
+                  {uploadingImage ? "Đang tải..." : `Thêm ảnh (${reviewImages.length}/4)`}
                 </span>
                 <input
                   type="file"
@@ -258,8 +251,7 @@ export function ReviewFormCard({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[12px] text-ink-muted">
-              Đang bình luận với tên:{" "}
-              <strong className="text-ink">{currentUser.fullName}</strong>
+              Đang bình luận với tên: <strong className="text-ink">{currentUser.fullName}</strong>
             </span>
             <div className="flex items-center gap-2">
               {editingReviewId && (
@@ -284,9 +276,7 @@ export function ReviewFormCard({
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>
-                      {editingReviewId ? "Lưu Thay Đổi" : "Gửi Đánh Giá Ngay"}
-                    </span>
+                    <span>{editingReviewId ? "Lưu Thay Đổi" : "Gửi Đánh Giá Ngay"}</span>
                   </>
                 )}
               </button>

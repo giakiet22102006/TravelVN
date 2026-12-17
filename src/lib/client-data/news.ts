@@ -45,11 +45,7 @@ export const getHomeHotNews = unstable_cache(
         status: RecordStatus.ACTIVE,
       },
       select: CLIENT_NEWS_CARD_SELECT,
-      orderBy: [
-        { featured: "desc" },
-        { position: "asc" },
-        { publishedAt: "desc" },
-      ],
+      orderBy: [{ featured: "desc" }, { position: "asc" }, { publishedAt: "desc" }],
       take: 5,
     });
     return rows.map(serializeNewsItem);
@@ -80,10 +76,7 @@ function matchesNewsKeyword(
   const hayTokens = hay.split(" ").filter(Boolean);
   return tokens.every((qt) =>
     hayTokens.some(
-      (ct) =>
-        ct === qt ||
-        (qt.length >= 4 && ct.includes(qt)) ||
-        editDistanceAtMostOne(qt, ct)
+      (ct) => ct === qt || (qt.length >= 4 && ct.includes(qt)) || editDistanceAtMostOne(qt, ct)
     )
   );
 }
@@ -106,11 +99,7 @@ const executeNewsQueryCached = unstable_cache(
         ...CLIENT_NEWS_CARD_SELECT,
         content: Boolean(q.keyword),
       },
-      orderBy: [
-        { featured: "desc" },
-        { position: "asc" },
-        { publishedAt: "desc" },
-      ],
+      orderBy: [{ featured: "desc" }, { position: "asc" }, { publishedAt: "desc" }],
     });
 
     const categoriesSet = new Set<string>();
@@ -121,16 +110,12 @@ const executeNewsQueryCached = unstable_cache(
     let filtered = allActive;
     if (q.category) {
       const targetCat = normalizeVietnameseText(q.category);
-      filtered = filtered.filter(
-        (item) => normalizeVietnameseText(item.category) === targetCat
-      );
+      filtered = filtered.filter((item) => normalizeVietnameseText(item.category) === targetCat);
     }
     if (q.keyword) {
       const normKw = normalizeVietnameseText(q.keyword);
       const tokens = normKw.split(" ").filter(Boolean);
-      filtered = filtered.filter((item) =>
-        matchesNewsKeyword(item, normKw, tokens)
-      );
+      filtered = filtered.filter((item) => matchesNewsKeyword(item, normKw, tokens));
     }
 
     const total = filtered.length;
@@ -161,10 +146,7 @@ const executeNewsQueryCached = unstable_cache(
 );
 
 export const queryClientNews = cache(async (input: ClientNewsQueryInput = {}) => {
-  const page = Math.max(
-    1,
-    input.page && input.page > 0 ? Math.floor(input.page) : 1
-  );
+  const page = Math.max(1, input.page && input.page > 0 ? Math.floor(input.page) : 1);
   const limit = Math.max(
     1,
     Math.min(24, input.limit && input.limit > 0 ? Math.floor(input.limit) : 9)
@@ -223,14 +205,10 @@ const getClientNewsBySlugCached = unstable_cache(
 
     const sameCat = otherArticles.filter((a) => a.category === article.category);
     const otherCat = otherArticles.filter((a) => a.category !== article.category);
-    const relatedNews = [...sameCat, ...otherCat]
-      .slice(0, 3)
-      .map(serializeNewsItem);
+    const relatedNews = [...sameCat, ...otherCat].slice(0, 3).map(serializeNewsItem);
 
     let matchedTours = article.relatedDestination
-      ? candidateTours.filter((t) =>
-          matchesSearchTerm(t, article.relatedDestination!)
-        )
+      ? candidateTours.filter((t) => matchesSearchTerm(t, article.relatedDestination!))
       : [];
     if (matchedTours.length === 0) {
       matchedTours = candidateTours.slice(0, 3);
@@ -255,6 +233,4 @@ const getClientNewsBySlugCached = unstable_cache(
   }
 );
 
-export const getClientNewsBySlug = cache(async (slug: string) =>
-  getClientNewsBySlugCached(slug)
-);
+export const getClientNewsBySlug = cache(async (slug: string) => getClientNewsBySlugCached(slug));

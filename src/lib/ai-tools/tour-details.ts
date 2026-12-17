@@ -40,10 +40,7 @@ function buildTourLookupOr(args: {
 function normalizeTourSchedules(raw: unknown) {
   const list = Array.isArray(raw) ? raw : [];
   return list.map((item, idx) => {
-    const obj = (item && typeof item === "object" ? item : {}) as Record<
-      string,
-      unknown
-    >;
+    const obj = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
     return {
       day: idx + 1,
       title: String(obj.title || `Ngày ${idx + 1}`),
@@ -144,9 +141,7 @@ export async function executeGetTourDetails(args: {
     departureDate: d.departureDate.toISOString(),
     returnDate: d.returnDate ? d.returnDate.toISOString() : null,
   }));
-  const departureDateIso = record.departureDate
-    ? record.departureDate.toISOString()
-    : null;
+  const departureDateIso = record.departureDate ? record.departureDate.toISOString() : null;
 
   const tourContext: AssistantTourContext = {
     id: record.id,
@@ -192,9 +187,7 @@ export async function executeGetTourDetails(args: {
       stockBaby: record.stockBaby,
       duration: record.time,
       vehicle: record.vehicle,
-      departures: Array.isArray(record.locations)
-        ? record.locations.map((x) => String(x))
-        : [],
+      departures: Array.isArray(record.locations) ? record.locations.map((x) => String(x)) : [],
       departureDate: departureDateIso,
       information: record.information,
       schedules,

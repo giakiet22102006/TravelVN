@@ -86,9 +86,7 @@ export default function AdminProfilePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-          Thông tin cá nhân
-        </h1>
+        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Thông tin cá nhân</h1>
         <Link
           href="/admin/profile/change-password"
           className="h-10 px-4 rounded-xl border border-[#4880FF] text-[#4880FF] hover:bg-[#4880FF]/5 text-sm font-bold inline-flex items-center gap-2 transition-colors"
@@ -159,9 +157,7 @@ export default function AdminProfilePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#606060] mb-2">
-                  Chức vụ
-                </label>
+                <label className="block text-sm font-semibold text-[#606060] mb-2">Chức vụ</label>
                 <input
                   type="text"
                   readOnly
@@ -183,11 +179,7 @@ export default function AdminProfilePage() {
               </div>
             </div>
 
-            <ImageUploadBox
-              label="Ảnh đại diện"
-              value={avatar}
-              onChange={setAvatar}
-            />
+            <ImageUploadBox label="Ảnh đại diện" value={avatar} onChange={setAvatar} />
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button

@@ -23,10 +23,7 @@ export async function GET() {
     return NextResponse.json({ item });
   } catch (error) {
     logger.error("GET /api/admin/settings/website-info error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin website" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin website" }, { status: 500 });
   }
 }
 
@@ -38,10 +35,7 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const websiteName = String(body.websiteName || "").trim();
     if (!websiteName) {
-      return NextResponse.json(
-        { message: "Tên website không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Tên website không được để trống" }, { status: 400 });
     }
 
     const phone = String(body.phone || "").trim();
@@ -90,9 +84,6 @@ export async function PUT(req: NextRequest) {
     });
   } catch (error) {
     logger.error("PUT /api/admin/settings/website-info error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật thông tin website" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật thông tin website" }, { status: 500 });
   }
 }

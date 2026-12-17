@@ -52,8 +52,7 @@ const CSV_HEADERS = [
 function parsePassengers(raw: unknown): OrderPassengerInput[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter(
-    (p): p is OrderPassengerInput =>
-      Boolean(p) && typeof p === "object" && "fullName" in p
+    (p): p is OrderPassengerInput => Boolean(p) && typeof p === "object" && "fullName" in p
   );
 }
 
@@ -77,9 +76,7 @@ function buildManifestRows(
 
   for (const item of orderItems) {
     const paymentStatusLabel =
-      item.order.paymentStatus === PaymentStatus.PAID
-        ? "Đã thanh toán"
-        : "Chưa thanh toán";
+      item.order.paymentStatus === PaymentStatus.PAID ? "Đã thanh toán" : "Chưa thanh toán";
     const passengers = parsePassengers(item.passengers);
 
     if (passengers.length > 0) {
@@ -122,10 +119,7 @@ function buildManifestRows(
   return rows;
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ depId: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ depId: string }> }) {
   try {
     const auth = await requireAdmin("order_view");
     if (auth.error) return auth.error;
@@ -139,10 +133,7 @@ export async function GET(
     });
 
     if (!departure) {
-      return NextResponse.json(
-        { message: "Không tìm thấy lịch khởi hành" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy lịch khởi hành" }, { status: 404 });
     }
 
     const orderItems = await prisma.orderItem.findMany({
@@ -215,9 +206,6 @@ export async function GET(
     });
   } catch (error) {
     logger.error("GET /api/admin/departures/[depId]/manifest error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xuất danh sách hành khách" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xuất danh sách hành khách" }, { status: 500 });
   }
 }

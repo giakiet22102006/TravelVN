@@ -30,13 +30,8 @@ export default function AdminToursTrashPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const {
-    selectedIds,
-    isAllSelected,
-    toggleAll,
-    toggleOne,
-    clearSelection,
-  } = useAdminSelection(items);
+  const { selectedIds, isAllSelected, toggleAll, toggleOne, clearSelection } =
+    useAdminSelection(items);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -158,9 +153,7 @@ export default function AdminToursTrashPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-          Thùng rác tour
-        </h1>
+        <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Thùng rác tour</h1>
         <Link
           href="/admin/tours"
           className="h-10 px-4 rounded-xl bg-white border border-[#D5D5D5] hover:border-[#4880FF] text-sm font-bold text-[#4880FF] inline-flex items-center gap-1.5"

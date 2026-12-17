@@ -13,8 +13,7 @@ export default async function ContactPage() {
   const { websiteInfo } = await getClientShellData();
   const phone = websiteInfo.phone || "1900 6868";
   const email = websiteInfo.email || "contact@vn.travel.com";
-  const address =
-    websiteInfo.address || "285 Cách Mạng Tháng Tám, Quận 10, TP.HCM";
+  const address = websiteInfo.address || "285 Cách Mạng Tháng Tám, Quận 10, TP.HCM";
   const cleanPhone = phone.replace(/[^\d+]/g, "");
 
   return (
@@ -24,17 +23,15 @@ export default async function ContactPage() {
           Liên Hệ &amp; Tư Vấn Hành Trình
         </h1>
         <p className="text-[14.5px] text-ink-muted">
-          Đội ngũ chuyên viên VN.TRAVEL sẵn sàng tư vấn lịch khởi hành, báo giá
-          nhóm gia đình và thiết kế tour đoàn theo yêu cầu.
+          Đội ngũ chuyên viên VN.TRAVEL sẵn sàng tư vấn lịch khởi hành, báo giá nhóm gia đình và
+          thiết kế tour đoàn theo yêu cầu.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white rounded-[16px] border border-border-subtle p-6 shadow-sm space-y-4">
-            <h2 className="text-[18px] font-bold text-ink">
-              Thông Tin Văn Phòng
-            </h2>
+            <h2 className="text-[18px] font-bold text-ink">Thông Tin Văn Phòng</h2>
 
             <div className="space-y-3.5 text-[14px]">
               <a
@@ -46,9 +43,7 @@ export default async function ContactPage() {
                   <p className="text-[12px] text-ink-muted font-medium">
                     Hotline tư vấn (nhấn để gọi)
                   </p>
-                  <p className="font-bold text-client-primary text-[16px] tabular-nums">
-                    {phone}
-                  </p>
+                  <p className="font-bold text-client-primary text-[16px] tabular-nums">{phone}</p>
                 </div>
               </a>
 
@@ -60,12 +55,8 @@ export default async function ContactPage() {
               >
                 <MessageCircle className="w-5 h-5 text-client-primary shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[12px] text-ink-muted font-medium">
-                    Chat nhanh qua Zalo OA
-                  </p>
-                  <p className="font-semibold text-ink">
-                    Nhắn tin Zalo VN.TRAVEL
-                  </p>
+                  <p className="text-[12px] text-ink-muted font-medium">Chat nhanh qua Zalo OA</p>
+                  <p className="font-semibold text-ink">Nhắn tin Zalo VN.TRAVEL</p>
                 </div>
               </a>
 
@@ -85,9 +76,7 @@ export default async function ContactPage() {
               <div className="flex items-start gap-3 p-3 rounded-[10px] bg-surface-page border border-border-subtle">
                 <MapPin className="w-5 h-5 text-client-primary shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[12px] text-ink-muted font-medium">
-                    Trụ sở chính
-                  </p>
+                  <p className="text-[12px] text-ink-muted font-medium">Trụ sở chính</p>
                   <p className="font-medium text-ink">{address}</p>
                 </div>
               </div>
@@ -95,9 +84,7 @@ export default async function ContactPage() {
               <div className="flex items-start gap-3 p-3 rounded-[10px] bg-surface-page border border-border-subtle">
                 <Clock className="w-5 h-5 text-client-primary shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[12px] text-ink-muted font-medium">
-                    Giờ làm việc
-                  </p>
+                  <p className="text-[12px] text-ink-muted font-medium">Giờ làm việc</p>
                   <p className="font-medium text-ink">
                     08:00 – 21:00 (Thứ 2 – Chủ Nhật, kể cả ngày lễ)
                   </p>
@@ -108,9 +95,7 @@ export default async function ContactPage() {
         </div>
 
         <div className="lg:col-span-7 bg-white rounded-[16px] border border-border-subtle p-6 sm:p-7 shadow-sm">
-          <h2 className="text-[18px] font-bold text-ink mb-4">
-            Gửi Yêu Cầu Tư Vấn / Báo Giá Đoàn
-          </h2>
+          <h2 className="text-[18px] font-bold text-ink mb-4">Gửi Yêu Cầu Tư Vấn / Báo Giá Đoàn</h2>
           <ContactInquiryForm />
         </div>
       </div>

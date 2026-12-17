@@ -42,9 +42,7 @@ export function TourGalleryLightbox({
               type="button"
               aria-label="Ảnh trước"
               onClick={() =>
-                setActiveImageIndex((prev) =>
-                  prev === 0 ? galleryImages.length - 1 : prev - 1
-                )
+                setActiveImageIndex((prev) => (prev === 0 ? galleryImages.length - 1 : prev - 1))
               }
               className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center transition-colors shadow"
             >
@@ -54,9 +52,7 @@ export function TourGalleryLightbox({
               type="button"
               aria-label="Ảnh tiếp theo"
               onClick={() =>
-                setActiveImageIndex((prev) =>
-                  prev === galleryImages.length - 1 ? 0 : prev + 1
-                )
+                setActiveImageIndex((prev) => (prev === galleryImages.length - 1 ? 0 : prev + 1))
               }
               className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center transition-colors shadow"
             >

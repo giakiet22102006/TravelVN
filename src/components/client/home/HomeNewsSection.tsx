@@ -17,9 +17,7 @@ export function HomeNewsSection({ hotNews }: HomeNewsSectionProps) {
   if (hotNews.length === 0) return null;
 
   const featuredArticle = hotNews.find((a) => a.featured) || hotNews[0];
-  const sideArticles = hotNews
-    .filter((a) => a.id !== featuredArticle.id)
-    .slice(0, 4);
+  const sideArticles = hotNews.filter((a) => a.id !== featuredArticle.id).slice(0, 4);
 
   return (
     <section id="news-section" className="max-w-[1184px] mx-auto px-4 mt-14">

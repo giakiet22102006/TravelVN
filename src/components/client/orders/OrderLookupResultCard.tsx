@@ -125,9 +125,7 @@ export function OrderLookupResultCard({
           <Clock className="w-4 h-4 shrink-0" />
           <span>
             Thời gian giữ chỗ còn lại:{" "}
-            <strong className="text-[15px]">
-              {formatCountdown(countdownMs)}
-            </strong>
+            <strong className="text-[15px]">{formatCountdown(countdownMs)}</strong>
           </span>
         </div>
       )}
@@ -143,9 +141,7 @@ export function OrderLookupResultCard({
         </div>
         <div>
           <span className="text-ink-muted">Thanh toán:</span>{" "}
-          <strong className="text-ink">
-            {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-          </strong>
+          <strong className="text-ink">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</strong>
         </div>
         <div>
           <span className="text-ink-muted">Tổng thanh toán:</span>{" "}
@@ -155,14 +151,10 @@ export function OrderLookupResultCard({
         </div>
       </div>
 
-      {showBankTransfer && (
-        <BankTransferInfoBox orderCode={order.code} amount={order.total} />
-      )}
+      {showBankTransfer && <BankTransferInfoBox orderCode={order.code} amount={order.total} />}
 
       <div className="space-y-2">
-        <p className="text-[13.5px] font-bold text-ink">
-          Hành trình đã đặt ({order.items.length})
-        </p>
+        <p className="text-[13.5px] font-bold text-ink">Hành trình đã đặt ({order.items.length})</p>
         {order.items.map((item) => (
           <div
             key={item.id}
@@ -190,8 +182,7 @@ export function OrderLookupResultCard({
               )}
             </div>
             <div className="text-right text-client-primary font-semibold tabular-nums shrink-0">
-              NL: {item.quantityAdult} | TE: {item.quantityChild} | EB:{" "}
-              {item.quantityBaby}
+              NL: {item.quantityAdult} | TE: {item.quantityChild} | EB: {item.quantityBaby}
             </div>
           </div>
         ))}
@@ -206,8 +197,7 @@ export function OrderLookupResultCard({
       {confirmCancel && order.canCancel && (
         <div className="p-4 rounded-[12px] bg-status-danger-bg border border-status-danger-border space-y-3">
           <p className="text-[13.5px] font-semibold text-status-danger">
-            Xác nhận hủy đơn hàng {order.code}? Số chỗ đã giữ sẽ được hoàn trả
-            ngay lập tức.
+            Xác nhận hủy đơn hàng {order.code}? Số chỗ đã giữ sẽ được hoàn trả ngay lập tức.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button

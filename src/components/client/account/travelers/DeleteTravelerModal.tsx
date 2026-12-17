@@ -37,15 +37,12 @@ export function DeleteTravelerModal({
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
-            <h3
-              id="delete-traveler-dialog-title"
-              className="text-[17px] font-bold text-ink"
-            >
+            <h3 id="delete-traveler-dialog-title" className="text-[17px] font-bold text-ink">
               Xóa hành khách {traveler.fullName}?
             </h3>
             <p className="text-[13px] text-ink-muted mt-1">
-              Thông tin hành khách này sẽ bị xóa khỏi Sổ hành khách nhưng không
-              ảnh hưởng đến các đơn hàng đã đặt trước đó.
+              Thông tin hành khách này sẽ bị xóa khỏi Sổ hành khách nhưng không ảnh hưởng đến các
+              đơn hàng đã đặt trước đó.
             </p>
           </div>
         </div>

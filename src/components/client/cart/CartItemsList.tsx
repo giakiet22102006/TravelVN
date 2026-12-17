@@ -10,11 +10,7 @@ interface CartItemsListProps {
   syncNotices: string[];
   onDismissSyncNotices: () => void;
   onRemoveItem: (cartKey: string) => void;
-  onUpdateQuantity: (
-    cartKey: string,
-    tier: "adult" | "child" | "baby",
-    quantity: number
-  ) => void;
+  onUpdateQuantity: (cartKey: string, tier: "adult" | "child" | "baby", quantity: number) => void;
   onUpdateSingleRoomCount: (cartKey: string, count: number) => void;
 }
 

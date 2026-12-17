@@ -7,8 +7,7 @@ import { Loader2 } from "lucide-react";
 import { AdminAuthCard } from "@/components/admin/AdminAuthCard";
 
 const SHOW_DEMO_HINT =
-  process.env.NODE_ENV === "development" &&
-  process.env.NEXT_PUBLIC_SHOW_DEMO_LOGIN === "true";
+  process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_SHOW_DEMO_LOGIN === "true";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -43,10 +42,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <AdminAuthCard
-      title="Đăng Nhập"
-      subtitle="Vui lòng nhập email và mật khẩu để tiếp tục"
-    >
+    <AdminAuthCard title="Đăng Nhập" subtitle="Vui lòng nhập email và mật khẩu để tiếp tục">
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (
           <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 font-medium">
@@ -55,9 +51,7 @@ export default function AdminLoginPage() {
         )}
 
         <div>
-          <label className="block text-[15px] font-semibold text-[#202224]/80 mb-2">
-            Email:
-          </label>
+          <label className="block text-[15px] font-semibold text-[#202224]/80 mb-2">Email:</label>
           <input
             type="email"
             required
@@ -71,9 +65,7 @@ export default function AdminLoginPage() {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-[15px] font-semibold text-[#202224]/80">
-              Mật khẩu:
-            </label>
+            <label className="text-[15px] font-semibold text-[#202224]/80">Mật khẩu:</label>
             <Link
               href="/admin/account/forgot-password"
               className="text-sm font-semibold text-[#202224]/60 hover:text-[#4880FF]"
@@ -99,9 +91,7 @@ export default function AdminLoginPage() {
             onChange={(e) => setRememberPassword(e.target.checked)}
             className="w-4 h-4 rounded accent-[#4880FF]"
           />
-          <span className="text-sm font-semibold text-[#202224]/70">
-            Nhớ mật khẩu
-          </span>
+          <span className="text-sm font-semibold text-[#202224]/70">Nhớ mật khẩu</span>
         </label>
 
         <button

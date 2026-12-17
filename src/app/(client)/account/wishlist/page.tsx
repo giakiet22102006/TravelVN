@@ -17,9 +17,7 @@ export default function WishlistPage() {
       <div className="max-w-[1120px] mx-auto px-4 py-10 space-y-8">
         <div className="max-w-[680px] mx-auto bg-white rounded-[16px] border border-subtle p-8 shadow-sm text-center space-y-4">
           <UserCheck className="w-12 h-12 mx-auto text-client-primary" />
-          <h1 className="text-[22px] font-bold text-ink">
-            Đăng nhập để đồng bộ Tour Yêu Thích
-          </h1>
+          <h1 className="text-[22px] font-bold text-ink">Đăng nhập để đồng bộ Tour Yêu Thích</h1>
           <p className="text-[14px] text-ink-muted">
             {count > 0
               ? `Bạn đang có ${count} tour đã lưu trên thiết bị này. Đăng nhập để lưu vĩnh viễn vào tài khoản VN.TRAVEL.`
@@ -91,12 +89,10 @@ export default function WishlistPage() {
           ) : tours.length === 0 ? (
             <div className="bg-white rounded-[16px] border border-subtle p-12 text-center shadow-sm">
               <Heart className="w-12 h-12 mx-auto text-ink-muted mb-3" />
-              <p className="text-[16px] font-bold text-ink">
-                Danh sách yêu thích đang trống
-              </p>
+              <p className="text-[16px] font-bold text-ink">Danh sách yêu thích đang trống</p>
               <p className="text-[13px] text-ink-muted mt-1 max-w-md mx-auto">
-                Nhấn biểu tượng trái tim trên bất kỳ thẻ tour nào để lưu lại và
-                so sánh trước khi đặt chuyến đi.
+                Nhấn biểu tượng trái tim trên bất kỳ thẻ tour nào để lưu lại và so sánh trước khi
+                đặt chuyến đi.
               </p>
               <Link
                 href="/tours"

@@ -2,14 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  KeyRound,
-  Loader2,
-  Lock,
-  Mail,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound, Loader2, Lock, Mail } from "lucide-react";
 
 type Step = "email" | "otp" | "reset" | "done";
 
@@ -46,10 +39,7 @@ export default function ClientForgotPasswordPage() {
         setError(data.message || "Không thể gửi mã OTP lúc này.");
         return;
       }
-      setInfo(
-        data.message ||
-          "Nếu email tồn tại trong hệ thống, mã OTP khôi phục đã được gửi."
-      );
+      setInfo(data.message || "Nếu email tồn tại trong hệ thống, mã OTP khôi phục đã được gửi.");
       setStep("otp");
     } catch {
       setError("Không thể kết nối máy chủ.");
@@ -127,18 +117,12 @@ export default function ClientForgotPasswordPage() {
     <div className="max-w-[460px] mx-auto px-4 py-10 sm:py-14">
       <div className="bg-white rounded-[16px] border border-subtle p-6 sm:p-8 shadow-md">
         <div className="text-center mb-6">
-          <h1 className="text-[24px] font-bold text-ink">
-            Khôi Phục Mật Khẩu
-          </h1>
+          <h1 className="text-[24px] font-bold text-ink">Khôi Phục Mật Khẩu</h1>
           <p className="text-[13px] text-ink-muted mt-1.5">
-            {step === "email" &&
-              "Nhập email đã đăng ký để nhận mã OTP xác thực 6 chữ số."}
-            {step === "otp" &&
-              `Nhập mã OTP 6 chữ số đã được gửi tới ${email.trim()}.`}
-            {step === "reset" &&
-              "Thiết lập mật khẩu mới cho tài khoản VN.TRAVEL của bạn."}
-            {step === "done" &&
-              "Mật khẩu tài khoản của bạn đã được cập nhật thành công."}
+            {step === "email" && "Nhập email đã đăng ký để nhận mã OTP xác thực 6 chữ số."}
+            {step === "otp" && `Nhập mã OTP 6 chữ số đã được gửi tới ${email.trim()}.`}
+            {step === "reset" && "Thiết lập mật khẩu mới cho tài khoản VN.TRAVEL của bạn."}
+            {step === "done" && "Mật khẩu tài khoản của bạn đã được cập nhật thành công."}
           </p>
         </div>
 

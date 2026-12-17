@@ -34,9 +34,8 @@ export function TourResultsGrid({
       {total > 0 && urlPage > totalPages && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-status-warn-bg border border-status-warn-border px-4 py-2.5 text-[13px] text-status-warn tabular-nums">
           <span>
-            Trang <strong>{urlPage}</strong> vượt quá tổng số{" "}
-            <strong>{totalPages}</strong> trang hiện có — đang hiển thị trang{" "}
-            {effectivePage}.
+            Trang <strong>{urlPage}</strong> vượt quá tổng số <strong>{totalPages}</strong> trang
+            hiện có — đang hiển thị trang {effectivePage}.
           </span>
           <button
             type="button"
@@ -87,9 +86,7 @@ export function TourResultsGrid({
       ) : fetchError ? (
         <div className="bg-white rounded-[12px] border border-status-danger-border p-10 text-center shadow-sm">
           <AlertCircle className="w-10 h-10 mx-auto text-status-danger mb-3" />
-          <p className="text-[16px] font-bold text-ink">
-            Đã có sự cố tải dữ liệu
-          </p>
+          <p className="text-[16px] font-bold text-ink">Đã có sự cố tải dữ liệu</p>
           <p className="text-[13px] text-ink-muted mt-1.5">{fetchError}</p>
           <button
             type="button"
@@ -106,8 +103,8 @@ export function TourResultsGrid({
             Không tìm thấy tour phù hợp với bộ lọc hiện tại
           </p>
           <p className="text-[13px] text-ink-muted mt-1.5">
-            Bạn vui lòng nới rộng khoảng giá, thay đổi ngày khởi hành hoặc đặt
-            lại bộ lọc để xem thêm các hành trình phù hợp.
+            Bạn vui lòng nới rộng khoảng giá, thay đổi ngày khởi hành hoặc đặt lại bộ lọc để xem
+            thêm các hành trình phù hợp.
           </p>
           <button
             type="button"

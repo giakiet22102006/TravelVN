@@ -3,9 +3,7 @@ import { CART_COUPON_STORAGE_KEY } from "./types";
 export function readSavedCouponCode(): string {
   if (typeof window === "undefined") return "";
   try {
-    return (window.localStorage.getItem(CART_COUPON_STORAGE_KEY) || "")
-      .trim()
-      .toUpperCase();
+    return (window.localStorage.getItem(CART_COUPON_STORAGE_KEY) || "").trim().toUpperCase();
   } catch {
     return "";
   }

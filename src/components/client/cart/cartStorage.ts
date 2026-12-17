@@ -1,8 +1,4 @@
-import type {
-  CartItem,
-  CartValidatedDeparture,
-  CartValidatedTour,
-} from "./cartTypes";
+import type { CartItem, CartValidatedDeparture, CartValidatedTour } from "./cartTypes";
 
 export const CART_STORAGE_KEY = "travelvn_cart_v1";
 
@@ -21,10 +17,7 @@ export function buildCartKey(
     : `${tourId}__${departureLocation.trim() || "Hà Nội"}`;
 }
 
-export function getStockBucketKey(item: {
-  tourId: string;
-  departureId?: string | null;
-}): string {
+export function getStockBucketKey(item: { tourId: string; departureId?: string | null }): string {
   return item.departureId ? `dep:${item.departureId}` : `tour:${item.tourId}`;
 }
 
@@ -34,8 +27,7 @@ export function loadInitialCartItems(): CartItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      const primary =
-        parsed.find((item: CartItem) => item?.checked) ?? parsed[0];
+      const primary = parsed.find((item: CartItem) => item?.checked) ?? parsed[0];
       return primary ? [{ ...primary, checked: true }] : [];
     }
   } catch {
@@ -55,8 +47,7 @@ export function persistCartItems(items: CartItem[]): void {
 export function calculateCheckedSubTotal(items: CartItem[]): number {
   return items.reduce((sum, item) => {
     if (!item.checked || item.active === false) return sum;
-    const singleSurchargeTotal =
-      (item.singleRoomCount || 0) * (item.singleRoomSurcharge || 0);
+    const singleSurchargeTotal = (item.singleRoomCount || 0) * (item.singleRoomSurcharge || 0);
     return (
       sum +
       item.quantityAdult * item.priceNewAdult +
@@ -77,10 +68,7 @@ export function applyQuantityUpdate(
   if (!target || target.active === false) return prev;
   const targetBucket = getStockBucketKey(target);
   const otherUsed = prev.reduce((sum, item) => {
-    if (
-      item.cartKey === cartKey ||
-      getStockBucketKey(item) !== targetBucket
-    ) {
+    if (item.cartKey === cartKey || getStockBucketKey(item) !== targetBucket) {
       return sum;
     }
     if (tier === "adult") return sum + item.quantityAdult;
@@ -102,46 +90,30 @@ export function applyQuantityUpdate(
     }
     if (tier === "child") {
       const maxChild = Math.max(0, item.stockChild - otherUsed);
-      const minChild =
-        item.quantityAdult === 0 && item.quantityBaby === 0 && maxChild > 0
-          ? 1
-          : 0;
+      const minChild = item.quantityAdult === 0 && item.quantityBaby === 0 && maxChild > 0 ? 1 : 0;
       return { ...item, quantityChild: clamp(quantity, minChild, maxChild) };
     }
     const maxBaby = Math.max(0, item.stockBaby - otherUsed);
-    const minBaby =
-      item.quantityAdult === 0 && item.quantityChild === 0 && maxBaby > 0
-        ? 1
-        : 0;
+    const minBaby = item.quantityAdult === 0 && item.quantityChild === 0 && maxBaby > 0 ? 1 : 0;
     return { ...item, quantityBaby: clamp(quantity, minBaby, maxBaby) };
   });
 }
 
-function pushUniqueNotice(
-  seen: Set<string>,
-  notices: string[],
-  key: string,
-  message: string
-) {
+function pushUniqueNotice(seen: Set<string>, notices: string[], key: string, message: string) {
   if (!seen.has(key)) {
     seen.add(key);
     notices.push(message);
   }
 }
 
-function resolveNextDepMeta(
-  item: CartItem,
-  depLive: CartValidatedDeparture | undefined
-) {
+function resolveNextDepMeta(item: CartItem, depLive: CartValidatedDeparture | undefined) {
   return {
     departureCode: depLive ? depLive.code : (item.departureCode ?? null),
     airline: depLive ? depLive.airline : (item.airline ?? null),
     flightOut: depLive ? depLive.flightOut : (item.flightOut ?? null),
     flightBack: depLive ? depLive.flightBack : (item.flightBack ?? null),
     departureDate: depLive ? depLive.departureDate : item.departureDate,
-    departureLocation: depLive
-      ? depLive.departureLocation
-      : item.departureLocation,
+    departureLocation: depLive ? depLive.departureLocation : item.departureLocation,
   };
 }
 
@@ -171,9 +143,7 @@ function hasCartMetaChanged(
   );
 }
 
-export function buildValidatedIdMap<T extends { id: string }>(
-  raw: unknown
-): Map<string, T> {
+export function buildValidatedIdMap<T extends { id: string }>(raw: unknown): Map<string, T> {
   const map = new Map<string, T>();
   if (!Array.isArray(raw)) return map;
   for (const entry of raw as T[]) {
@@ -207,8 +177,7 @@ function allocateBucketStock(
   rem.child -= nextChild;
   rem.baby -= nextBaby;
 
-  const liveSurcharge =
-    live.singleRoomSurcharge ?? item.singleRoomSurcharge ?? 0;
+  const liveSurcharge = live.singleRoomSurcharge ?? item.singleRoomSurcharge ?? 0;
   const nextSingleRoom = clamp(item.singleRoomCount ?? 0, 0, nextAdult);
 
   const priceChanged =
@@ -243,15 +212,10 @@ export function reconcileCartItems(
   const seenNoticeKeys = new Set<string>();
   let changed = false;
 
-  const remainingByBucket = new Map<
-    string,
-    { adult: number; child: number; baby: number }
-  >();
+  const remainingByBucket = new Map<string, { adult: number; child: number; baby: number }>();
 
   const nextItems = prev.map((item) => {
-    const depLive = item.departureId
-      ? departureMap.get(item.departureId)
-      : undefined;
+    const depLive = item.departureId ? departureMap.get(item.departureId) : undefined;
     const tourLive = tourMap.get(item.tourId);
     const live = depLive ?? (item.departureId ? undefined : tourLive);
 
@@ -301,13 +265,7 @@ export function reconcileCartItems(
       changed = true;
     }
 
-    const {
-      nextAdult,
-      nextChild,
-      nextBaby,
-      liveSurcharge,
-      nextSingleRoom,
-    } = alloc;
+    const { nextAdult, nextChild, nextBaby, liveSurcharge, nextSingleRoom } = alloc;
     const hasPassengers = nextAdult + nextChild + nextBaby > 0;
 
     return {

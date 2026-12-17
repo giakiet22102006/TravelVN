@@ -14,9 +14,6 @@ export async function GET() {
     });
   } catch (error) {
     logger.error("GET /api/client/categories error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh mục website" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh mục website" }, { status: 500 });
   }
 }

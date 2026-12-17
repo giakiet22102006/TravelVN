@@ -13,10 +13,7 @@ class PointsAdjustmentError extends Error {
   }
 }
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("user_edit");
     if (auth.error) return auth.error;
@@ -26,15 +23,10 @@ export async function POST(
     const rawDelta = Number(body.pointsDelta);
     const reason = String(body.reason || "").trim();
 
-    if (
-      !Number.isInteger(rawDelta) ||
-      rawDelta === 0 ||
-      Math.abs(rawDelta) > 1_000_000
-    ) {
+    if (!Number.isInteger(rawDelta) || rawDelta === 0 || Math.abs(rawDelta) > 1_000_000) {
       return NextResponse.json(
         {
-          message:
-            "Số điểm điều chỉnh phải là số nguyên khác 0 (tối đa ±1.000.000 điểm)",
+          message: "Số điểm điều chỉnh phải là số nguyên khác 0 (tối đa ±1.000.000 điểm)",
         },
         { status: 400 }
       );
@@ -73,9 +65,7 @@ export async function POST(
         where: { id },
         data: {
           loyaltyPoints: nextBalance,
-          ...(rawDelta > 0
-            ? { lifetimePoints: { increment: rawDelta } }
-            : {}),
+          ...(rawDelta > 0 ? { lifetimePoints: { increment: rawDelta } } : {}),
         },
         select: {
           id: true,
@@ -127,15 +117,9 @@ export async function POST(
     });
   } catch (error) {
     if (error instanceof PointsAdjustmentError) {
-      return NextResponse.json(
-        { message: error.message },
-        { status: error.status }
-      );
+      return NextResponse.json({ message: error.message }, { status: error.status });
     }
     logger.error("POST /api/admin/users/[id]/points error:", error);
-    return NextResponse.json(
-      { message: "Lỗi điều chỉnh điểm thưởng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi điều chỉnh điểm thưởng" }, { status: 500 });
   }
 }

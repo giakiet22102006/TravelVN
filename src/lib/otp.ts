@@ -20,10 +20,7 @@ export function generateNumericOtp(): string {
 }
 
 export function hashOtp(storageKey: string, otp: string): string {
-  return crypto
-    .createHash("sha256")
-    .update(`${storageKey}:${otp.trim()}`)
-    .digest("hex");
+  return crypto.createHash("sha256").update(`${storageKey}:${otp.trim()}`).digest("hex");
 }
 
 export function packOtpRecord(attempts: number, hash: string): string {
@@ -43,10 +40,7 @@ export function parseOtpRecord(raw: string): { attempts: number; hash: string } 
   };
 }
 
-export function verifyOtpConstantTime(
-  storedHash: string,
-  expectedHash: string
-): boolean {
+export function verifyOtpConstantTime(storedHash: string, expectedHash: string): boolean {
   if (!storedHash || !expectedHash) return false;
   const bufA = Buffer.from(storedHash, "utf8");
   const bufB = Buffer.from(expectedHash, "utf8");

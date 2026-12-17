@@ -21,12 +21,7 @@ export interface NewsFormData {
   publishedAt: string;
 }
 
-const NEWS_CATEGORIES = [
-  "Điểm đến hot",
-  "Cẩm nang du lịch",
-  "Ẩm thực",
-  "Kinh nghiệm săn tour",
-];
+const NEWS_CATEGORIES = ["Điểm đến hot", "Cẩm nang du lịch", "Ẩm thực", "Kinh nghiệm săn tour"];
 
 function getInitialNewsFormValues(initialData?: NewsFormData) {
   const today = new Date().toISOString().slice(0, 10);
@@ -73,9 +68,7 @@ export function NewsForm({
   const [content, setContent] = useState(defaults.content);
   const [avatar, setAvatar] = useState(defaults.avatar);
   const [featured, setFeatured] = useState(defaults.featured);
-  const [relatedDestination, setRelatedDestination] = useState(
-    defaults.relatedDestination
-  );
+  const [relatedDestination, setRelatedDestination] = useState(defaults.relatedDestination);
   const [position, setPosition] = useState<number>(defaults.position);
   const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(defaults.status);
   const [publishedAt, setPublishedAt] = useState(defaults.publishedAt);
@@ -94,10 +87,7 @@ export function NewsForm({
 
     setSubmitting(true);
     try {
-      const endpoint =
-        mode === "create"
-          ? "/api/admin/news"
-          : `/api/admin/news/${initialData?.id}`;
+      const endpoint = mode === "create" ? "/api/admin/news" : `/api/admin/news/${initialData?.id}`;
       const method = mode === "create" ? "POST" : "PATCH";
 
       const res = await fetch(endpoint, {
@@ -180,9 +170,7 @@ export function NewsForm({
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#606060] mb-1.5">
-              Chuyên mục
-            </label>
+            <label className="block text-sm font-semibold text-[#606060] mb-1.5">Chuyên mục</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -230,9 +218,7 @@ export function NewsForm({
                 type="number"
                 min={1}
                 value={position}
-                onChange={(e) =>
-                  setPosition(Math.max(1, Number(e.target.value) || 1))
-                }
+                onChange={(e) => setPosition(Math.max(1, Number(e.target.value) || 1))}
                 className="w-full h-[44px] px-3.5 rounded-[10px] border border-[#D5D5D5] text-sm focus:outline-none focus:border-[#4880FF]"
               />
             </div>
@@ -243,9 +229,7 @@ export function NewsForm({
               </label>
               <select
                 value={status}
-                onChange={(e) =>
-                  setStatus(e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE")
-                }
+                onChange={(e) => setStatus(e.target.value === "INACTIVE" ? "INACTIVE" : "ACTIVE")}
                 className="w-full h-[44px] px-3.5 rounded-[10px] border border-[#D5D5D5] text-sm bg-white focus:outline-none focus:border-[#4880FF] whitespace-nowrap"
               >
                 <option value="ACTIVE">Hiển thị (ACTIVE)</option>
@@ -269,11 +253,7 @@ export function NewsForm({
           </div>
         </div>
 
-        <ImageUploadBox
-          label="Ảnh bìa bài viết"
-          value={avatar}
-          onChange={setAvatar}
-        />
+        <ImageUploadBox label="Ảnh bìa bài viết" value={avatar} onChange={setAvatar} />
 
         <div>
           <label className="block text-sm font-semibold text-[#606060] mb-1.5">
@@ -294,8 +274,8 @@ export function NewsForm({
               Nội dung bài viết <span className="text-red-500">*</span>
             </label>
             <span className="text-xs text-[#808080]">
-              Mẹo: Dùng <code>## Tiêu đề mục</code> cho đề mục lớn và{" "}
-              <code>- Nội dung</code> cho gạch đầu dòng
+              Mẹo: Dùng <code>## Tiêu đề mục</code> cho đề mục lớn và <code>- Nội dung</code> cho
+              gạch đầu dòng
             </span>
           </div>
           <textarea
@@ -314,9 +294,7 @@ export function NewsForm({
             className="px-6 h-[44px] rounded-[10px] bg-[#4880FF] hover:bg-[#3a6ee8] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>
-              {mode === "create" ? "Đăng bài viết" : "Lưu thay đổi"}
-            </span>
+            <span>{mode === "create" ? "Đăng bài viết" : "Lưu thay đổi"}</span>
           </button>
 
           <Link

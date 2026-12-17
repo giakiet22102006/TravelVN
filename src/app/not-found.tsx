@@ -7,9 +7,7 @@ export default function GlobalNotFoundPage() {
         <div className="text-7xl sm:text-8xl font-black tracking-tight text-client-primary select-none">
           404
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold text-ink mt-4">
-          Trang này không tồn tại...
-        </h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-ink mt-4">Trang này không tồn tại...</h1>
         <p className="text-sm text-ink-muted mt-2">
           Rất tiếc, nội dung bạn tìm kiếm không khả dụng hoặc đường dẫn đã thay đổi.
         </p>

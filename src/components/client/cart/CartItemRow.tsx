@@ -14,11 +14,7 @@ export interface CartItemRowProps {
   onSetQtyHint: (cartKey: string, hint: string) => void;
   onClearQtyHint: (cartKey: string) => void;
   onRemoveItem: (cartKey: string) => void;
-  onUpdateQuantity: (
-    cartKey: string,
-    tier: "adult" | "child" | "baby",
-    quantity: number
-  ) => void;
+  onUpdateQuantity: (cartKey: string, tier: "adult" | "child" | "baby", quantity: number) => void;
   onUpdateSingleRoomCount: (cartKey: string, count: number) => void;
 }
 
@@ -99,10 +95,7 @@ export function CartItemRow({
   function handleIncrease(row: (typeof tierRows)[number], atMax: boolean) {
     if (isInactive) return;
     if (atMax) {
-      onSetQtyHint(
-        item.cartKey,
-        `Chỉ còn tối đa ${row.stock} chỗ cho hạng vé ${row.name}.`
-      );
+      onSetQtyHint(item.cartKey, `Chỉ còn tối đa ${row.stock} chỗ cho hạng vé ${row.name}.`);
       return;
     }
     onClearQtyHint(item.cartKey);
@@ -157,8 +150,7 @@ export function CartItemRow({
             </span>
           )}
           <p className="text-[12px] text-ink-muted">
-            Mã Tour:{" "}
-            <strong className="text-ink tabular-nums">{item.code}</strong>
+            Mã Tour: <strong className="text-ink tabular-nums">{item.code}</strong>
             {item.departureCode && (
               <span className="ml-2 text-client-primary font-semibold tabular-nums">
                 • Lịch: {item.departureCode}
@@ -167,13 +159,10 @@ export function CartItemRow({
           </p>
           <p className="text-[12px] text-ink-muted">
             Ngày Khởi Hành:{" "}
-            <strong className="text-ink tabular-nums">
-              {formatDateVN(item.departureDate)}
-            </strong>
+            <strong className="text-ink tabular-nums">{formatDateVN(item.departureDate)}</strong>
           </p>
           <p className="text-[12px] text-ink-muted">
-            Khởi Hành Tại:{" "}
-            <strong className="text-ink">{item.departureLocation}</strong>
+            Khởi Hành Tại: <strong className="text-ink">{item.departureLocation}</strong>
           </p>
           {(item.airline || item.flightOut) && (
             <p className="text-[12px] text-client-primary flex items-center gap-1.5 font-medium">
@@ -181,9 +170,7 @@ export function CartItemRow({
               <span>
                 {item.airline}
                 {item.flightOut
-                  ? ` (${item.flightOut}${
-                      item.flightBack ? ` / ${item.flightBack}` : ""
-                    })`
+                  ? ` (${item.flightOut}${item.flightBack ? ` / ${item.flightBack}` : ""})`
                   : ""}
               </span>
             </p>
@@ -265,9 +252,7 @@ export function CartItemRow({
                 type="button"
                 aria-label="Giảm số phòng đơn"
                 disabled={isInactive || singleCount <= 0}
-                onClick={() =>
-                  onUpdateSingleRoomCount(item.cartKey, singleCount - 1)
-                }
+                onClick={() => onUpdateSingleRoomCount(item.cartKey, singleCount - 1)}
                 className={`w-9 h-9 flex items-center justify-center transition-colors ${
                   isInactive || singleCount <= 0
                     ? "text-ink-muted opacity-50 cursor-not-allowed bg-surface-page"
@@ -283,9 +268,7 @@ export function CartItemRow({
                 type="button"
                 aria-label="Tăng số phòng đơn"
                 disabled={isInactive || singleCount >= item.quantityAdult}
-                onClick={() =>
-                  onUpdateSingleRoomCount(item.cartKey, singleCount + 1)
-                }
+                onClick={() => onUpdateSingleRoomCount(item.cartKey, singleCount + 1)}
                 className={`w-9 h-9 flex items-center justify-center transition-colors ${
                   isInactive || singleCount >= item.quantityAdult
                     ? "text-ink-muted opacity-40 cursor-not-allowed bg-surface-page"

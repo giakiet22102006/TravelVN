@@ -63,9 +63,7 @@ export default function AdminChangePasswordPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">
-        Đổi mật khẩu
-      </h1>
+      <h1 className="text-2xl sm:text-[32px] font-bold text-[#202224]">Đổi mật khẩu</h1>
 
       <form
         onSubmit={handleSubmit}

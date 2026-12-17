@@ -139,9 +139,7 @@ export async function executeSingleToolCall(
     result = dispatchFindDepartures(args, tours, collectedTours);
   } else if (name === "compare_tours") {
     isTourTool = true;
-    const rawList = Array.isArray(args.tourCodesOrSlugs)
-      ? args.tourCodesOrSlugs.map(String)
-      : [];
+    const rawList = Array.isArray(args.tourCodesOrSlugs) ? args.tourCodesOrSlugs.map(String) : [];
     const compareRes = executeCompareTours({ tourCodesOrSlugs: rawList }, tours);
     compareRes.matchedContexts.forEach((t) => collectedTours.set(t.slug, t));
     result = {
@@ -163,19 +161,11 @@ export async function executeSingleToolCall(
   } else if (name === "get_promotions_and_policies") {
     isInfoTool = true;
     result = await executeGetPromotionsAndPolicies({
-      topic: args.topic as
-        | "coupons"
-        | "cancellation"
-        | "payment"
-        | "all"
-        | undefined,
+      topic: args.topic as "coupons" | "cancellation" | "payment" | "all" | undefined,
     });
   } else if (name === "get_my_orders") {
     isInfoTool = true;
-    result = await executeGetMyOrders(
-      { orderCode: optString(args.orderCode) },
-      currentUser
-    );
+    result = await executeGetMyOrders({ orderCode: optString(args.orderCode) }, currentUser);
   }
 
   return {

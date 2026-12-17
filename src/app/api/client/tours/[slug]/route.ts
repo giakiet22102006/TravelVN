@@ -4,10 +4,7 @@ import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await params;
     const data = await getClientTourBySlug(slug);
@@ -22,9 +19,6 @@ export async function GET(
     return NextResponse.json(data);
   } catch (error) {
     logger.error("GET /api/client/tours/[slug] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải chi tiết tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải chi tiết tour" }, { status: 500 });
   }
 }

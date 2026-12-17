@@ -55,11 +55,7 @@ function parseCouponDiscountFields(body: Record<string, unknown>) {
 function parseCouponUsageAndDates(body: Record<string, unknown>) {
   const rawLimit = body.usageLimit;
   let usageLimit: number | null = null;
-  if (
-    rawLimit !== null &&
-    rawLimit !== undefined &&
-    String(rawLimit).trim() !== ""
-  ) {
+  if (rawLimit !== null && rawLimit !== undefined && String(rawLimit).trim() !== "") {
     const parsedLimit = Math.floor(Number(rawLimit));
     if (!Number.isFinite(parsedLimit) || parsedLimit < 1) {
       return { error: "Giới hạn lượt dùng phải >= 1 hoặc để trống" };
@@ -78,10 +74,13 @@ function parseCouponUsageAndDates(body: Record<string, unknown>) {
   return { usageLimit, startsAt, expiresAt };
 }
 
-function parseCouponBody(
-  body: Record<string, unknown>
-): { data?: ParsedCouponPayload; error?: string } {
-  const code = String(body.code || "").trim().toUpperCase();
+function parseCouponBody(body: Record<string, unknown>): {
+  data?: ParsedCouponPayload;
+  error?: string;
+} {
+  const code = String(body.code || "")
+    .trim()
+    .toUpperCase();
   const title = String(body.title || "").trim();
   const description = String(body.description || "").trim();
 
@@ -127,10 +126,7 @@ export async function GET(req: NextRequest) {
     const activeParam = searchParams.get("active");
     const search = searchParams.get("search")?.trim();
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 20))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 20)));
 
     const where: Prisma.CouponWhereInput = { deleted: false };
     if (activeParam === "true") where.active = true;
@@ -156,10 +152,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items, total, page, limit });
   } catch (error) {
     logger.error("GET /api/admin/coupons error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách mã giảm giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách mã giảm giá" }, { status: 500 });
   }
 }
 
@@ -228,19 +221,10 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return NextResponse.json(
-        { message: "Mã giảm giá đã tồn tại" },
-        { status: 409 }
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json({ message: "Mã giảm giá đã tồn tại" }, { status: 409 });
     }
     logger.error("POST /api/admin/coupons error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi tạo mã giảm giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi tạo mã giảm giá" }, { status: 500 });
   }
 }

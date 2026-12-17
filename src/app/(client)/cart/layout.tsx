@@ -5,10 +5,6 @@ export const metadata: Metadata = {
   title: "Đặt Tour & Thanh Toán",
 };
 
-export default function CartLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function CartLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

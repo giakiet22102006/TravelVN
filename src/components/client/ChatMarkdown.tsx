@@ -17,11 +17,7 @@ function getInlineLinkClass(isUser: boolean): string {
     : "underline underline-offset-2 font-semibold text-client-primary hover:text-client-primary-hover";
 }
 
-function renderInlineToken(
-  token: string,
-  key: string,
-  isUser: boolean
-): React.ReactNode {
+function renderInlineToken(token: string, key: string, isUser: boolean): React.ReactNode {
   const mdLinkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
   if (mdLinkMatch) {
     const [, label, rawHref] = mdLinkMatch;
@@ -38,10 +34,7 @@ function renderInlineToken(
 
   if (token.startsWith("**") && token.endsWith("**")) {
     return (
-      <strong
-        key={key}
-        className={isUser ? "font-semibold text-white" : "font-semibold text-ink"}
-      >
+      <strong key={key} className={isUser ? "font-semibold text-white" : "font-semibold text-ink"}>
         {token.slice(2, -2)}
       </strong>
     );
@@ -137,13 +130,7 @@ function collectParagraphLines(lines: string[], startIndex: number) {
   return { paraLines, nextIndex: i };
 }
 
-export function ChatMarkdown({
-  content,
-  isUser = false,
-}: {
-  content: string;
-  isUser?: boolean;
-}) {
+export function ChatMarkdown({ content, isUser = false }: { content: string; isUser?: boolean }) {
   const lines = content.split(/\r?\n/);
   const blocks: React.ReactNode[] = [];
   let i = 0;
@@ -161,9 +148,7 @@ export function ChatMarkdown({
       blocks.push(
         <hr
           key={`hr-${blockKey++}`}
-          className={
-            isUser ? "border-white/25 my-1.5" : "border-border-subtle my-1.5"
-          }
+          className={isUser ? "border-white/25 my-1.5" : "border-border-subtle my-1.5"}
         />
       );
       i++;
@@ -192,10 +177,7 @@ export function ChatMarkdown({
       const { items, nextIndex } = collectBulletItems(lines, i);
       i = nextIndex;
       blocks.push(
-        <ul
-          key={`ul-${blockKey++}`}
-          className="list-disc pl-4 space-y-1 my-1"
-        >
+        <ul key={`ul-${blockKey++}`} className="list-disc pl-4 space-y-1 my-1">
           {items.map((item, idx) => (
             <li key={idx}>{renderInlineMarkdown(item, isUser)}</li>
           ))}
@@ -210,11 +192,7 @@ export function ChatMarkdown({
       const { items, nextIndex } = collectOrderedItems(lines, i);
       i = nextIndex;
       blocks.push(
-        <ol
-          key={`ol-${blockKey++}`}
-          start={startNum}
-          className="list-decimal pl-4 space-y-1 my-1"
-        >
+        <ol key={`ol-${blockKey++}`} start={startNum} className="list-decimal pl-4 space-y-1 my-1">
           {items.map((item, idx) => (
             <li key={idx}>{renderInlineMarkdown(item, isUser)}</li>
           ))}

@@ -10,9 +10,7 @@ export default function AdminNotFoundCatchAllPage() {
         <div className="mt-2 h-1.5 w-24 mx-auto rounded-full bg-[#4880FF]/20" />
       </div>
 
-      <h1 className="text-xl sm:text-2xl font-bold text-[#202224]">
-        Trang này không tồn tại...
-      </h1>
+      <h1 className="text-xl sm:text-2xl font-bold text-[#202224]">Trang này không tồn tại...</h1>
       <p className="text-sm text-[#606060] mt-2 max-w-md">
         Đường dẫn bạn truy cập không có trong hệ thống quản trị hoặc đã bị xóa.
       </p>

@@ -1,17 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Award,
-  Check,
-  Coins,
-  Copy,
-  Gift,
-  History,
-  Lock,
-  Tag,
-  Users,
-} from "lucide-react";
+import { Award, Check, Coins, Copy, Gift, History, Lock, Tag, Users } from "lucide-react";
 import { formatCurrencyVND, formatDateTimeVN } from "@/lib/format";
 import type { LoyaltyTransactionItem, MemberTierInfo } from "@/types/ota";
 import { TIER_STYLES, TX_TYPE_META, type MemberCouponItem } from "./types";
@@ -48,9 +38,7 @@ export function LoyaltyOverviewSection({
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-subtle">
           <div className="flex items-center gap-2">
             <Coins className="w-5 h-5 text-client-primary" />
-            <h2 className="text-[18px] font-bold text-ink">
-              Hạng Thành Viên &amp; Ví Điểm
-            </h2>
+            <h2 className="text-[18px] font-bold text-ink">Hạng Thành Viên &amp; Ví Điểm</h2>
           </div>
           <span
             className={`inline-flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1 rounded-full border ${tierStyle.badgeCls}`}
@@ -62,9 +50,7 @@ export function LoyaltyOverviewSection({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-[12px] bg-client-soft/60 border border-client-border p-4 space-y-1">
-            <p className="text-[12px] font-medium text-ink-muted">
-              Điểm khả dụng
-            </p>
+            <p className="text-[12px] font-medium text-ink-muted">Điểm khả dụng</p>
             <p className="text-[24px] font-extrabold text-client-primary tabular-nums">
               {loyaltyPoints.toLocaleString("vi-VN")} điểm
             </p>
@@ -74,9 +60,7 @@ export function LoyaltyOverviewSection({
           </div>
 
           <div className="rounded-[12px] bg-surface-page border border-subtle p-4 space-y-1">
-            <p className="text-[12px] font-medium text-ink-muted">
-              Tổng điểm tích lũy
-            </p>
+            <p className="text-[12px] font-medium text-ink-muted">Tổng điểm tích lũy</p>
             <p className="text-[22px] font-extrabold text-ink tabular-nums">
               {lifetimePoints.toLocaleString("vi-VN")} điểm
             </p>
@@ -87,8 +71,7 @@ export function LoyaltyOverviewSection({
 
           <div className="rounded-[12px] bg-surface-page border border-subtle p-4 flex flex-col justify-between gap-2">
             <p className="text-[12px] text-ink-muted">
-              Tích 1% giá trị mỗi đơn thanh toán, đổi 1 điểm = 1.000đ (tối đa
-              20% đơn hàng).
+              Tích 1% giá trị mỗi đơn thanh toán, đổi 1 điểm = 1.000đ (tối đa 20% đơn hàng).
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
@@ -141,9 +124,7 @@ export function LoyaltyOverviewSection({
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-subtle">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-client-primary" />
-            <h2 className="text-[18px] font-bold text-ink">
-              Ưu Đãi Thành Viên
-            </h2>
+            <h2 className="text-[18px] font-bold text-ink">Ưu Đãi Thành Viên</h2>
           </div>
           <Link
             href="/cart"
@@ -167,9 +148,7 @@ export function LoyaltyOverviewSection({
             ))}
           </div>
         ) : coupons.length === 0 ? (
-          <p className="text-[13px] text-ink-muted">
-            Hiện chưa có mã ưu đãi khả dụng.
-          </p>
+          <p className="text-[13px] text-ink-muted">Hiện chưa có mã ưu đãi khả dụng.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {coupons.map((coupon) => {
@@ -201,9 +180,7 @@ export function LoyaltyOverviewSection({
                         <span>{unlocked ? "Sẵn sàng" : "Chưa mở khóa"}</span>
                       </span>
                     </div>
-                    <p className="text-[14px] font-bold text-ink">
-                      {coupon.title}
-                    </p>
+                    <p className="text-[14px] font-bold text-ink">{coupon.title}</p>
                     <p className="text-[12px] text-ink-muted leading-relaxed">
                       {coupon.description}
                     </p>
@@ -251,13 +228,9 @@ export function LoyaltyOverviewSection({
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-subtle">
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-client-primary" />
-            <h2 className="text-[18px] font-bold text-ink">
-              Lịch Sử Điểm Thưởng
-            </h2>
+            <h2 className="text-[18px] font-bold text-ink">Lịch Sử Điểm Thưởng</h2>
           </div>
-          <span className="text-[12px] text-ink-muted tabular-nums">
-            20 giao dịch gần nhất
-          </span>
+          <span className="text-[12px] text-ink-muted tabular-nums">20 giao dịch gần nhất</span>
         </div>
 
         {loyaltyLoading && transactions.length === 0 ? (
@@ -271,8 +244,7 @@ export function LoyaltyOverviewSection({
           </div>
         ) : transactions.length === 0 ? (
           <p className="text-[13px] text-ink-muted py-2">
-            Chưa có giao dịch điểm thưởng nào. Đặt tour hoặc liên kết đơn hàng
-            để bắt đầu tích điểm!
+            Chưa có giao dịch điểm thưởng nào. Đặt tour hoặc liên kết đơn hàng để bắt đầu tích điểm!
           </p>
         ) : (
           <div className="divide-y divide-subtle">
@@ -283,10 +255,7 @@ export function LoyaltyOverviewSection({
               };
               const isPositive = tx.points > 0;
               return (
-                <div
-                  key={tx.id}
-                  className="py-3 flex flex-wrap items-center justify-between gap-3"
-                >
+                <div key={tx.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span

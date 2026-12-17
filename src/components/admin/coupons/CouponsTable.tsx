@@ -36,9 +36,7 @@ export function CouponsTable({
             <th className="py-4 px-3">Lượt sử dụng</th>
             <th className="py-4 px-3">Thời hạn</th>
             <th className="py-4 px-3 text-center">Trạng thái</th>
-            {(canEdit || canDelete) && (
-              <th className="py-4 px-4 text-right">Hành động</th>
-            )}
+            {(canEdit || canDelete) && <th className="py-4 px-4 text-right">Hành động</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E0E0E0] text-sm">
@@ -163,13 +161,9 @@ function CouponTableRow({
       </td>
       <td className="py-3.5 px-3 text-xs tabular-nums">
         <div className="font-extrabold text-[#B91C1C]">
-          {c.discountType === "PERCENT"
-            ? `Giảm ${c.value}%`
-            : `Giảm ${formatCurrencyVND(c.value)}`}
+          {c.discountType === "PERCENT" ? `Giảm ${c.value}%` : `Giảm ${formatCurrencyVND(c.value)}`}
         </div>
-        <div className="text-[#606060] mt-0.5">
-          Tối đa: {formatCurrencyVND(c.maxDiscountVND)}
-        </div>
+        <div className="text-[#606060] mt-0.5">Tối đa: {formatCurrencyVND(c.maxDiscountVND)}</div>
       </td>
       <td className="py-3.5 px-3 text-xs space-y-1 text-[#606060]">
         <div>
@@ -198,9 +192,7 @@ function CouponTableRow({
         {c.usageLimit && (
           <div className="w-full h-1.5 rounded-full bg-[#EAECEE] overflow-hidden mt-1.5">
             <div
-              className={`h-full rounded-full ${
-                usagePct >= 90 ? "bg-[#EA0234]" : "bg-[#4880FF]"
-              }`}
+              className={`h-full rounded-full ${usagePct >= 90 ? "bg-[#EA0234]" : "bg-[#4880FF]"}`}
               style={{ width: `${usagePct}%` }}
             />
           </div>
@@ -213,9 +205,7 @@ function CouponTableRow({
       <td className="py-3.5 px-3 text-center">
         <span
           className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
-            c.active
-              ? "bg-[#CCFBF1] text-[#0F766E]"
-              : "bg-[#FEE2E2] text-[#B91C1C]"
+            c.active ? "bg-[#CCFBF1] text-[#0F766E]" : "bg-[#FEE2E2] text-[#B91C1C]"
           }`}
         >
           {c.active ? "Hoạt động" : "Tạm dừng"}

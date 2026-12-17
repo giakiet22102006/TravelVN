@@ -1,14 +1,8 @@
 import type { CartItem } from "@/components/client/CartContext";
 import type { OrderPassengerInput } from "@/types/ota";
-import {
-  TIER_LABELS,
-  type CheckoutFieldErrors,
-  type PassengerSlotMeta,
-} from "./types";
+import { TIER_LABELS, type CheckoutFieldErrors, type PassengerSlotMeta } from "./types";
 
-export function buildPassengerSlots(
-  checkedItems: CartItem[]
-): PassengerSlotMeta[] {
+export function buildPassengerSlots(checkedItems: CartItem[]): PassengerSlotMeta[] {
   const slots: PassengerSlotMeta[] = [];
   let runningIndex = 0;
 
@@ -59,8 +53,7 @@ export function validateContactAndPassengers(
   }
 
   if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-    nextErrors.email =
-      "Vui lòng nhập email hợp lệ để nhận e-Voucher và hóa đơn.";
+    nextErrors.email = "Vui lòng nhập email hợp lệ để nhận e-Voucher và hóa đơn.";
   }
 
   for (let i = 0; i < passengers.length; i++) {

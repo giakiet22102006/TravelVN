@@ -118,26 +118,19 @@ export function OrderLookupClient({ initialCode = "" }: { initialCode?: string }
     setCancelling(true);
     setCancelFeedback(null);
     try {
-      const res = await fetch(
-        `/api/client/orders/${encodeURIComponent(order.code)}/cancel`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: order.phone }),
-        }
-      );
+      const res = await fetch(`/api/client/orders/${encodeURIComponent(order.code)}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: order.phone }),
+      });
       const data = await res.json();
       if (!res.ok) {
         setCancelFeedback(data.message || "Không thể hủy đơn hàng lúc này.");
         return;
       }
-      setOrder((prev) =>
-        prev ? { ...prev, status: "CANCELLED", canCancel: false } : prev
-      );
+      setOrder((prev) => (prev ? { ...prev, status: "CANCELLED", canCancel: false } : prev));
       setConfirmCancel(false);
-      setCancelFeedback(
-        data.message || "Đã hủy đơn hàng và hoàn trả số chỗ thành công!"
-      );
+      setCancelFeedback(data.message || "Đã hủy đơn hàng và hoàn trả số chỗ thành công!");
     } catch {
       setCancelFeedback("Lỗi kết nối khi hủy đơn hàng, vui lòng thử lại.");
     } finally {
@@ -148,12 +141,10 @@ export function OrderLookupClient({ initialCode = "" }: { initialCode?: string }
   return (
     <div className="max-w-[860px] mx-auto px-4 py-8 sm:py-12 space-y-6">
       <div className="text-center space-y-2">
-        <h1 className="text-[26px] sm:text-[32px] font-extrabold text-ink">
-          Tra Cứu Đơn Hàng
-        </h1>
+        <h1 className="text-[26px] sm:text-[32px] font-extrabold text-ink">Tra Cứu Đơn Hàng</h1>
         <p className="text-[14px] text-ink-muted max-w-[540px] mx-auto">
-          Nhập mã đơn hàng và số điện thoại đặt tour để kiểm tra trạng thái
-          thanh toán, lấy mã VietQR hoặc xem &amp; in e-Voucher điện tử.
+          Nhập mã đơn hàng và số điện thoại đặt tour để kiểm tra trạng thái thanh toán, lấy mã
+          VietQR hoặc xem &amp; in e-Voucher điện tử.
         </p>
       </div>
 
@@ -212,11 +203,7 @@ export function OrderLookupClient({ initialCode = "" }: { initialCode?: string }
           disabled={loading}
           className="w-full sm:w-auto px-6 h-[44px] rounded-[10px] bg-client-primary hover:bg-client-primary-hover disabled:opacity-60 text-white text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-colors"
         >
-          {loading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Search className="w-4 h-4" />
-          )}
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
           <span>{loading ? "Đang tra cứu..." : "Tra Cứu Ngay"}</span>
         </button>
       </form>

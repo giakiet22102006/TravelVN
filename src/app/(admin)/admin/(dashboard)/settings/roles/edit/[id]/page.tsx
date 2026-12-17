@@ -6,11 +6,7 @@ import { RoleForm } from "@/components/admin/RoleForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminRoleEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AdminRoleEditPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/account/login");
   if (!hasAdminPermission(admin, "role_edit")) {
@@ -32,9 +28,7 @@ export default async function AdminRoleEditPage({
     notFound();
   }
 
-  const permissions = Array.isArray(item.permissions)
-    ? item.permissions.map((v) => String(v))
-    : [];
+  const permissions = Array.isArray(item.permissions) ? item.permissions.map((v) => String(v)) : [];
 
   return (
     <RoleForm

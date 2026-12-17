@@ -20,9 +20,7 @@ function getClientSecretKey(): Uint8Array {
     }
     return new TextEncoder().encode(secret);
   }
-  return new TextEncoder().encode(
-    secret || "travelvn-fallback-dev-secret-change-in-prod"
-  );
+  return new TextEncoder().encode(secret || "travelvn-fallback-dev-secret-change-in-prod");
 }
 
 /**
@@ -54,9 +52,7 @@ function getAdminSecretKey(): Uint8Array {
  * Computes a short, runtime-agnostic password fingerprint using Web Crypto
  * so JWTs and reset tokens are automatically invalidated when the password changes.
  */
-export async function computePasswordSig(
-  passwordHash: string | null | undefined
-): Promise<string> {
+export async function computePasswordSig(passwordHash: string | null | undefined): Promise<string> {
   const encoded = new TextEncoder().encode(passwordHash || "no-password");
   const digest = await crypto.subtle.digest("SHA-256", encoded);
   const bytes = new Uint8Array(digest);
@@ -88,10 +84,7 @@ export interface ResetTokenPayload {
   pwdSig?: string;
 }
 
-export async function signAdminToken(
-  payload: AdminJwtPayload,
-  expiresIn = "7d"
-): Promise<string> {
+export async function signAdminToken(payload: AdminJwtPayload, expiresIn = "7d"): Promise<string> {
   return new SignJWT({ ...payload, type: "ADMIN_USER" })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -99,18 +92,12 @@ export async function signAdminToken(
     .sign(getAdminSecretKey());
 }
 
-export async function verifyAdminToken(
-  token: string
-): Promise<AdminJwtPayload | null> {
+export async function verifyAdminToken(token: string): Promise<AdminJwtPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getAdminSecretKey(), {
       algorithms: ["HS256"],
     });
-    if (
-      payload.type !== "ADMIN_USER" ||
-      !payload.sub ||
-      typeof payload.email !== "string"
-    ) {
+    if (payload.type !== "ADMIN_USER" || !payload.sub || typeof payload.email !== "string") {
       return null;
     }
     return {
@@ -118,10 +105,7 @@ export async function verifyAdminToken(
       email: payload.email,
       roleId: typeof payload.roleId === "string" ? payload.roleId : null,
       pwdSig: typeof payload.pwdSig === "string" ? payload.pwdSig : undefined,
-      tv:
-        typeof payload.tv === "number" && Number.isInteger(payload.tv)
-          ? payload.tv
-          : undefined,
+      tv: typeof payload.tv === "number" && Number.isInteger(payload.tv) ? payload.tv : undefined,
     };
   } catch {
     return null;
@@ -139,18 +123,12 @@ export async function signClientToken(
     .sign(getClientSecretKey());
 }
 
-export async function verifyClientToken(
-  token: string
-): Promise<ClientJwtPayload | null> {
+export async function verifyClientToken(token: string): Promise<ClientJwtPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getClientSecretKey(), {
       algorithms: ["HS256"],
     });
-    if (
-      payload.type !== "CLIENT_USER" ||
-      !payload.sub ||
-      typeof payload.email !== "string"
-    ) {
+    if (payload.type !== "CLIENT_USER" || !payload.sub || typeof payload.email !== "string") {
       return null;
     }
     return {
@@ -158,20 +136,14 @@ export async function verifyClientToken(
       email: payload.email,
       type: "CLIENT_USER",
       pwdSig: typeof payload.pwdSig === "string" ? payload.pwdSig : undefined,
-      tv:
-        typeof payload.tv === "number" && Number.isInteger(payload.tv)
-          ? payload.tv
-          : undefined,
+      tv: typeof payload.tv === "number" && Number.isInteger(payload.tv) ? payload.tv : undefined,
     };
   } catch {
     return null;
   }
 }
 
-export async function signResetToken(
-  email: string,
-  pwdSig?: string
-): Promise<string> {
+export async function signResetToken(email: string, pwdSig?: string): Promise<string> {
   return new SignJWT({
     email,
     purpose: "password_reset",
@@ -183,17 +155,12 @@ export async function signResetToken(
     .sign(getAdminSecretKey());
 }
 
-export async function verifyResetToken(
-  token: string
-): Promise<ResetTokenPayload | null> {
+export async function verifyResetToken(token: string): Promise<ResetTokenPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getAdminSecretKey(), {
       algorithms: ["HS256"],
     });
-    if (
-      payload.purpose === "password_reset" &&
-      typeof payload.email === "string"
-    ) {
+    if (payload.purpose === "password_reset" && typeof payload.email === "string") {
       return {
         email: payload.email,
         pwdSig: typeof payload.pwdSig === "string" ? payload.pwdSig : undefined,
@@ -205,10 +172,7 @@ export async function verifyResetToken(
   }
 }
 
-export async function signClientResetToken(
-  email: string,
-  pwdSig?: string
-): Promise<string> {
+export async function signClientResetToken(email: string, pwdSig?: string): Promise<string> {
   return new SignJWT({
     email,
     purpose: "client_password_reset",
@@ -220,17 +184,12 @@ export async function signClientResetToken(
     .sign(getClientSecretKey());
 }
 
-export async function verifyClientResetToken(
-  token: string
-): Promise<ResetTokenPayload | null> {
+export async function verifyClientResetToken(token: string): Promise<ResetTokenPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getClientSecretKey(), {
       algorithms: ["HS256"],
     });
-    if (
-      payload.purpose === "client_password_reset" &&
-      typeof payload.email === "string"
-    ) {
+    if (payload.purpose === "client_password_reset" && typeof payload.email === "string") {
       return {
         email: payload.email,
         pwdSig: typeof payload.pwdSig === "string" ? payload.pwdSig : undefined,
@@ -242,10 +201,7 @@ export async function verifyClientResetToken(
   }
 }
 
-export function isHttpsRequest(req: {
-  headers: Headers;
-  nextUrl?: { protocol: string };
-}): boolean {
+export function isHttpsRequest(req: { headers: Headers; nextUrl?: { protocol: string } }): boolean {
   const forwardedProto = req.headers.get("x-forwarded-proto");
   if (forwardedProto) {
     return forwardedProto.split(",")[0].trim() === "https";

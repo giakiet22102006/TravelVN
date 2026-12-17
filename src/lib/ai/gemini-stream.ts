@@ -28,12 +28,7 @@ async function dispatchCollectedToolCalls(
 
   const outcomes = await Promise.all(
     calls.map((call) =>
-      executeSingleToolCall(
-        call,
-        state.tours,
-        state.currentUser,
-        state.collectedTours
-      )
+      executeSingleToolCall(call, state.tours, state.currentUser, state.collectedTours)
     )
   );
   for (const outcome of outcomes) {
@@ -73,9 +68,7 @@ export async function runStreamingToolRound(
         model,
         system_instruction: systemInstruction,
         input,
-        ...(previousInteractionId
-          ? { previous_interaction_id: previousInteractionId }
-          : {}),
+        ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
         tools: GEMINI_TOOL_DECLARATIONS,
         generation_config: {
           thinking_level: resolveThinkingLevel(model, "chat"),
@@ -99,13 +92,11 @@ export async function runStreamingToolRound(
     }
 
     if (acc.pendingCalls.size > 0) {
-      const calls: ToolCallRequest[] = Array.from(acc.pendingCalls.values()).map(
-        (c) => ({
-          id: c.id,
-          name: c.name,
-          args: parsePendingCallArgs(c.args, c.rawArgs),
-        })
-      );
+      const calls: ToolCallRequest[] = Array.from(acc.pendingCalls.values()).map((c) => ({
+        id: c.id,
+        name: c.name,
+        args: parsePendingCallArgs(c.args, c.rawArgs),
+      }));
       return dispatchCollectedToolCalls(calls, acc.interactionId, state);
     }
 
@@ -155,9 +146,7 @@ export async function runUnaryToolRound(
         model,
         system_instruction: systemInstruction,
         input,
-        ...(previousInteractionId
-          ? { previous_interaction_id: previousInteractionId }
-          : {}),
+        ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
         tools: GEMINI_TOOL_DECLARATIONS,
         generation_config: {
           thinking_level: resolveThinkingLevel(model, "chat"),
@@ -167,10 +156,7 @@ export async function runUnaryToolRound(
     );
 
     const calls: ToolCallRequest[] = (interaction.steps || [])
-      .filter(
-        (step): step is Interactions.FunctionCallStep =>
-          step.type === "function_call"
-      )
+      .filter((step): step is Interactions.FunctionCallStep => step.type === "function_call")
       .map((step) => ({
         id: step.id,
         name: step.name,
@@ -202,8 +188,6 @@ export async function runUnaryToolRound(
       { model, round, status, latencyMs: Date.now() - startedAt },
       err
     );
-    return isAuthAbortStatus(status)
-      ? { kind: "abort" }
-      : { kind: "retry_model" };
+    return isAuthAbortStatus(status) ? { kind: "abort" } : { kind: "retry_model" };
   }
 }

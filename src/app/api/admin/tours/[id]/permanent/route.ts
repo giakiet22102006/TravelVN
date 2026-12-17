@@ -5,10 +5,7 @@ import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("tour_trash");
     if (auth.error) return auth.error;
@@ -35,9 +32,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Đã xóa vĩnh viễn tour!" });
   } catch (error) {
     logger.error("DELETE /api/admin/tours/[id]/permanent error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi xóa vĩnh viễn tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi xóa vĩnh viễn tour" }, { status: 500 });
   }
 }

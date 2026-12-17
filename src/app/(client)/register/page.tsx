@@ -87,12 +87,9 @@ function RegisterFormContent() {
     <div className="max-w-[480px] mx-auto px-4 py-10 sm:py-14">
       <div className="bg-white rounded-[16px] border border-subtle p-6 sm:p-8 shadow-md">
         <div className="text-center mb-6">
-          <h1 className="text-[24px] font-bold text-ink">
-            Tạo Tài Khoản Khách Hàng
-          </h1>
+          <h1 className="text-[24px] font-bold text-ink">Tạo Tài Khoản Khách Hàng</h1>
           <p className="text-[13px] text-ink-muted mt-1.5">
-            Đặt tour nhanh hơn và lưu toàn bộ lịch sử chuyến đi của bạn tại
-            VN.TRAVEL.
+            Đặt tour nhanh hơn và lưu toàn bộ lịch sử chuyến đi của bạn tại VN.TRAVEL.
           </p>
         </div>
 
@@ -107,8 +104,8 @@ function RegisterFormContent() {
                 Lưu đơn đặt tour &amp; nhận +100 điểm thưởng
               </p>
               <p className="text-ink-muted text-[12.5px] mt-0.5">
-                Đơn đặt tour vừa tạo sẽ được tự động liên kết vào tài khoản mới
-                cùng quà chào mừng thành viên VN.TRAVEL.
+                Đơn đặt tour vừa tạo sẽ được tự động liên kết vào tài khoản mới cùng quà chào mừng
+                thành viên VN.TRAVEL.
               </p>
             </div>
           </div>

@@ -52,11 +52,7 @@ export interface BrandMarkProps {
   className?: string;
 }
 
-export function BrandMark({
-  variant = "light",
-  size = 30,
-  className,
-}: BrandMarkProps) {
+export function BrandMark({ variant = "light", size = 30, className }: BrandMarkProps) {
   const colors = BRAND_MARK_PALETTE[variant];
   const width = Math.round(size * (64 / 36));
 
@@ -121,18 +117,10 @@ export function BrandLogo({
   const dotIdx = label.indexOf(".");
 
   const textColor =
-    variant === "dark"
-      ? "text-white"
-      : variant === "mono"
-        ? "text-current"
-        : "text-[#133847]";
+    variant === "dark" ? "text-white" : variant === "mono" ? "text-current" : "text-[#133847]";
 
   const dotColor =
-    variant === "dark"
-      ? "text-[#F4C762]"
-      : variant === "mono"
-        ? "text-current"
-        : "text-[#BA4B2D]";
+    variant === "dark" ? "text-[#F4C762]" : variant === "mono" ? "text-current" : "text-[#BA4B2D]";
 
   const taglineColor =
     variant === "dark"
@@ -145,16 +133,12 @@ export function BrandLogo({
     <span className={`inline-flex items-center ${cfg.gapCls} ${className}`}>
       <BrandMark variant={variant} size={cfg.mark} className="shrink-0" />
       <span className="flex flex-col">
-        <span
-          className={`tracking-[0.02em] ${cfg.titleCls} ${textColor}`}
-        >
+        <span className={`tracking-[0.02em] ${cfg.titleCls} ${textColor}`}>
           {dotIdx > 0 && dotIdx < label.length - 1 ? (
             <>
               <span className="font-extrabold">{label.slice(0, dotIdx)}</span>
               <span className={`font-extrabold ${dotColor}`}>.</span>
-              <span className="font-semibold tracking-[0.05em]">
-                {label.slice(dotIdx + 1)}
-              </span>
+              <span className="font-semibold tracking-[0.05em]">{label.slice(dotIdx + 1)}</span>
             </>
           ) : (
             <span className="font-extrabold">{label}</span>

@@ -12,10 +12,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const currentUser = await getCurrentUser();
     if (!currentUser) {
@@ -28,10 +25,7 @@ export async function PUT(
     const { id } = await params;
     const travelerId = id.trim();
     if (!travelerId) {
-      return NextResponse.json(
-        { message: "Mã hành khách không hợp lệ." },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Mã hành khách không hợp lệ." }, { status: 400 });
     }
 
     const body = await req.json().catch(() => null);
@@ -60,10 +54,7 @@ export async function PUT(
           t.birthDate === parsed.birthDate
       );
       if (duplicate) {
-        throw new TravelerApiError(
-          409,
-          "Đã tồn tại hành khách khác có cùng họ tên và ngày sinh."
-        );
+        throw new TravelerApiError(409, "Đã tồn tại hành khách khác có cùng họ tên và ngày sinh.");
       }
 
       return tx.savedTraveler.update({
@@ -85,19 +76,10 @@ export async function PUT(
     });
   } catch (error) {
     if (error instanceof TravelerApiError) {
-      return NextResponse.json(
-        { message: error.message },
-        { status: error.status }
-      );
+      return NextResponse.json({ message: error.message }, { status: error.status });
     }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
-      return NextResponse.json(
-        { message: "Không tìm thấy hành khách." },
-        { status: 404 }
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return NextResponse.json({ message: "Không tìm thấy hành khách." }, { status: 404 });
     }
     logger.error("[PUT /api/client/account/travelers/[id]] Error:", error);
     return NextResponse.json(
@@ -107,10 +89,7 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const currentUser = await getCurrentUser();
     if (!currentUser) {
@@ -123,10 +102,7 @@ export async function DELETE(
     const { id } = await params;
     const travelerId = id.trim();
     if (!travelerId) {
-      return NextResponse.json(
-        { message: "Mã hành khách không hợp lệ." },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Mã hành khách không hợp lệ." }, { status: 400 });
     }
 
     const deleted = await prisma.$transaction(async (tx) => {
@@ -139,10 +115,7 @@ export async function DELETE(
     });
 
     if (deleted.count === 0) {
-      return NextResponse.json(
-        { message: "Không tìm thấy hành khách." },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy hành khách." }, { status: 404 });
     }
 
     return NextResponse.json({
@@ -150,9 +123,6 @@ export async function DELETE(
     });
   } catch (error) {
     logger.error("[DELETE /api/client/account/travelers/[id]] Error:", error);
-    return NextResponse.json(
-      { message: "Không thể xóa hành khách lúc này." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể xóa hành khách lúc này." }, { status: 500 });
   }
 }

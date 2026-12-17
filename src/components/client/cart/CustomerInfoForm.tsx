@@ -73,26 +73,18 @@ export function CustomerInfoForm({
             placeholder="Ví dụ: Nguyễn Minh An"
             aria-invalid={Boolean(fieldErrors.fullName)}
             className={`scroll-mt-32 w-full h-[44px] px-3.5 rounded-[8px] border text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
-              fieldErrors.fullName
-                ? "border-status-danger bg-status-danger-bg/40"
-                : "border-strong"
+              fieldErrors.fullName ? "border-status-danger bg-status-danger-bg/40" : "border-strong"
             }`}
           />
           {fieldErrors.fullName && (
-            <p
-              role="alert"
-              className="mt-1.5 text-[12px] text-status-danger font-medium"
-            >
+            <p role="alert" className="mt-1.5 text-[12px] text-status-danger font-medium">
               {fieldErrors.fullName}
             </p>
           )}
         </div>
 
         <div>
-          <label
-            htmlFor="checkout-phone"
-            className="block text-[13px] font-medium text-ink mb-1.5"
-          >
+          <label htmlFor="checkout-phone" className="block text-[13px] font-medium text-ink mb-1.5">
             Số điện thoại <span className="text-status-danger">*</span>
           </label>
           <input
@@ -109,26 +101,18 @@ export function CustomerInfoForm({
             placeholder="Ví dụ: 0912345678"
             aria-invalid={Boolean(fieldErrors.phone)}
             className={`scroll-mt-32 w-full h-[44px] px-3.5 rounded-[8px] border text-[14px] text-ink tabular-nums placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
-              fieldErrors.phone
-                ? "border-status-danger bg-status-danger-bg/40"
-                : "border-strong"
+              fieldErrors.phone ? "border-status-danger bg-status-danger-bg/40" : "border-strong"
             }`}
           />
           {fieldErrors.phone && (
-            <p
-              role="alert"
-              className="mt-1.5 text-[12px] text-status-danger font-medium"
-            >
+            <p role="alert" className="mt-1.5 text-[12px] text-status-danger font-medium">
               {fieldErrors.phone}
             </p>
           )}
         </div>
 
         <div className="sm:col-span-2">
-          <label
-            htmlFor="checkout-email"
-            className="block text-[13px] font-medium text-ink mb-1.5"
-          >
+          <label htmlFor="checkout-email" className="block text-[13px] font-medium text-ink mb-1.5">
             Email nhận e-Voucher <span className="text-status-danger">*</span>
           </label>
           <input
@@ -144,26 +128,18 @@ export function CustomerInfoForm({
             placeholder="Ví dụ: an.nguyen@gmail.com"
             aria-invalid={Boolean(fieldErrors.email)}
             className={`scroll-mt-32 w-full h-[44px] px-3.5 rounded-[8px] border text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
-              fieldErrors.email
-                ? "border-status-danger bg-status-danger-bg/40"
-                : "border-strong"
+              fieldErrors.email ? "border-status-danger bg-status-danger-bg/40" : "border-strong"
             }`}
           />
           {fieldErrors.email && (
-            <p
-              role="alert"
-              className="mt-1.5 text-[12px] text-status-danger font-medium"
-            >
+            <p role="alert" className="mt-1.5 text-[12px] text-status-danger font-medium">
               {fieldErrors.email}
             </p>
           )}
         </div>
 
         <div className="sm:col-span-2">
-          <label
-            htmlFor="checkout-note"
-            className="block text-[13px] font-medium text-ink mb-1.5"
-          >
+          <label htmlFor="checkout-note" className="block text-[13px] font-medium text-ink mb-1.5">
             Ghi chú thêm
           </label>
           <textarea
@@ -215,8 +191,7 @@ export function CustomerInfoForm({
 
               <div>
                 <label className="block text-[12px] font-medium text-ink mb-1">
-                  Mã số thuế (10 hoặc 13 số){" "}
-                  <span className="text-status-danger">*</span>
+                  Mã số thuế (10 hoặc 13 số) <span className="text-status-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -233,8 +208,7 @@ export function CustomerInfoForm({
 
               <div className="sm:col-span-2">
                 <label className="block text-[12px] font-medium text-ink mb-1">
-                  Địa chỉ đăng ký kinh doanh{" "}
-                  <span className="text-status-danger">*</span>
+                  Địa chỉ đăng ký kinh doanh <span className="text-status-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -251,8 +225,7 @@ export function CustomerInfoForm({
 
               <div className="sm:col-span-2">
                 <label className="block text-[12px] font-medium text-ink mb-1">
-                  Email nhận hóa đơn điện tử{" "}
-                  <span className="text-status-danger">*</span>
+                  Email nhận hóa đơn điện tử <span className="text-status-danger">*</span>
                 </label>
                 <input
                   type="email"

@@ -46,9 +46,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     logger.error("GET /api/client/tours error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách tour" }, { status: 500 });
   }
 }

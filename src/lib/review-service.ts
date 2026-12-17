@@ -7,9 +7,7 @@ import type { RatingBreakdownMap } from "@/lib/client-data";
 /**
  * Fetches active star count distribution (1..5) for a tour.
  */
-export async function getTourRatingBreakdown(
-  tourId: string
-): Promise<RatingBreakdownMap> {
+export async function getTourRatingBreakdown(tourId: string): Promise<RatingBreakdownMap> {
   const grouped = await prisma.review.groupBy({
     by: ["rating"],
     where: {
@@ -32,10 +30,7 @@ export async function getTourRatingBreakdown(
 /**
  * Checks whether a customer has an active or approved (non-cancelled, non-deleted) booking for a tour.
  */
-export async function hasUserBookedTour(
-  userId: string,
-  tourId: string
-): Promise<boolean> {
+export async function hasUserBookedTour(userId: string, tourId: string): Promise<boolean> {
   if (!userId || !tourId) return false;
 
   const existing = await prisma.orderItem.findFirst({
@@ -85,12 +80,7 @@ export async function syncTourReviewStatsAndSummary(
   const reviewCount = activeReviews.length;
   const ratingAvg =
     reviewCount > 0
-      ? Number(
-          (
-            activeReviews.reduce((acc, item) => acc + item.rating, 0) /
-            reviewCount
-          ).toFixed(1)
-        )
+      ? Number((activeReviews.reduce((acc, item) => acc + item.rating, 0) / reviewCount).toFixed(1))
       : 5.0;
 
   const aiSummary = await buildTourReviewSummary(tour.name, activeReviews);
@@ -100,9 +90,7 @@ export async function syncTourReviewStatsAndSummary(
     data: {
       ratingAvg,
       reviewCount,
-      aiReviewSummary: aiSummary
-        ? (aiSummary as unknown as Prisma.InputJsonValue)
-        : Prisma.DbNull,
+      aiReviewSummary: aiSummary ? (aiSummary as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     },
   });
 

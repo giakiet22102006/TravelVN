@@ -52,10 +52,7 @@ export const STATUS_TABS = [
   { key: "CANCELLED", label: "Đã hủy" },
 ];
 
-export const STATUS_BADGES: Record<
-  CustomerOrder["status"],
-  { label: string; cls: string }
-> = {
+export const STATUS_BADGES: Record<CustomerOrder["status"], { label: string; cls: string }> = {
   INITIAL: {
     label: "Chờ duyệt",
     cls: "bg-status-warn-bg text-status-warn border-status-warn-border",
@@ -94,9 +91,7 @@ export const CANCEL_REQUEST_BADGES: Record<
   },
 };
 
-export function getEarliestItemDeparture(
-  items: CustomerOrderItem[]
-): string | null {
+export function getEarliestItemDeparture(items: CustomerOrderItem[]): string | null {
   let earliestTs = Number.POSITIVE_INFINITY;
   let earliestVal: string | null = null;
   for (const item of items) {

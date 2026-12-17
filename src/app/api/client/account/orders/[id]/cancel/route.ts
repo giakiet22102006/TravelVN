@@ -8,10 +8,7 @@ import { refundRedeemedPointsIfAnyTx } from "@/lib/loyalty";
 import { releaseCouponUsageTx } from "@/lib/coupons-service";
 import { logger } from "@/lib/logger";
 
-export async function PATCH(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const currentUser = await getCurrentUser();
     if (!currentUser) {
@@ -26,10 +23,7 @@ export async function PATCH(
     });
 
     if (!order) {
-      return NextResponse.json(
-        { message: "Không tìm thấy đơn hàng" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy đơn hàng" }, { status: 404 });
     }
 
     const isOwner = order.userId === currentUser.id;
@@ -44,8 +38,7 @@ export async function PATCH(
     if (order.status !== OrderStatus.INITIAL) {
       return NextResponse.json(
         {
-          message:
-            "Chỉ có thể hủy đơn hàng đang ở trạng thái chờ duyệt (Khởi tạo)",
+          message: "Chỉ có thể hủy đơn hàng đang ở trạng thái chờ duyệt (Khởi tạo)",
         },
         { status: 400 }
       );
@@ -72,11 +65,7 @@ export async function PATCH(
       }
 
       await restoreOrderInventoryShared(tx, order.items);
-      await refundRedeemedPointsIfAnyTx(
-        tx,
-        order.id,
-        "Hoàn điểm do khách hủy đơn"
-      );
+      await refundRedeemedPointsIfAnyTx(tx, order.id, "Hoàn điểm do khách hủy đơn");
       await releaseCouponUsageTx(tx, order.couponCode);
 
       return true;
@@ -96,9 +85,6 @@ export async function PATCH(
     });
   } catch (error) {
     logger.error("PATCH /api/client/account/orders/[id]/cancel error:", error);
-    return NextResponse.json(
-      { message: "Lỗi hủy đơn hàng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi hủy đơn hàng" }, { status: 500 });
   }
 }

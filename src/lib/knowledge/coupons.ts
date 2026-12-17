@@ -21,7 +21,8 @@ export const ACTIVE_COUPONS: readonly CouponDefinition[] = [
     discountType: "fixed",
     value: 400_000,
     maxDiscountVND: 400_000,
-    description: "Giảm trực tiếp tối đa 400.000đ trên tổng giá trị đơn hàng (áp dụng cho mọi tour đang mở bán).",
+    description:
+      "Giảm trực tiếp tối đa 400.000đ trên tổng giá trị đơn hàng (áp dụng cho mọi tour đang mở bán).",
     active: true,
   },
   {
@@ -61,9 +62,7 @@ export const ACTIVE_COUPONS: readonly CouponDefinition[] = [
   },
 ] as const;
 
-const COUPON_MAP = new Map<string, CouponDefinition>(
-  ACTIVE_COUPONS.map((c) => [c.code, c])
-);
+const COUPON_MAP = new Map<string, CouponDefinition>(ACTIVE_COUPONS.map((c) => [c.code, c]));
 
 const TIER_RANK: Record<MemberTier, number> = {
   BRONZE: 0,
@@ -120,9 +119,7 @@ export function evaluateCouponEligibility(
   if (coupon.minTier) {
     const userRank = TIER_RANK[ctx.memberTier ?? "BRONZE"];
     const requiredRank = TIER_RANK[coupon.minTier];
-    const hasPaidBypass = Boolean(
-      coupon.allowPaidOrderBypass && (ctx.paidOrderCount ?? 0) >= 1
-    );
+    const hasPaidBypass = Boolean(coupon.allowPaidOrderBypass && (ctx.paidOrderCount ?? 0) >= 1);
 
     if (userRank < requiredRank && !hasPaidBypass) {
       const tierName = TIER_LABELS[coupon.minTier];
@@ -176,9 +173,7 @@ export function calculateCouponDiscount(
     return { valid: true, normalizedCode: normalized, discount: 0, coupon };
   }
   const rawDiscount =
-    coupon.discountType === "fixed"
-      ? coupon.value
-      : Math.round((subTotal * coupon.value) / 100);
+    coupon.discountType === "fixed" ? coupon.value : Math.round((subTotal * coupon.value) / 100);
   const discount = Math.min(rawDiscount, coupon.maxDiscountVND, subTotal);
   return { valid: true, normalizedCode: normalized, discount, coupon };
 }

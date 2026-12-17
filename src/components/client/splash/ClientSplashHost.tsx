@@ -15,11 +15,7 @@ interface ClientSplashHostProps {
  * Dynamically loaded (`ssr: false`) splash host so localStorage/sessionStorage and
  * `<dialog>.showModal()` only run on the client, keeping SSR HTML and guest LCP untouched.
  */
-export function ClientSplashHost({
-  userId,
-  fullName,
-  brandName,
-}: ClientSplashHostProps) {
+export function ClientSplashHost({ userId, fullName, brandName }: ClientSplashHostProps) {
   const pathname = usePathname() || "/";
   const { phase, leave } = useClientSplash({
     userId,

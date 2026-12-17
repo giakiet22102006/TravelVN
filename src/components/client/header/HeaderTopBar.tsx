@@ -63,8 +63,7 @@ export function HeaderTopBar({
           <span className="hidden md:inline-flex items-center gap-1.5 leading-none">
             <MapPin className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate max-w-[300px] lg:max-w-[320px]">
-              {websiteInfo.address ||
-                "285 Cách Mạng Tháng Tám, Quận 10, TP.HCM"}
+              {websiteInfo.address || "285 Cách Mạng Tháng Tám, Quận 10, TP.HCM"}
             </span>
           </span>
         </div>
@@ -110,12 +109,8 @@ export function HeaderTopBar({
               {accountMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-[240px] bg-white text-ink rounded-[12px] shadow-[0_14px_34px_rgba(22,34,41,0.14)] border border-border-subtle py-1.5 z-50">
                   <div className="px-4 py-2.5 border-b border-border-subtle">
-                    <p className="text-[13px] font-bold truncate">
-                      {currentUser.fullName}
-                    </p>
-                    <p className="text-[11px] text-ink-muted truncate">
-                      {currentUser.email}
-                    </p>
+                    <p className="text-[13px] font-bold truncate">{currentUser.fullName}</p>
+                    <p className="text-[11px] text-ink-muted truncate">{currentUser.email}</p>
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
                       <span
                         className={`inline-flex items-center gap-1 h-6 px-2 rounded-full border font-semibold leading-none ${tierBadge.cls}`}

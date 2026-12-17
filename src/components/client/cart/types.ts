@@ -1,7 +1,4 @@
-import {
-  calculateCouponDiscount,
-  findCouponDefinition,
-} from "@/lib/knowledge/coupons";
+import { calculateCouponDiscount, findCouponDefinition } from "@/lib/knowledge/coupons";
 import type { OrderPassengerInput } from "@/types/ota";
 
 export const CART_COUPON_STORAGE_KEY = "travelvn_cart_coupon_v1";

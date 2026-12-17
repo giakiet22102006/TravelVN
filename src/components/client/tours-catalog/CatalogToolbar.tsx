@@ -42,16 +42,14 @@ export function CatalogToolbar({
   return (
     <div className="bg-white rounded-[12px] border border-border-subtle p-4 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-[0_2px_10px_rgba(22,34,41,0.05)]">
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className="font-semibold text-ink-muted mr-1 whitespace-nowrap">
-          Sắp xếp :
-        </span>
+        <span className="font-semibold text-ink-muted mr-1 whitespace-nowrap">Sắp xếp :</span>
         {SORT_TABS.map((tab) => {
           const active =
             tab.key === "deal"
               ? urlSort === "deal"
               : tab.key === ""
-              ? !urlSort
-              : urlSort === tab.key;
+                ? !urlSort
+                : urlSort === tab.key;
           return (
             <button
               key={tab.label}

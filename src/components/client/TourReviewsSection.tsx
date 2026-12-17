@@ -6,10 +6,7 @@ import { useClientMeta } from "@/components/client/ClientLayoutShell";
 import type { TourAiReviewSummary } from "@/lib/ai";
 import type { RatingBreakdownMap, TourReviewItem } from "@/lib/client-data";
 import { ReviewStatsHeader } from "./reviews/ReviewStatsHeader";
-import {
-  ReviewFormCard,
-  type ExistingViewerReview,
-} from "./reviews/ReviewFormCard";
+import { ReviewFormCard, type ExistingViewerReview } from "./reviews/ReviewFormCard";
 import { ReviewListFeed } from "./reviews/ReviewListFeed";
 
 export interface TourReviewsStats {
@@ -44,8 +41,7 @@ export function TourReviewsSection({
   const [loadingList, setLoadingList] = useState(false);
 
   const [isVerifiedBooking, setIsVerifiedBooking] = useState(false);
-  const [existingReview, setExistingReview] =
-    useState<ExistingViewerReview | null>(null);
+  const [existingReview, setExistingReview] = useState<ExistingViewerReview | null>(null);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [ratingInput, setRatingInput] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
@@ -56,9 +52,7 @@ export function TourReviewsSection({
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(
-    initialStats.reviewCount > initialReviews.length
-  );
+  const [hasMore, setHasMore] = useState(initialStats.reviewCount > initialReviews.length);
   const [loadingMore, setLoadingMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -149,10 +143,7 @@ export function TourReviewsSection({
       if (Array.isArray(data.reviews)) {
         setReviews((prev) => {
           const seen = new Set(prev.map((r) => r.id));
-          const merged = [
-            ...prev,
-            ...data.reviews.filter((r: TourReviewItem) => !seen.has(r.id)),
-          ];
+          const merged = [...prev, ...data.reviews.filter((r: TourReviewItem) => !seen.has(r.id))];
           setHasMore(merged.length < (data.totalFiltered ?? 0));
           return merged;
         });
@@ -182,9 +173,7 @@ export function TourReviewsSection({
         });
         return;
       }
-      setReviewImages((prev) =>
-        prev.length < 4 ? [...prev, String(data.url)] : prev
-      );
+      setReviewImages((prev) => (prev.length < 4 ? [...prev, String(data.url)] : prev));
     } catch {
       setFeedback({ type: "error", text: "Lỗi kết nối khi tải ảnh lên." });
     } finally {
@@ -201,9 +190,7 @@ export function TourReviewsSection({
     setEditingReviewId(target.id);
     setRatingInput(target.rating);
     setCommentInput(target.comment);
-    setReviewImages(
-      Array.isArray(target.images) ? target.images.slice(0, 4) : []
-    );
+    setReviewImages(Array.isArray(target.images) ? target.images.slice(0, 4) : []);
     setFeedback(null);
     const el = document.getElementById("tour-review-form");
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -270,27 +257,22 @@ export function TourReviewsSection({
 
     setSubmitting(true);
     try {
-      const res = await fetch(
-        `/api/client/tours/${encodeURIComponent(tourSlug)}/reviews`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            reviewId: editingReviewId || undefined,
-            rating: ratingInput,
-            comment: trimmed,
-            images: reviewImages,
-          }),
-        }
-      );
+      const res = await fetch(`/api/client/tours/${encodeURIComponent(tourSlug)}/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reviewId: editingReviewId || undefined,
+          rating: ratingInput,
+          comment: trimmed,
+          images: reviewImages,
+        }),
+      });
       const data = await res.json();
 
       if (!res.ok) {
         setFeedback({
           type: "error",
-          text:
-            data.message ||
-            "Không thể đăng đánh giá lúc này. Vui lòng thử lại.",
+          text: data.message || "Không thể đăng đánh giá lúc này. Vui lòng thử lại.",
         });
         return;
       }
@@ -324,10 +306,7 @@ export function TourReviewsSection({
       if (ratingFilter !== "" || verifiedOnly) {
         await applyFilter("", false);
       } else if (saved) {
-        setReviews((prev) => [
-          saved,
-          ...prev.filter((item) => item.id !== saved.id),
-        ]);
+        setReviews((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
       }
     } catch {
       setFeedback({
@@ -385,9 +364,7 @@ export function TourReviewsSection({
         onSetHoverRating={setHoverRating}
         onSetCommentInput={setCommentInput}
         onUploadImage={handleUploadImage}
-        onRemoveImage={(url) =>
-          setReviewImages((prev) => prev.filter((item) => item !== url))
-        }
+        onRemoveImage={(url) => setReviewImages((prev) => prev.filter((item) => item !== url))}
         onStartEdit={startEditReview}
         onCancelEdit={cancelEditReview}
         onRequestDelete={setConfirmDeleteId}

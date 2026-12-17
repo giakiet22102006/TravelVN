@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  OrderStatus,
-  PaymentStatus,
-  Prisma,
-  RecordStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentStatus, Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
@@ -40,8 +35,7 @@ function summarizeDepartureBookings(
     orderIds.add(item.orderId);
 
     const isConfirmed =
-      item.order.paymentStatus === PaymentStatus.PAID ||
-      item.order.status === OrderStatus.APPROVED;
+      item.order.paymentStatus === PaymentStatus.PAID || item.order.status === OrderStatus.APPROVED;
     if (isConfirmed) {
       soldSeats += seats;
     } else if (item.order.status === OrderStatus.INITIAL) {
@@ -49,13 +43,10 @@ function summarizeDepartureBookings(
     }
   }
 
-  const remainingSeats =
-    Math.max(0, stockAdult) + Math.max(0, stockChild) + Math.max(0, stockBaby);
+  const remainingSeats = Math.max(0, stockAdult) + Math.max(0, stockChild) + Math.max(0, stockBaby);
   const totalCapacity = soldSeats + heldSeats + remainingSeats;
   const fillRate =
-    totalCapacity > 0
-      ? Math.round(((soldSeats + heldSeats) / totalCapacity) * 100)
-      : 0;
+    totalCapacity > 0 ? Math.round(((soldSeats + heldSeats) / totalCapacity) * 100) : 0;
 
   return {
     soldSeats,
@@ -68,9 +59,7 @@ function summarizeDepartureBookings(
   };
 }
 
-function buildDepartureWhere(
-  searchParams: URLSearchParams
-): Prisma.TourDepartureWhereInput {
+function buildDepartureWhere(searchParams: URLSearchParams): Prisma.TourDepartureWhereInput {
   const fromDate = searchParams.get("fromDate");
   const toDate = searchParams.get("toDate");
   const departureLocation = searchParams.get("departureLocation")?.trim();
@@ -115,10 +104,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = req.nextUrl;
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 20))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 20)));
     const where = buildDepartureWhere(searchParams);
 
     const [departures, total, locationRows] = await Promise.all([
@@ -195,16 +181,11 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    const locations = locationRows
-      .map((r) => r.departureLocation.trim())
-      .filter(Boolean);
+    const locations = locationRows.map((r) => r.departureLocation.trim()).filter(Boolean);
 
     return NextResponse.json({ items, total, page, limit, locations });
   } catch (error) {
     logger.error("GET /api/admin/departures error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách điều hành khởi hành" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách điều hành khởi hành" }, { status: 500 });
   }
 }

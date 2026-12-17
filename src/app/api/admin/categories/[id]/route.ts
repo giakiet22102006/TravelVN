@@ -2,17 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import {
-  generateUniqueCategorySlug,
-  validateCategoriesDeletable,
-} from "@/lib/admin-api";
+import { generateUniqueCategorySlug, validateCategoriesDeletable } from "@/lib/admin-api";
 import { revalidateAllClientCatalogCache } from "@/lib/cache-tags";
 import { logger } from "@/lib/logger";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(["category_view", "category_edit"]);
     if (auth.error) return auth.error;
@@ -23,26 +17,17 @@ export async function GET(
     });
 
     if (!item) {
-      return NextResponse.json(
-        { message: "Không tìm thấy danh mục" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy danh mục" }, { status: 404 });
     }
 
     return NextResponse.json({ item });
   } catch (error) {
     logger.error("GET /api/admin/categories/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin danh mục" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin danh mục" }, { status: 500 });
   }
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("category_edit");
     if (auth.error) return auth.error;
@@ -54,19 +39,13 @@ export async function PUT(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy danh mục" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy danh mục" }, { status: 404 });
     }
 
     const body = await req.json();
     const name = String(body.name || "").trim();
     if (!name) {
-      return NextResponse.json(
-        { message: "Tên danh mục không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Tên danh mục không được để trống" }, { status: 400 });
     }
 
     const parentId = body.parentId || null;
@@ -78,12 +57,9 @@ export async function PUT(
     }
 
     const slug =
-      name !== existing.name
-        ? await generateUniqueCategorySlug(name, id)
-        : existing.slug;
+      name !== existing.name ? await generateUniqueCategorySlug(name, id) : existing.slug;
 
-    const status: RecordStatus =
-      body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+    const status: RecordStatus = body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
     const position = Math.max(1, Number(body.position || 1));
 
     const updated = await prisma.category.update({
@@ -108,17 +84,11 @@ export async function PUT(
     });
   } catch (error) {
     logger.error("PUT /api/admin/categories/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật danh mục" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật danh mục" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("category_delete");
     if (auth.error) return auth.error;
@@ -130,10 +100,7 @@ export async function DELETE(
       select: { id: true },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy danh mục" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy danh mục" }, { status: 404 });
     }
 
     const blockedMessage = await validateCategoriesDeletable([id]);
@@ -155,9 +122,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Xóa danh mục thành công!" });
   } catch (error) {
     logger.error("DELETE /api/admin/categories/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa danh mục" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa danh mục" }, { status: 500 });
   }
 }

@@ -13,17 +13,10 @@ export type QueryableTourRow = Prisma.TourGetPayload<{
   select: typeof CLIENT_TOUR_SELECT & { information: true };
 }>;
 
-export const ORDER_BY_MAP: Record<
-  string,
-  Prisma.TourOrderByWithRelationInput[]
-> = {
+export const ORDER_BY_MAP: Record<string, Prisma.TourOrderByWithRelationInput[]> = {
   "price-asc": [{ priceNewAdult: "asc" }, { position: "asc" }],
   "price-desc": [{ priceNewAdult: "desc" }, { position: "asc" }],
-  "rating-desc": [
-    { ratingAvg: "desc" },
-    { reviewCount: "desc" },
-    { position: "asc" },
-  ],
+  "rating-desc": [{ ratingAvg: "desc" }, { reviewCount: "desc" }, { position: "asc" }],
   "departure-asc": [{ departureDate: "asc" }, { position: "asc" }],
 };
 
@@ -93,23 +86,14 @@ interface DepartureFilterCriteria {
   baby: number;
 }
 
-function matchesDepartureRow(
-  dep: RawDepartureRow,
-  criteria: DepartureFilterCriteria
-): boolean {
+function matchesDepartureRow(dep: RawDepartureRow, criteria: DepartureFilterCriteria): boolean {
   if (criteria.normDepLoc) {
     const depLoc = normalizeVietnameseText(dep.departureLocation);
-    if (
-      !depLoc.includes(criteria.normDepLoc) &&
-      !criteria.normDepLoc.includes(depLoc)
-    ) {
+    if (!depLoc.includes(criteria.normDepLoc) && !criteria.normDepLoc.includes(depLoc)) {
       return false;
     }
   }
-  if (
-    criteria.validDepartureDate &&
-    dep.departureDate < criteria.validDepartureDate
-  ) {
+  if (criteria.validDepartureDate && dep.departureDate < criteria.validDepartureDate) {
     return false;
   }
   if (
@@ -150,8 +134,7 @@ function matchesTourScheduleAndStock(
   }
   if (
     criteria.monthPrefix &&
-    (!tour.departureDate ||
-      tour.departureDate.toISOString().slice(0, 7) !== criteria.monthPrefix)
+    (!tour.departureDate || tour.departureDate.toISOString().slice(0, 7) !== criteria.monthPrefix)
   ) {
     return false;
   }
@@ -161,10 +144,7 @@ function matchesTourScheduleAndStock(
   return true;
 }
 
-function sortFilteredTours(
-  tours: QueryableTourRow[],
-  sort: string
-): QueryableTourRow[] {
+function sortFilteredTours(tours: QueryableTourRow[], sort: string): QueryableTourRow[] {
   if (sort === "deal") {
     return [...tours].sort(
       (a, b) =>
@@ -173,60 +153,39 @@ function sortFilteredTours(
     );
   }
   if (sort === "price-asc") {
-    return [...tours].sort(
-      (a, b) => a.priceNewAdult - b.priceNewAdult || a.position - b.position
-    );
+    return [...tours].sort((a, b) => a.priceNewAdult - b.priceNewAdult || a.position - b.position);
   }
   if (sort === "price-desc") {
-    return [...tours].sort(
-      (a, b) => b.priceNewAdult - a.priceNewAdult || a.position - b.position
-    );
+    return [...tours].sort((a, b) => b.priceNewAdult - a.priceNewAdult || a.position - b.position);
   }
   if (sort === "rating-desc") {
     return [...tours].sort(
       (a, b) =>
-        (b.ratingAvg ?? 5) - (a.ratingAvg ?? 5) ||
-        (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+        (b.ratingAvg ?? 5) - (a.ratingAvg ?? 5) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
     );
   }
   if (sort === "departure-asc") {
     return [...tours].sort((a, b) => {
-      const da = a.departureDate
-        ? a.departureDate.getTime()
-        : Number.MAX_SAFE_INTEGER;
-      const db = b.departureDate
-        ? b.departureDate.getTime()
-        : Number.MAX_SAFE_INTEGER;
+      const da = a.departureDate ? a.departureDate.getTime() : Number.MAX_SAFE_INTEGER;
+      const db = b.departureDate ? b.departureDate.getTime() : Number.MAX_SAFE_INTEGER;
       return da - db || a.position - b.position;
     });
   }
   return tours;
 }
 
-function buildScheduleCriteria(
-  q: NormalizedToursQuery
-): DepartureFilterCriteria | null {
+function buildScheduleCriteria(q: NormalizedToursQuery): DepartureFilterCriteria | null {
   const parsedDate = q.departureDateRaw ? new Date(q.departureDateRaw) : null;
-  const validDepartureDate =
-    parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
+  const validDepartureDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
   if (validDepartureDate) {
     validDepartureDate.setHours(0, 0, 0, 0);
   }
 
-  const monthPrefix = /^\d{4}-\d{2}$/.test(q.departureMonth)
-    ? q.departureMonth
-    : "";
-  const normDepLoc = q.departureLocation
-    ? normalizeVietnameseText(q.departureLocation)
-    : "";
+  const monthPrefix = /^\d{4}-\d{2}$/.test(q.departureMonth) ? q.departureMonth : "";
+  const normDepLoc = q.departureLocation ? normalizeVietnameseText(q.departureLocation) : "";
 
   const hasCriteria = Boolean(
-    normDepLoc ||
-      validDepartureDate ||
-      monthPrefix ||
-      q.adult > 0 ||
-      q.child > 0 ||
-      q.baby > 0
+    normDepLoc || validDepartureDate || monthPrefix || q.adult > 0 || q.child > 0 || q.baby > 0
   );
   if (!hasCriteria) return null;
 
@@ -254,27 +213,21 @@ export function applyPostFilters(
     filtered = filtered.filter((t) => matchesSearchTerm(t, q.destination));
   }
   if (q.dealOnly) {
-    filtered = filtered.filter(
-      (t) => calcDiscountPercent(t.priceAdult, t.priceNewAdult) > 0
-    );
+    filtered = filtered.filter((t) => calcDiscountPercent(t.priceAdult, t.priceNewAdult) > 0);
   }
   if (normVehicle) {
     filtered = filtered.filter((t) => matchesVehicleFilter(t, normVehicle));
   }
   if (q.tags.length > 0) {
     filtered = filtered.filter((t) => {
-      const tourTags = Array.isArray(t.tags)
-        ? t.tags.map((x) => String(x).toUpperCase())
-        : [];
+      const tourTags = Array.isArray(t.tags) ? t.tags.map((x) => String(x).toUpperCase()) : [];
       return q.tags.every((reqTag) => tourTags.includes(reqTag.toUpperCase()));
     });
   }
 
   const scheduleCriteria = buildScheduleCriteria(q);
   if (scheduleCriteria) {
-    filtered = filtered.filter((t) =>
-      matchesTourScheduleAndStock(t, scheduleCriteria)
-    );
+    filtered = filtered.filter((t) => matchesTourScheduleAndStock(t, scheduleCriteria));
   }
 
   return sortFilteredTours(filtered, q.sort);

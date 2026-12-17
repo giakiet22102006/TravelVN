@@ -42,9 +42,7 @@ export function DesktopNav({
             aria-expanded={toursMenuOpen}
             onClick={() => onToggleToursMenu(!toursMenuOpen)}
             className={`inline-flex items-center gap-1.5 h-10 px-2.5 rounded-lg transition-colors hover:text-client-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-client-primary/40 ${
-              isToursActive || toursMenuOpen
-                ? "text-client-primary font-semibold"
-                : "text-ink"
+              isToursActive || toursMenuOpen ? "text-client-primary font-semibold" : "text-ink"
             }`}
           >
             <span>Khám Phá Tour</span>
@@ -68,11 +66,7 @@ export function DesktopNav({
             }`}
           >
             <div className="bg-white rounded-[14px] shadow-[0_18px_40px_rgba(22,34,41,0.14)] border border-border-subtle overflow-hidden">
-              <div
-                className={`p-5 grid gap-6 ${
-                  multiColumn ? "grid-cols-2" : "grid-cols-1"
-                }`}
-              >
+              <div className={`p-5 grid gap-6 ${multiColumn ? "grid-cols-2" : "grid-cols-1"}`}>
                 {categoryTree.map((cat) => (
                   <div key={cat.id} className="min-w-0">
                     <Link

@@ -32,9 +32,7 @@ export default function CustomerAccountPage() {
     text: string;
   } | null>(null);
 
-  const [loyaltyData, setLoyaltyData] = useState<LoyaltySummaryResponse | null>(
-    null
-  );
+  const [loyaltyData, setLoyaltyData] = useState<LoyaltySummaryResponse | null>(null);
   const [loyaltyLoading, setLoyaltyLoading] = useState(true);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,8 +99,8 @@ export default function CustomerAccountPage() {
             Vui lòng đăng nhập để quản lý tài khoản
           </h1>
           <p className="text-[14px] text-ink-muted">
-            Đăng nhập bằng email hoặc tài khoản Google để cập nhật hồ sơ và theo
-            dõi các tour bạn đã đặt.
+            Đăng nhập bằng email hoặc tài khoản Google để cập nhật hồ sơ và theo dõi các tour bạn đã
+            đặt.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
@@ -212,17 +210,13 @@ export default function CustomerAccountPage() {
     }
   }
 
-  const loyaltyPoints =
-    loyaltyData?.loyaltyPoints ?? currentUser.loyaltyPoints ?? 0;
-  const lifetimePoints =
-    loyaltyData?.lifetimePoints ?? currentUser.lifetimePoints ?? 0;
+  const loyaltyPoints = loyaltyData?.loyaltyPoints ?? currentUser.loyaltyPoints ?? 0;
+  const lifetimePoints = loyaltyData?.lifetimePoints ?? currentUser.lifetimePoints ?? 0;
   const tierInfo = loyaltyData?.tierInfo ?? computeMemberTier(lifetimePoints);
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 py-8 sm:py-10">
-      <h1 className="text-[24px] sm:text-[28px] font-bold text-ink mb-6">
-        Tài Khoản Cá Nhân
-      </h1>
+      <h1 className="text-[24px] sm:text-[28px] font-bold text-ink mb-6">Tài Khoản Cá Nhân</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-4">

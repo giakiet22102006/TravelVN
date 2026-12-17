@@ -1,10 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import {
-  buildCookieOptions,
-  isHttpsRequest,
-  OAUTH_STATE_COOKIE,
-} from "@/lib/jwt";
+import { buildCookieOptions, isHttpsRequest, OAUTH_STATE_COOKIE } from "@/lib/jwt";
 import {
   attachClientSessionCookie,
   hasRealOAuthConfig,
@@ -29,10 +25,7 @@ function buildGoogleAuthorizeUrl(req: NextRequest, state: string): string {
   return url.toString();
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ provider: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider: rawProvider } = await params;
   const provider = parseOAuthProvider(rawProvider);
   if (!provider) {
@@ -53,9 +46,7 @@ export async function GET(
           { status: 403 }
         );
       }
-      return NextResponse.redirect(
-        new URL("/login?error=oauth_config", req.nextUrl.origin)
-      );
+      return NextResponse.redirect(new URL("/login?error=oauth_config", req.nextUrl.origin));
     }
     if (isCheck) {
       return NextResponse.json({ mode: "sandbox", provider, next: nextPath });
@@ -102,10 +93,7 @@ async function parseSandboxOAuthBody(
     return { body: raw as Record<string, unknown> };
   } catch {
     return {
-      error: NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      ),
+      error: NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 }),
     };
   }
 }
@@ -136,7 +124,9 @@ export async function POST(
     const parsed = await parseSandboxOAuthBody(req);
     if (parsed.error || !parsed.body) return parsed.error!;
     const body = parsed.body;
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const fullName = String(body.fullName || "").trim();
     const avatar = body.avatar ? String(body.avatar).trim() : null;
     const providerId = String(body.providerId || `google-${email}`);
@@ -174,9 +164,6 @@ export async function POST(
     );
   } catch (error) {
     logger.error("POST /api/client/auth/oauth/[provider] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xử lý đăng nhập Google" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xử lý đăng nhập Google" }, { status: 500 });
   }
 }

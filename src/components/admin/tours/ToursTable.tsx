@@ -56,9 +56,7 @@ export function ToursTable({
             <th className="py-4 px-4 text-center">Trạng thái</th>
             <th className="py-4 px-4">Tạo bởi</th>
             <th className="py-4 px-4">Cập nhật bởi</th>
-            {(canEdit || canDelete) && (
-              <th className="py-4 px-4 text-center">Hành động</th>
-            )}
+            {(canEdit || canDelete) && <th className="py-4 px-4 text-center">Hành động</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E0E0E0] text-sm">
@@ -89,9 +87,7 @@ export function ToursTable({
                   </td>
                 )}
                 <td className="py-3.5 px-4 max-w-[230px]">
-                  <div className="font-bold text-[#202224] line-clamp-2">
-                    {item.name}
-                  </div>
+                  <div className="font-bold text-[#202224] line-clamp-2">{item.name}</div>
                   <div className="text-xs text-[#667479] mt-0.5">
                     Mã: {item.code} • {item.category?.name || "Chưa phân loại"}
                   </div>
@@ -119,9 +115,7 @@ export function ToursTable({
                   <div>TE: {item.stockChild}</div>
                   <div>EB: {item.stockBaby}</div>
                 </td>
-                <td className="py-3.5 px-4 text-center font-semibold">
-                  {item.position}
-                </td>
+                <td className="py-3.5 px-4 text-center font-semibold">{item.position}</td>
                 <td className="py-3.5 px-4 text-center">
                   {item.status === "ACTIVE" ? (
                     <span className="inline-block px-3 py-1 rounded-md bg-[#CCFBF1] text-[#0F766E] text-xs font-bold">
@@ -137,17 +131,13 @@ export function ToursTable({
                   <div className="font-bold text-[#202224]">
                     {item.createdBy?.fullName || "Hệ thống"}
                   </div>
-                  <div className="text-[#667479]">
-                    {formatDateTimeVN(item.createdAt)}
-                  </div>
+                  <div className="text-[#667479]">{formatDateTimeVN(item.createdAt)}</div>
                 </td>
                 <td className="py-3.5 px-4 text-xs whitespace-nowrap">
                   <div className="font-bold text-[#202224]">
                     {item.updatedBy?.fullName || "Hệ thống"}
                   </div>
-                  <div className="text-[#667479]">
-                    {formatDateTimeVN(item.updatedAt)}
-                  </div>
+                  <div className="text-[#667479]">{formatDateTimeVN(item.updatedAt)}</div>
                 </td>
                 {(canEdit || canDelete) && (
                   <td className="py-3.5 px-4 text-center">

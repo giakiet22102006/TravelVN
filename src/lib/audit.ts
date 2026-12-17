@@ -10,11 +10,7 @@ const MAX_DEPTH = 5;
 const MAX_STRING_LEN = 500;
 const MAX_ARRAY_LEN = 50;
 
-function sanitizeValue(
-  value: unknown,
-  depth: number,
-  seen: WeakSet<object>
-): unknown {
+function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (value === null || value === undefined) return null;
   if (typeof value === "boolean" || typeof value === "number") {
     return Number.isFinite(value) || typeof value === "boolean" ? value : null;
@@ -34,9 +30,7 @@ function sanitizeValue(
     return "[MaxDepth]";
   }
   if (Array.isArray(value)) {
-    return value
-      .slice(0, MAX_ARRAY_LEN)
-      .map((item) => sanitizeValue(item, depth + 1, seen));
+    return value.slice(0, MAX_ARRAY_LEN).map((item) => sanitizeValue(item, depth + 1, seen));
   }
   if (typeof value === "object") {
     if (seen.has(value)) {
@@ -67,9 +61,9 @@ export function redactAuditMeta(
     return {};
   }
   const sanitized = sanitizeValue(meta, 0, new WeakSet<object>());
-  return (sanitized && typeof sanitized === "object" && !Array.isArray(sanitized)
-    ? sanitized
-    : {}) as Prisma.InputJsonObject;
+  return (
+    sanitized && typeof sanitized === "object" && !Array.isArray(sanitized) ? sanitized : {}
+  ) as Prisma.InputJsonObject;
 }
 
 export interface AuditActor {
@@ -93,16 +87,9 @@ export interface RecordAuditLogInput {
  * Fail-safe audit logger for sensitive admin and security mutations.
  * Never throws so an audit DB hiccup cannot break the primary business action.
  */
-export async function recordAuditLog(
-  input: RecordAuditLogInput
-): Promise<void> {
+export async function recordAuditLog(input: RecordAuditLogInput): Promise<void> {
   try {
-    const ip =
-      input.ip !== undefined
-        ? input.ip
-        : input.req
-          ? getClientIp(input.req)
-          : null;
+    const ip = input.ip !== undefined ? input.ip : input.req ? getClientIp(input.req) : null;
     const requestId =
       input.requestId !== undefined
         ? input.requestId

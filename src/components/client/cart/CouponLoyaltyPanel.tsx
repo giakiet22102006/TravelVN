@@ -96,9 +96,7 @@ export function CouponLoyaltyPanel({
         {couponFeedback && (
           <p
             className={`mt-2 text-[12px] font-medium tabular-nums ${
-              couponFeedback.type === "success"
-                ? "text-client-primary"
-                : "text-status-danger"
+              couponFeedback.type === "success" ? "text-client-primary" : "text-status-danger"
             }`}
           >
             {couponFeedback.text}
@@ -162,9 +160,7 @@ export function CouponLoyaltyPanel({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] font-bold tabular-nums">
-                    {coupon.code}
-                  </span>
+                  <span className="text-[12.5px] font-bold tabular-nums">{coupon.code}</span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
                       isApplied
@@ -207,17 +203,14 @@ export function CouponLoyaltyPanel({
               </span>
             </label>
             <span className="text-[12px] font-semibold text-ink tabular-nums">
-              Số dư: {availablePoints.toLocaleString("vi-VN")} điểm (=
-              {" "}
+              Số dư: {availablePoints.toLocaleString("vi-VN")} điểm (={" "}
               {formatCurrencyVND(availablePoints * POINT_VALUE_VND)})
             </span>
           </div>
 
           <p className="text-[12px] text-ink-muted tabular-nums">
             1 điểm = {formatCurrencyVND(POINT_VALUE_VND)} • Dùng tối đa{" "}
-            <strong className="text-ink">
-              {maxRedeemablePoints.toLocaleString("vi-VN")} điểm
-            </strong>{" "}
+            <strong className="text-ink">{maxRedeemablePoints.toLocaleString("vi-VN")} điểm</strong>{" "}
             (20% giá trị đơn sau mã giảm giá).
           </p>
 
@@ -249,10 +242,7 @@ export function CouponLoyaltyPanel({
                         return;
                       }
                       onRedeemPointsChange(
-                        Math.min(
-                          maxRedeemablePoints,
-                          Math.max(0, Math.floor(raw))
-                        )
+                        Math.min(maxRedeemablePoints, Math.max(0, Math.floor(raw)))
                       );
                     }}
                     className="w-[104px] h-[36px] px-2.5 rounded-[8px] border border-strong bg-white text-[13px] font-bold text-ink tabular-nums focus:outline-none focus:border-client-primary"

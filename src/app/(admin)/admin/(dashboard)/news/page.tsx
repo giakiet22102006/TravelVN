@@ -90,9 +90,7 @@ export default function AdminNewsPage() {
   }, [canView, fetchNews]);
 
   if (forbidden) {
-    return (
-      <AdminForbiddenCard title="Bạn không có quyền xem Quản lý tin tức" />
-    );
+    return <AdminForbiddenCard title="Bạn không có quyền xem Quản lý tin tức" />;
   }
 
   async function quickPatch(
@@ -153,12 +151,9 @@ export default function AdminNewsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#202224]">
-            Quản lý tin tức &amp; cẩm nang
-          </h1>
+          <h1 className="text-2xl font-bold text-[#202224]">Quản lý tin tức &amp; cẩm nang</h1>
           <p className="text-sm text-[#606060] mt-0.5">
-            Quản lý bài viết hiển thị trên Trang chủ &amp; chuyên trang Tin Tức
-            ({total} bài)
+            Quản lý bài viết hiển thị trên Trang chủ &amp; chuyên trang Tin Tức ({total} bài)
           </p>
         </div>
 
@@ -238,11 +233,7 @@ export default function AdminNewsPage() {
       <ConfirmModal
         open={Boolean(confirmItem)}
         title="Xác nhận xóa bài viết"
-        description={
-          confirmItem
-            ? `Bạn có chắc muốn xóa bài viết "${confirmItem.title}"?`
-            : ""
-        }
+        description={confirmItem ? `Bạn có chắc muốn xóa bài viết "${confirmItem.title}"?` : ""}
         confirmLabel="Xóa bài viết"
         loading={confirmLoading}
         onConfirm={executeDelete}

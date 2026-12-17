@@ -24,8 +24,7 @@ export async function authorizeAssignedRole(
   ) {
     return NextResponse.json(
       {
-        message:
-          "Chỉ Super Admin mới được phép gán nhóm quyền Quản trị viên hệ thống",
+        message: "Chỉ Super Admin mới được phép gán nhóm quyền Quản trị viên hệ thống",
       },
       { status: 403 }
     );
@@ -36,16 +35,12 @@ export async function authorizeAssignedRole(
     select: { id: true, permissions: true },
   });
   if (!targetRole) {
-    return NextResponse.json(
-      { message: "Nhóm quyền được chọn không tồn tại" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Nhóm quyền được chọn không tồn tại" }, { status: 400 });
   }
   if (!canManageRolePermissions(admin, targetRole)) {
     return NextResponse.json(
       {
-        message:
-          "Bạn không có quyền gán nhóm quyền chứa quyền vượt quá phạm vi của mình",
+        message: "Bạn không có quyền gán nhóm quyền chứa quyền vượt quá phạm vi của mình",
       },
       { status: 403 }
     );

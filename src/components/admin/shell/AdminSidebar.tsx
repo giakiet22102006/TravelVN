@@ -26,10 +26,7 @@ export function AdminSidebar({
   return (
     <>
       {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/35 z-40 lg:hidden"
-          onClick={onCloseSidebar}
-        />
+        <div className="fixed inset-0 bg-black/35 z-40 lg:hidden" onClick={onCloseSidebar} />
       )}
 
       <aside
@@ -38,9 +35,7 @@ export function AdminSidebar({
         }`}
       >
         <div className="lg:hidden h-[70px] px-4 border-b border-[#E0E0E0] flex items-center justify-between shrink-0">
-          <span className="text-base font-extrabold text-[#202224]">
-            Menu Quản Trị
-          </span>
+          <span className="text-base font-extrabold text-[#202224]">Menu Quản Trị</span>
           <button
             type="button"
             onClick={onCloseSidebar}
@@ -61,9 +56,7 @@ export function AdminSidebar({
                 href={item.href}
                 onClick={onCloseSidebar}
                 className={`relative flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-colors ${
-                  active
-                    ? "bg-[#4880FF] text-white shadow-sm"
-                    : "text-[#202224] hover:bg-[#F5F6FA]"
+                  active ? "bg-[#4880FF] text-white shadow-sm" : "text-[#202224] hover:bg-[#F5F6FA]"
                 }`}
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" />
@@ -83,9 +76,7 @@ export function AdminSidebar({
                 href={item.href}
                 onClick={onCloseSidebar}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-colors ${
-                  active
-                    ? "bg-[#4880FF] text-white shadow-sm"
-                    : "text-[#202224] hover:bg-[#F5F6FA]"
+                  active ? "bg-[#4880FF] text-white shadow-sm" : "text-[#202224] hover:bg-[#F5F6FA]"
                 }`}
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" />

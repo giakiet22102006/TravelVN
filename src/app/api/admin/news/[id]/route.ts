@@ -7,10 +7,7 @@ import { generateUniqueNewsSlug } from "@/lib/admin-api";
 import { revalidateClientNewsCache } from "@/lib/cache-tags";
 import { logger } from "@/lib/logger";
 
-export async function GET(
-  _req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(["news_view", "news_edit"]);
     if (auth.error) return auth.error;
@@ -21,19 +18,13 @@ export async function GET(
     });
 
     if (!item) {
-      return NextResponse.json(
-        { message: "Không tìm thấy bài viết" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy bài viết" }, { status: 404 });
     }
 
     return NextResponse.json({ item });
   } catch (error) {
     logger.error("GET /api/admin/news/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải chi tiết bài viết" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải chi tiết bài viết" }, { status: 500 });
   }
 }
 
@@ -49,10 +40,7 @@ async function buildNewsPatchData(
     const nextTitle = body.title.trim();
     if (!nextTitle) {
       return {
-        error: NextResponse.json(
-          { message: "Tiêu đề không được để trống" },
-          { status: 400 }
-        ),
+        error: NextResponse.json({ message: "Tiêu đề không được để trống" }, { status: 400 }),
       };
     }
     data.title = nextTitle;
@@ -68,10 +56,7 @@ async function buildNewsPatchData(
     const nextExcerpt = body.excerpt.trim();
     if (!nextExcerpt) {
       return {
-        error: NextResponse.json(
-          { message: "Mô tả ngắn không được để trống" },
-          { status: 400 }
-        ),
+        error: NextResponse.json({ message: "Mô tả ngắn không được để trống" }, { status: 400 }),
       };
     }
     data.excerpt = nextExcerpt;
@@ -80,10 +65,7 @@ async function buildNewsPatchData(
     const nextContent = body.content.trim();
     if (!nextContent) {
       return {
-        error: NextResponse.json(
-          { message: "Nội dung không được để trống" },
-          { status: 400 }
-        ),
+        error: NextResponse.json({ message: "Nội dung không được để trống" }, { status: 400 }),
       };
     }
     data.content = nextContent;
@@ -93,10 +75,7 @@ async function buildNewsPatchData(
   return { data };
 }
 
-function applyNewsMetaPatch(
-  body: Record<string, unknown>,
-  data: Record<string, unknown>
-) {
+function applyNewsMetaPatch(body: Record<string, unknown>, data: Record<string, unknown>) {
   if ("avatar" in body) {
     data.avatar = body.avatar ? String(body.avatar).trim() : null;
   }
@@ -122,10 +101,7 @@ function applyNewsMetaPatch(
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("news_edit");
     if (auth.error) return auth.error;
@@ -136,10 +112,7 @@ export async function PATCH(
       where: { id, deleted: false },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Bài viết không tồn tại" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Bài viết không tồn tại" }, { status: 404 });
     }
 
     const body = (await req.json()) as Record<string, unknown>;
@@ -165,17 +138,11 @@ export async function PATCH(
     });
   } catch (error) {
     logger.error("PATCH /api/admin/news/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật bài viết" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật bài viết" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("news_delete");
     if (auth.error) return auth.error;
@@ -186,10 +153,7 @@ export async function DELETE(
       where: { id, deleted: false },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Bài viết không tồn tại" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Bài viết không tồn tại" }, { status: 404 });
     }
 
     await prisma.newsArticle.update({
@@ -208,9 +172,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Đã xóa bài viết!" });
   } catch (error) {
     logger.error("DELETE /api/admin/news/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa bài viết" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa bài viết" }, { status: 500 });
   }
 }

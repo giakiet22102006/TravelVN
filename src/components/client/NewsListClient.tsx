@@ -3,14 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Newspaper,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Newspaper, RotateCcw, Search } from "lucide-react";
 import { SmartImage } from "@/components/client/SmartImage";
 import {
   FeaturedNewsCard,
@@ -54,17 +47,11 @@ export function NewsListClient({
   const urlPage = Math.max(1, Number(searchParams.get("page") || 1) || 1);
 
   const [keywordDraft, setKeywordDraft] = useState(urlKeyword);
-  const [articles, setArticles] = useState<ClientNewsItem[]>(
-    initialResult.articles
-  );
+  const [articles, setArticles] = useState<ClientNewsItem[]>(initialResult.articles);
   const [total, setTotal] = useState(initialResult.total);
   const [effectivePage, setEffectivePage] = useState(initialResult.page);
-  const [totalPages, setTotalPages] = useState(
-    Math.max(1, initialResult.totalPages)
-  );
-  const [categories, setCategories] = useState<string[]>(
-    initialResult.categories
-  );
+  const [totalPages, setTotalPages] = useState(Math.max(1, initialResult.totalPages));
+  const [categories, setCategories] = useState<string[]>(initialResult.categories);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -117,9 +104,7 @@ export function NewsListClient({
     };
   }, [urlCategory, urlKeyword, urlPage, lastKey, retryNonce]);
 
-  function navigateWithParams(
-    overrides: Record<string, string | number | null>
-  ) {
+  function navigateWithParams(overrides: Record<string, string | number | null>) {
     const next = new URLSearchParams();
     const merged: Record<string, string | number | null> = {
       category: urlCategory,
@@ -143,15 +128,8 @@ export function NewsListClient({
     navigateWithParams({ keyword: keywordDraft.trim() || null, page: 1 });
   }
 
-  const featuredLead = resolveFeaturedLead(
-    articles,
-    urlCategory,
-    urlKeyword,
-    effectivePage
-  );
-  const gridArticles = featuredLead
-    ? articles.filter((a) => a.id !== featuredLead.id)
-    : articles;
+  const featuredLead = resolveFeaturedLead(articles, urlCategory, urlKeyword, effectivePage);
+  const gridArticles = featuredLead ? articles.filter((a) => a.id !== featuredLead.id) : articles;
 
   return (
     <>
@@ -182,8 +160,8 @@ export function NewsListClient({
             Tin Tức &amp; Cẩm Nang Du Lịch
           </h1>
           <p className="text-[13px] sm:text-[15px] text-white/90 mt-1.5 max-w-[680px]">
-            Cập nhật xu hướng xê dịch 2026, kinh nghiệm săn tour giá hời, bản đồ
-            ẩm thực và lịch trình chi tiết từ đội ngũ VN.TRAVEL.
+            Cập nhật xu hướng xê dịch 2026, kinh nghiệm săn tour giá hời, bản đồ ẩm thực và lịch
+            trình chi tiết từ đội ngũ VN.TRAVEL.
           </p>
         </div>
       </section>
@@ -251,9 +229,8 @@ export function NewsListClient({
         {total > 0 && urlPage > totalPages && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-status-warn-bg border border-status-warn-border px-4 py-2.5 text-[13px] text-status-warn tabular-nums">
             <span>
-              Trang <strong>{urlPage}</strong> vượt quá tổng số{" "}
-              <strong>{totalPages}</strong> trang — đang hiển thị trang{" "}
-              {effectivePage}.
+              Trang <strong>{urlPage}</strong> vượt quá tổng số <strong>{totalPages}</strong> trang
+              — đang hiển thị trang {effectivePage}.
             </span>
             <button
               type="button"
@@ -271,9 +248,7 @@ export function NewsListClient({
         ) : fetchError ? (
           <div className="bg-white rounded-[16px] border border-status-danger-border p-10 text-center shadow-sm">
             <AlertCircle className="w-10 h-10 mx-auto text-status-danger mb-3" />
-            <p className="text-[17px] font-bold text-ink">
-              Đã có sự cố tải bài viết
-            </p>
+            <p className="text-[17px] font-bold text-ink">Đã có sự cố tải bài viết</p>
             <p className="text-[13px] text-ink-muted mt-1">{fetchError}</p>
             <button
               type="button"
@@ -287,12 +262,10 @@ export function NewsListClient({
         ) : articles.length === 0 ? (
           <div className="bg-white rounded-[16px] border border-border-subtle p-12 text-center shadow-sm">
             <Newspaper className="w-11 h-11 mx-auto text-ink-muted mb-3" />
-            <p className="text-[17px] font-bold text-ink">
-              Không tìm thấy bài viết phù hợp
-            </p>
+            <p className="text-[17px] font-bold text-ink">Không tìm thấy bài viết phù hợp</p>
             <p className="text-[13px] text-ink-muted mt-1">
-              Thử đổi từ khóa hoặc chọn lại chuyên mục khác để khám phá thêm nhiều
-              cẩm nang du lịch hay nhé.
+              Thử đổi từ khóa hoặc chọn lại chuyên mục khác để khám phá thêm nhiều cẩm nang du lịch
+              hay nhé.
             </p>
             <button
               type="button"

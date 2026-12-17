@@ -1,20 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  Prisma,
-  RefundStatus,
-} from "@prisma/client";
+import { OrderStatus, PaymentMethod, PaymentStatus, Prisma, RefundStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
 import { logger } from "@/lib/logger";
 
-function buildOrderListWhere(
-  searchParams: URLSearchParams
-): Prisma.OrderWhereInput {
+function buildOrderListWhere(searchParams: URLSearchParams): Prisma.OrderWhereInput {
   const status = searchParams.get("status") || "";
   const paymentMethod = searchParams.get("paymentMethod") || "";
   const paymentStatus = searchParams.get("paymentStatus") || "";
@@ -63,10 +55,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = req.nextUrl;
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 10))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 10)));
     const where = buildOrderListWhere(searchParams);
 
     const [items, total, refundRequiredCount] = await Promise.all([
@@ -94,9 +83,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     logger.error("GET /api/admin/orders error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách đơn hàng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách đơn hàng" }, { status: 500 });
   }
 }

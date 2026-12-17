@@ -5,10 +5,7 @@ import { revalidateClientToursCache } from "@/lib/cache-tags";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("tour_trash");
     if (auth.error) return auth.error;
@@ -42,9 +39,6 @@ export async function POST(
     return NextResponse.json({ message: "Khôi phục tour thành công!" });
   } catch (error) {
     logger.error("POST /api/admin/tours/[id]/restore error:", error);
-    return NextResponse.json(
-      { message: "Lỗi khi khôi phục tour" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi khi khôi phục tour" }, { status: 500 });
   }
 }

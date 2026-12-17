@@ -54,9 +54,7 @@ export function AccountsTable({
             <th className="py-4 px-4">Nhóm quyền</th>
             <th className="py-4 px-4">Chức vụ</th>
             <th className="py-4 px-4 text-center">Trạng thái</th>
-            {(canEdit || canDelete) && (
-              <th className="py-4 px-4 text-center">Hành động</th>
-            )}
+            {(canEdit || canDelete) && <th className="py-4 px-4 text-center">Hành động</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E0E0E0] text-sm">
@@ -86,9 +84,7 @@ export function AccountsTable({
                     />
                   </td>
                 )}
-                <td className="py-3.5 px-4 font-bold text-[#202224]">
-                  {acc.fullName}
-                </td>
+                <td className="py-3.5 px-4 font-bold text-[#202224]">{acc.fullName}</td>
                 <td className="py-3.5 px-4">
                   <div className="w-12 h-12 mx-auto rounded-lg overflow-hidden bg-[#F5F6FA] border border-[#E0E0E0] flex items-center justify-center">
                     {acc.avatar ? (
@@ -105,15 +101,11 @@ export function AccountsTable({
                   </div>
                 </td>
                 <td className="py-3.5 px-4 text-[#202224]">{acc.email}</td>
-                <td className="py-3.5 px-4 text-[#606060]">
-                  {acc.phone || "-"}
-                </td>
+                <td className="py-3.5 px-4 text-[#606060]">{acc.phone || "-"}</td>
                 <td className="py-3.5 px-4 font-semibold text-[#1D4ED8]">
                   {acc.role?.name || "Chưa gán"}
                 </td>
-                <td className="py-3.5 px-4 text-[#606060]">
-                  {acc.positionCompany || "-"}
-                </td>
+                <td className="py-3.5 px-4 text-[#606060]">{acc.positionCompany || "-"}</td>
                 <td className="py-3.5 px-4 text-center">
                   {acc.status === "ACTIVE" ? (
                     <span className="inline-block px-3 py-1 rounded-md bg-[#CCFBF1] text-[#0F766E] text-xs font-bold">

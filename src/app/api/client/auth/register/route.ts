@@ -5,16 +5,8 @@ import { hashPassword } from "@/lib/auth";
 import { CLIENT_USER_SELECT, toClientUserPublic } from "@/lib/client-auth";
 import { attachClientSessionCookie } from "@/lib/oauth";
 import { grantWelcomeBonusTx } from "@/lib/loyalty";
-import {
-  claimSingleGuestOrderTx,
-  OrderClaimError,
-  verifyOrderClaimToken,
-} from "@/lib/order-claim";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { claimSingleGuestOrderTx, OrderClaimError, verifyOrderClaimToken } from "@/lib/order-claim";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 interface ValidatedRegisterInput {
@@ -33,28 +25,20 @@ async function parseRegisterJsonObject(
     const raw = await req.json();
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return {
-        response: NextResponse.json(
-          { message: "Dữ liệu đăng ký không hợp lệ" },
-          { status: 400 }
-        ),
+        response: NextResponse.json({ message: "Dữ liệu đăng ký không hợp lệ" }, { status: 400 }),
       };
     }
     return { body: raw as Record<string, unknown> };
   } catch {
     return {
-      response: NextResponse.json(
-        { message: "Payload JSON không hợp lệ" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 }),
     };
   }
 }
 
 async function parseAndValidateRegisterInput(
   req: NextRequest
-): Promise<
-  { ok: true; data: ValidatedRegisterInput } | { ok: false; response: NextResponse }
-> {
+): Promise<{ ok: true; data: ValidatedRegisterInput } | { ok: false; response: NextResponse }> {
   const parsedJson = await parseRegisterJsonObject(req);
   if (parsedJson.response || !parsedJson.body) {
     return { ok: false, response: parsedJson.response! };
@@ -62,29 +46,24 @@ async function parseAndValidateRegisterInput(
   const body = parsedJson.body;
 
   const fullName = String(body.fullName || "").trim();
-  const email = String(body.email || "").trim().toLowerCase();
+  const email = String(body.email || "")
+    .trim()
+    .toLowerCase();
   const phone = String(body.phone || "").trim();
   const password = String(body.password || "");
-  const claimToken =
-    typeof body.claimToken === "string" ? body.claimToken.trim() : "";
+  const claimToken = typeof body.claimToken === "string" ? body.claimToken.trim() : "";
 
   if (!fullName) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Vui lòng nhập họ và tên" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Vui lòng nhập họ và tên" }, { status: 400 }),
     };
   }
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Email không hợp lệ" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Email không hợp lệ" }, { status: 400 }),
     };
   }
 
@@ -101,10 +80,7 @@ async function parseAndValidateRegisterInput(
   if (password.length < 6) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Mật khẩu phải có ít nhất 6 ký tự" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Mật khẩu phải có ít nhất 6 ký tự" }, { status: 400 }),
     };
   }
 
@@ -131,11 +107,7 @@ async function parseAndValidateRegisterInput(
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = await checkRateLimitAsync(
-      `client-register:${ip}`,
-      5,
-      10 * 60 * 1000
-    );
+    const rl = await checkRateLimitAsync(`client-register:${ip}`, 5, 10 * 60 * 1000);
     if (!rl.allowed) {
       return rateLimitExceededResponse(
         rl.retryAfterSec,
@@ -145,8 +117,7 @@ export async function POST(req: NextRequest) {
 
     const validated = await parseAndValidateRegisterInput(req);
     if (!validated.ok) return validated.response;
-    const { fullName, email, phone, password, claimToken, parsedClaim } =
-      validated.data;
+    const { fullName, email, phone, password, claimToken, parsedClaim } = validated.data;
 
     const existing = await prisma.user.findUnique({
       where: { email },
@@ -165,47 +136,44 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashPassword(password);
 
-    const { user, tokenVersion, claimResult } = await prisma.$transaction(
-      async (tx) => {
-        const created = await tx.user.create({
-          data: {
-            fullName,
-            email,
-            phone: phone || parsedClaim?.phone || null,
-            password: passwordHash,
-            provider: "CREDENTIALS",
-            status: RecordStatus.ACTIVE,
-          },
-          select: { id: true },
+    const { user, tokenVersion, claimResult } = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          fullName,
+          email,
+          phone: phone || parsedClaim?.phone || null,
+          password: passwordHash,
+          provider: "CREDENTIALS",
+          status: RecordStatus.ACTIVE,
+        },
+        select: { id: true },
+      });
+
+      await grantWelcomeBonusTx(tx, created.id);
+
+      let claimed: Awaited<ReturnType<typeof claimSingleGuestOrderTx>> | null = null;
+      if (claimToken) {
+        claimed = await claimSingleGuestOrderTx(tx, {
+          userId: created.id,
+          claimToken,
         });
-
-        await grantWelcomeBonusTx(tx, created.id);
-
-        let claimed: Awaited<ReturnType<typeof claimSingleGuestOrderTx>> | null =
-          null;
-        if (claimToken) {
-          claimed = await claimSingleGuestOrderTx(tx, {
-            userId: created.id,
-            claimToken,
-          });
-        }
-
-        const freshUser = await tx.user.findUniqueOrThrow({
-          where: { id: created.id },
-          select: {
-            ...CLIENT_USER_SELECT,
-            password: true,
-            tokenVersion: true,
-          },
-        });
-
-        return {
-          user: toClientUserPublic(freshUser, { hasPassword: true }),
-          tokenVersion: freshUser.tokenVersion,
-          claimResult: claimed,
-        };
       }
-    );
+
+      const freshUser = await tx.user.findUniqueOrThrow({
+        where: { id: created.id },
+        select: {
+          ...CLIENT_USER_SELECT,
+          password: true,
+          tokenVersion: true,
+        },
+      });
+
+      return {
+        user: toClientUserPublic(freshUser, { hasPassword: true }),
+        tokenVersion: freshUser.tokenVersion,
+        claimResult: claimed,
+      };
+    });
 
     const response = NextResponse.json(
       {
@@ -223,13 +191,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-    return await attachClientSessionCookie(
-      response,
-      user,
-      req,
-      passwordHash,
-      tokenVersion
-    );
+    return await attachClientSessionCookie(response, user, req, passwordHash, tokenVersion);
   } catch (error) {
     if (error instanceof OrderClaimError) {
       return NextResponse.json(
@@ -237,10 +199,7 @@ export async function POST(req: NextRequest) {
         { status: error.status }
       );
     }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json(
         {
           message:
@@ -250,9 +209,6 @@ export async function POST(req: NextRequest) {
       );
     }
     logger.error("POST /api/client/auth/register error:", error);
-    return NextResponse.json(
-      { message: "Có lỗi xảy ra khi đăng ký tài khoản" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Có lỗi xảy ra khi đăng ký tài khoản" }, { status: 500 });
   }
 }

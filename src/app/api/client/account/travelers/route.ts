@@ -32,10 +32,7 @@ export async function GET() {
     });
   } catch (error) {
     logger.error("[GET /api/client/account/travelers] Error:", error);
-    return NextResponse.json(
-      { message: "Không thể tải danh sách hành khách." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể tải danh sách hành khách." }, { status: 500 });
   }
 }
 
@@ -72,14 +69,10 @@ export async function POST(req: NextRequest) {
 
       const duplicate = existing.some(
         (t) =>
-          normalizeTravelerName(t.fullName) === normalizedName &&
-          t.birthDate === parsed.birthDate
+          normalizeTravelerName(t.fullName) === normalizedName && t.birthDate === parsed.birthDate
       );
       if (duplicate) {
-        throw new TravelerApiError(
-          409,
-          "Hành khách này đã có trong Sổ hành khách."
-        );
+        throw new TravelerApiError(409, "Hành khách này đã có trong Sổ hành khách.");
       }
 
       return tx.savedTraveler.create({
@@ -104,15 +97,9 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     if (error instanceof TravelerApiError) {
-      return NextResponse.json(
-        { message: error.message },
-        { status: error.status }
-      );
+      return NextResponse.json({ message: error.message }, { status: error.status });
     }
     logger.error("[POST /api/client/account/travelers] Error:", error);
-    return NextResponse.json(
-      { message: "Không thể thêm hành khách lúc này." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể thêm hành khách lúc này." }, { status: 500 });
   }
 }

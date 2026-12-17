@@ -1,10 +1,7 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { calculateCancellationPenalty } from "@/lib/cancellation-policy";
-import {
-  parseAndValidateOrderRequest,
-  validateVatInvoice,
-} from "@/lib/orders/order-validation";
+import { parseAndValidateOrderRequest, validateVatInvoice } from "@/lib/orders/order-validation";
 import { OrderValidationError } from "@/lib/orders/order-errors";
 
 function createOrderWithVat(vatInvoice: unknown): Record<string, unknown> {

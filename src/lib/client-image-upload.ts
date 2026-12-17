@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  MAX_IMAGE_UPLOAD_BYTES,
-  MAX_IMAGE_UPLOAD_LABEL,
-} from "./upload-limits";
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_LABEL } from "./upload-limits";
 
 const MAX_DIMENSION_PX = 2048;
 const OPTIMIZE_THRESHOLD_BYTES = 1.5 * 1024 * 1024;
@@ -58,9 +55,7 @@ async function prepareCrispUploadFile(file: File): Promise<File> {
               return;
             }
             const cleanBase = file.name.replace(/\.[^.]+$/, "");
-            resolve(
-              new File([blob], `${cleanBase}.webp`, { type: "image/webp" })
-            );
+            resolve(new File([blob], `${cleanBase}.webp`, { type: "image/webp" }));
           },
           "image/webp",
           0.92

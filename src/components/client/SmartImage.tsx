@@ -3,10 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image, { type ImageLoader } from "next/image";
 import { Compass } from "lucide-react";
-import {
-  enhanceImageUrl,
-  isNextImageOptimizable,
-} from "@/lib/image-quality";
+import { enhanceImageUrl, isNextImageOptimizable } from "@/lib/image-quality";
 
 interface SmartImageProps {
   src: string | null | undefined;
@@ -51,14 +48,9 @@ function getCdnLoader(url: string): ImageLoader | undefined {
           const idx = u.pathname.indexOf(marker);
           if (idx !== -1) {
             const after = u.pathname.slice(idx + marker.length);
-            const cleaned = after.replace(
-              /^((?:f|q|w|h|c|dpr)_[^/]+,?)+\//,
-              ""
-            );
+            const cleaned = after.replace(/^((?:f|q|w|h|c|dpr)_[^/]+,?)+\//, "");
             u.pathname =
-              u.pathname.slice(0, idx + marker.length) +
-              `f_auto,q_auto:good,w_${width}/` +
-              cleaned;
+              u.pathname.slice(0, idx + marker.length) + `f_auto,q_auto:good,w_${width}/` + cleaned;
             return u.toString();
           }
           return src;
@@ -98,9 +90,7 @@ function SmartImageFallback({
       } flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-client-soft via-surface-muted to-client-border/60 text-client-primary select-none ${className}`}
     >
       <Compass className="w-6 h-6 opacity-75" />
-      <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">
-        VN.TRAVEL
-      </span>
+      <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">VN.TRAVEL</span>
     </div>
   );
 }
@@ -167,15 +157,7 @@ export function SmartImage({
   };
 
   if (!fill && width && height) {
-    return (
-      <Image
-        ref={imgRef}
-        {...commonProps}
-        alt={alt}
-        width={width}
-        height={height}
-      />
-    );
+    return <Image ref={imgRef} {...commonProps} alt={alt} width={width} height={height} />;
   }
 
   return <Image ref={imgRef} {...commonProps} alt={alt} fill />;

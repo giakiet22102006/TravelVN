@@ -2,16 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Award,
-  ClipboardList,
-  Coins,
-  Heart,
-  LogOut,
-  User,
-  UserCircle,
-  Users,
-} from "lucide-react";
+import { Award, ClipboardList, Coins, Heart, LogOut, User, UserCircle, Users } from "lucide-react";
 import { useClientMeta } from "./ClientLayoutShell";
 import { SafeAvatar } from "./SafeAvatar";
 import { computeMemberTier } from "@/lib/loyalty";
@@ -67,12 +58,8 @@ export function AccountSidebar() {
               }
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold text-ink truncate">
-                {currentUser.fullName}
-              </p>
-              <p className="text-[12px] text-ink-muted truncate">
-                {currentUser.email}
-              </p>
+              <p className="text-[15px] font-bold text-ink truncate">{currentUser.fullName}</p>
+              <p className="text-[12px] text-ink-muted truncate">{currentUser.email}</p>
             </div>
           </div>
 
