@@ -98,6 +98,9 @@ export async function verifyStockSnapshot(
 }
 
 export async function discoverFixtures(prisma) {
+  const startOfTodayUtc = new Date();
+  startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+
   const activeTours = await prisma.tour.findMany({
     where: {
       deleted: false,
@@ -109,6 +112,7 @@ export async function discoverFixtures(prisma) {
         where: {
           status: RecordStatus.ACTIVE,
           stockAdult: { gte: 4 },
+          departureDate: { gte: startOfTodayUtc },
         },
         orderBy: [{ departureDate: "asc" }],
       },

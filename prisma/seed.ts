@@ -1087,9 +1087,18 @@ async function main() {
       ? t.locations.map(String)
       : ["Hà Nội"];
 
+    const startOfTodayUtc = new Date();
+    startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+
     for (let idx = 0; idx < meta.departureDates.length; idx++) {
       const startIso = meta.departureDates[idx];
-      const depDate = new Date(`${startIso}T07:00:00.000Z`);
+      const rawDepDate = new Date(`${startIso}T07:00:00.000Z`);
+      const depDate =
+        rawDepDate < startOfTodayUtc
+          ? new Date(
+              startOfTodayUtc.getTime() + (idx + 1) * 7 * 86400000 + 7 * 3600000
+            )
+          : rawDepDate;
       const retDate = new Date(depDate.getTime() + (meta.durationDays - 1) * 86400000);
       const depLoc = tourLocs[idx % tourLocs.length] || "Hà Nội";
       const depCode = `${t.code}-${startIso.replace(/-/g, "").slice(4)}`;
