@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
+  canManageRolePermissions,
   extractPermissionStrings,
+  hasAllPermissions,
   isSuperAdmin,
   requireAdmin,
 } from "@/lib/auth";
@@ -9,13 +11,23 @@ import { sanitizePermissions } from "@/lib/admin-parsers";
 import { recordAuditLog } from "@/lib/audit";
 import { logger } from "@/lib/logger";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+async function parseJsonObject(req: NextRequest): Promise<Record<string, unknown> | null> {
+  try {
+    const raw: unknown = await req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return null;
+    }
+    return raw as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(["role_view", "role_edit"]);
     if (auth.error) return auth.error;
+    const { admin } = auth;
 
     const { id } = await params;
     const item = await prisma.role.findFirst({
@@ -23,26 +35,26 @@ export async function GET(
     });
 
     if (!item) {
+      return NextResponse.json({ message: "Không tìm thấy nhóm quyền" }, { status: 404 });
+    }
+
+    if (!canManageRolePermissions(admin, item)) {
       return NextResponse.json(
-        { message: "Không tìm thấy nhóm quyền" },
-        { status: 404 }
+        {
+          message: "Bạn không có quyền xem nhóm quyền vượt quá phạm vi quyền của mình",
+        },
+        { status: 403 }
       );
     }
 
     return NextResponse.json({ item });
   } catch (error) {
     logger.error("GET /api/admin/settings/roles/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin nhóm quyền" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin nhóm quyền" }, { status: 500 });
   }
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("role_edit");
     if (auth.error) return auth.error;
@@ -52,8 +64,7 @@ export async function PUT(
     if (id === "role-admin" && !isSuperAdmin(admin)) {
       return NextResponse.json(
         {
-          message:
-            "Chỉ Super Admin mới được phép chỉnh sửa nhóm quyền Quản trị viên hệ thống",
+          message: "Chỉ Super Admin mới được phép chỉnh sửa nhóm quyền Quản trị viên hệ thống",
         },
         { status: 403 }
       );
@@ -63,45 +74,42 @@ export async function PUT(
       where: { id, deleted: false },
     });
     if (!existing) {
+      return NextResponse.json({ message: "Không tìm thấy nhóm quyền" }, { status: 404 });
+    }
+
+    if (!canManageRolePermissions(admin, existing)) {
       return NextResponse.json(
-        { message: "Không tìm thấy nhóm quyền" },
-        { status: 404 }
+        {
+          message: "Bạn không có quyền chỉnh sửa nhóm quyền vượt quá phạm vi quyền của mình",
+        },
+        { status: 403 }
       );
     }
 
-    const body = await req.json();
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 });
+    }
+
     const name = String(body.name || "").trim();
     if (!name) {
-      return NextResponse.json(
-        { message: "Tên nhóm quyền không được để trống" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Tên nhóm quyền không được để trống" }, { status: 400 });
     }
 
     const requestedPermissions = sanitizePermissions(body.permissions);
-    if (!isSuperAdmin(admin)) {
-      const callerPerms = new Set(
-        extractPermissionStrings(admin.role?.permissions)
+    if (!hasAllPermissions(admin, requestedPermissions)) {
+      return NextResponse.json(
+        {
+          message: "Bạn không thể cấp quyền mà tài khoản của bạn không sở hữu",
+        },
+        { status: 403 }
       );
-      const unauthorized = requestedPermissions.filter(
-        (key) => !callerPerms.has(key)
-      );
-      if (unauthorized.length > 0) {
-        return NextResponse.json(
-          {
-            message:
-              "Bạn không thể cấp quyền mà tài khoản của bạn không sở hữu",
-          },
-          { status: 403 }
-        );
-      }
     }
 
     const prevPerms = extractPermissionStrings(existing.permissions).sort();
     const nextPerms = [...requestedPermissions].sort();
     const permissionsChanged =
-      prevPerms.length !== nextPerms.length ||
-      prevPerms.some((p, idx) => p !== nextPerms[idx]);
+      prevPerms.length !== nextPerms.length || prevPerms.some((p, idx) => p !== nextPerms[idx]);
 
     const item = await prisma.role.update({
       where: { id },
@@ -143,17 +151,11 @@ export async function PUT(
     });
   } catch (error) {
     logger.error("PUT /api/admin/settings/roles/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật nhóm quyền" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật nhóm quyền" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("role_delete");
     if (auth.error) return auth.error;
@@ -162,8 +164,28 @@ export async function DELETE(
     const { id } = await params;
     if (id === "role-admin" || id === admin.roleId) {
       return NextResponse.json(
-        { message: "Không thể xóa nhóm quyền Quản trị viên hệ thống hoặc nhóm quyền bạn đang sử dụng" },
+        {
+          message:
+            "Không thể xóa nhóm quyền Quản trị viên hệ thống hoặc nhóm quyền bạn đang sử dụng",
+        },
         { status: 400 }
+      );
+    }
+
+    const existing = await prisma.role.findFirst({
+      where: { id, deleted: false },
+      select: { id: true, permissions: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ message: "Không tìm thấy nhóm quyền" }, { status: 404 });
+    }
+
+    if (!canManageRolePermissions(admin, existing)) {
+      return NextResponse.json(
+        {
+          message: "Bạn không có quyền xóa nhóm quyền vượt quá phạm vi quyền của mình",
+        },
+        { status: 403 }
       );
     }
 
@@ -172,18 +194,10 @@ export async function DELETE(
     });
     if (assignedCount > 0) {
       return NextResponse.json(
-        { message: `Không thể xóa vì đang có ${assignedCount} tài khoản quản trị sử dụng nhóm quyền này` },
+        {
+          message: `Không thể xóa vì đang có ${assignedCount} tài khoản quản trị sử dụng nhóm quyền này`,
+        },
         { status: 400 }
-      );
-    }
-    const existing = await prisma.role.findFirst({
-      where: { id, deleted: false },
-      select: { id: true },
-    });
-    if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy nhóm quyền" },
-        { status: 404 }
       );
     }
 
@@ -207,9 +221,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Xóa nhóm quyền thành công!" });
   } catch (error) {
     logger.error("DELETE /api/admin/settings/roles/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa nhóm quyền" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa nhóm quyền" }, { status: 500 });
   }
 }
