@@ -37,22 +37,23 @@ export interface SendPasswordResetOtpEmailInput {
   expiresMinutes?: number;
 }
 
-export interface SendOrderStatusUpdateEmailInput
-  extends OrderStatusUpdateTemplateInput {
+export interface SendOrderStatusUpdateEmailInput extends OrderStatusUpdateTemplateInput {
   to?: string | null;
 }
 
-export interface SendPreDepartureReminderEmailInput
-  extends PreDepartureReminderTemplateInput {
+export interface SendPreDepartureReminderEmailInput extends PreDepartureReminderTemplateInput {
   to?: string | null;
 }
 
-export interface SendPostTripReviewInviteEmailInput
-  extends PostTripReviewInviteTemplateInput {
+export interface SendPostTripReviewInviteEmailInput extends PostTripReviewInviteTemplateInput {
   to?: string | null;
 }
 
 const DEFAULT_FROM_EMAIL = "VN.TRAVEL <onboarding@resend.dev>";
+
+export function isEmailDeliveryConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY?.trim());
+}
 
 async function sendResendEmail(params: {
   to: string;
@@ -67,7 +68,8 @@ async function sendResendEmail(params: {
     return { sent: false, skipped: true };
   }
 
-  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || DEFAULT_FROM_EMAIL;
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
