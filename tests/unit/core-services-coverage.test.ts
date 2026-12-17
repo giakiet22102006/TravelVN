@@ -1307,18 +1307,20 @@ describe("Extended edge cases (OAuth upsert, OrderClaim branches, AI fallback ed
       phone: null,
       address: null,
       avatar: null,
-      provider: "CREDENTIALS",
+      provider: "GOOGLE",
       loyaltyPoints: 500,
       lifetimePoints: 500,
       createdAt: new Date(),
-      password: "$2b$10$hashedpassword",
-      tokenVersion: 2,
+      password: null,
+      tokenVersion: 3,
     };
 
     const p2002 = new Prisma.PrismaClientKnownRequestError("Unique", {
       code: "P2002",
       clientVersion: "6.0.0",
     });
+
+    const updateMock = vi.fn().mockResolvedValue({ id: freshUser.id });
 
     vi.spyOn(prisma, "$transaction")
       .mockRejectedValueOnce(p2002)
@@ -1327,11 +1329,18 @@ describe("Extended edge cases (OAuth upsert, OrderClaim branches, AI fallback ed
           user: {
             findUnique: vi.fn().mockResolvedValue({
               ...freshUser,
+              provider: "CREDENTIALS",
+              providerId: null,
+              password: "$2b$10$hashedpassword",
+              tokenVersion: 2,
               deleted: false,
               status: RecordStatus.ACTIVE,
             }),
-            update: vi.fn().mockResolvedValue({ id: freshUser.id }),
+            update: updateMock,
             findUniqueOrThrow: vi.fn().mockResolvedValue(freshUser),
+          },
+          order: {
+            findMany: vi.fn().mockResolvedValue([]),
           },
         })) as unknown as typeof prisma.$transaction);
 
@@ -1340,11 +1349,23 @@ describe("Extended edge cases (OAuth upsert, OrderClaim branches, AI fallback ed
       fullName: "Existing User",
       provider: "GOOGLE",
       providerId: "google-sub-2",
-      emailVerified: false,
+      emailVerified: true,
     });
 
     expect(res.isNewUser).toBe(false);
     expect(res.user?.memberTier).toBe("SILVER");
+    expect(res.passwordHash).toBeNull();
+    expect(res.tokenVersion).toBe(3);
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          password: null,
+          provider: "GOOGLE",
+          providerId: "google-sub-2",
+          tokenVersion: { increment: 1 },
+        }),
+      })
+    );
   });
 
   it("handles OrderClaimError branches for expired/mismatched token and already-claimed race", async () => {
