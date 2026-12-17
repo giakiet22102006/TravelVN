@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum RecordStatus {
@@ -359,11 +360,12 @@ model LoyaltyTransaction {
   orderId     String?
   order       Order?   @relation("OrderLoyaltyTransactions", fields: [orderId], references: [id], onDelete: SetNull)
   type        String
+  seq         Int      @default(1)
   points      Int
   description String
   createdAt   DateTime @default(now())
 
-  @@unique([userId, orderId, type])
+  @@unique([userId, orderId, type, seq])
   @@index([userId, createdAt])
 }
 
