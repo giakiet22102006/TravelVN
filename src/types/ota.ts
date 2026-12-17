@@ -1,9 +1,4 @@
-export type TourTagCode =
-  | "NO_SHOP"
-  | "BAY_THANG"
-  | "GIA_DINH"
-  | "NGHI_DUONG"
-  | "KHUYEN_MAI";
+export type TourTagCode = "NO_SHOP" | "BAY_THANG" | "GIA_DINH" | "NGHI_DUONG" | "KHUYEN_MAI";
 
 export const TOUR_TAG_LABELS: Record<TourTagCode | string, string> = {
   NO_SHOP: "Không mua sắm",
@@ -80,6 +75,7 @@ export type LoyaltyTransactionType =
   | "ORDER_EARN"
   | "ORDER_REDEEM"
   | "ORDER_REDEEM_REFUND"
+  | "ORDER_REDEEM_RECLAIM"
   | "ORDER_REFUND_REVOKE";
 
 export interface LoyaltyTransactionItem {

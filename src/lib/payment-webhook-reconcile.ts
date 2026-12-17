@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { reserveOrderItemStock } from "@/lib/order-holds";
+import { reclaimCouponUsageOnReopenTx } from "@/lib/coupons-service";
 import { awardOrderPointsIfEligibleTx } from "@/lib/loyalty";
 import {
   LatePaidRollbackError,
@@ -25,16 +26,19 @@ export async function reconcileRedeemedPointsOnReopenTx(
 
   await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE`;
 
-  const refundTx = await tx.loyaltyTransaction.findFirst({
+  const redeemRows = await tx.loyaltyTransaction.findMany({
     where: {
       userId: order.userId,
       orderId: order.id,
-      type: "ORDER_REDEEM_REFUND",
+      type: {
+        in: ["ORDER_REDEEM", "ORDER_REDEEM_REFUND", "ORDER_REDEEM_RECLAIM"],
+      },
     },
-    select: { id: true },
+    select: { type: true, points: true },
   });
 
-  if (!refundTx) {
+  const netRedeemed = redeemRows.reduce((sum, r) => sum + r.points, 0);
+  if (redeemRows.length === 0 || netRedeemed < 0) {
     return { reconciled: true, insufficient: false };
   }
 
@@ -54,8 +58,17 @@ export async function reconcileRedeemedPointsOnReopenTx(
     return { reconciled: false, insufficient: true };
   }
 
-  await tx.loyaltyTransaction.delete({
-    where: { id: refundTx.id },
+  const reclaimCount = redeemRows.filter((r) => r.type === "ORDER_REDEEM_RECLAIM").length;
+
+  await tx.loyaltyTransaction.create({
+    data: {
+      userId: order.userId,
+      orderId: order.id,
+      type: "ORDER_REDEEM_RECLAIM",
+      seq: reclaimCount + 1,
+      points: -order.pointsRedeemed,
+      description: `Thu lại ${order.pointsRedeemed.toLocaleString("vi-VN")} điểm quy đổi khi kích hoạt lại đơn hàng`,
+    },
   });
 
   return { reconciled: true, insufficient: false };
@@ -67,6 +80,17 @@ export async function recordLatePaidRefundRequired(
   const { provider, eventId, orderCode, amount, payloadJson } = params;
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "code" = ${orderCode} AND "deleted" = false FOR UPDATE`;
+
+    const existingLog = await tx.paymentWebhookLog.findUnique({
+      where: { eventId },
+    });
+    if (existingLog?.signatureValid) {
+      return {
+        status: 200,
+        body: { ok: true, duplicate: true, outcome: existingLog.outcome },
+        shouldRevalidate: false,
+      };
+    }
 
     const order = await tx.order.findFirst({
       where: { code: orderCode, deleted: false },
@@ -144,6 +168,7 @@ export async function reopenCancelledOrderOnLatePaidTx(
   order: {
     id: string;
     userId: string | null;
+    couponCode: string | null;
     pointsRedeemed: number;
     items: Array<{
       tourId: string | null;
@@ -177,6 +202,13 @@ export async function reopenCancelledOrderOnLatePaidTx(
     if (!ok) {
       throw new LatePaidRollbackError();
     }
+  }
+
+  const couponReclaimed = await reclaimCouponUsageOnReopenTx(tx, order.couponCode, {
+    enforceLimit: true,
+  });
+  if (!couponReclaimed) {
+    throw new LatePaidRollbackError();
   }
 
   const reconcile = await reconcileRedeemedPointsOnReopenTx(tx, {

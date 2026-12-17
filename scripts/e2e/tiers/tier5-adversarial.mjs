@@ -105,10 +105,7 @@ export const tier5Cases = [
           defaultTier: "ADULT",
         });
 
-        const [orderRes, travRes] = await Promise.all([
-          orderPromise,
-          travPromise,
-        ]);
+        const [orderRes, travRes] = await Promise.all([orderPromise, travPromise]);
         if (orderRes.json?.order) tracker.trackOrder(orderRes.json.order);
         assert.equal(orderRes.status, 201);
         assert.inSet(travRes.status, [201, 400]);
@@ -175,9 +172,7 @@ export const tier5Cases = [
       const check = await probe.get("/api/client/auth/oauth/google?check=1");
       if (check.status !== 200 || check.json?.mode !== "sandbox") {
         assert.equal(check.status, 403);
-        note(
-          "OAuth sandbox disabled on server; skipped live concurrent OAuth race."
-        );
+        note("OAuth sandbox disabled on server; skipped live concurrent OAuth race.");
         return;
       }
 
@@ -262,26 +257,23 @@ export const tier5Cases = [
         fixture: fixtures.midTier,
       });
       const [qr1, qr2] = await Promise.all([
-        createSession({ baseUrl, ip: freshIp() }).post(
-          "/api/client/orders/claim",
-          {
-            mode: "quick-register",
-            claimToken: g1.claimToken,
-            password: "Password@123",
-          }
-        ),
-        createSession({ baseUrl, ip: freshIp() }).post(
-          "/api/client/orders/claim",
-          {
-            mode: "quick-register",
-            claimToken: g1.claimToken,
-            password: "Password@123",
-          }
-        ),
+        createSession({ baseUrl, ip: freshIp() }).post("/api/client/orders/claim", {
+          mode: "quick-register",
+          claimToken: g1.claimToken,
+          password: "Password@123",
+        }),
+        createSession({ baseUrl, ip: freshIp() }).post("/api/client/orders/claim", {
+          mode: "quick-register",
+          claimToken: g1.claimToken,
+          password: "Password@123",
+        }),
       ]);
       if (qr1.json?.user?.id) tracker.trackUser(qr1.json.user.id);
       if (qr2.json?.user?.id) tracker.trackUser(qr2.json.user.id);
-      assert.deepEqual([qr1.status, qr2.status].sort((a, b) => a - b), [201, 409]);
+      assert.deepEqual(
+        [qr1.status, qr2.status].sort((a, b) => a - b),
+        [201, 409]
+      );
 
       // Case B: quick-register vs link by another member -> zero orphan user on rollback
       const g2 = await createGuestOrder({
@@ -291,14 +283,11 @@ export const tier5Cases = [
       });
       const member = await registerFreshMember({ baseUrl, tracker });
       const [qrB, linkB] = await Promise.all([
-        createSession({ baseUrl, ip: freshIp() }).post(
-          "/api/client/orders/claim",
-          {
-            mode: "quick-register",
-            claimToken: g2.claimToken,
-            password: "Password@123",
-          }
-        ),
+        createSession({ baseUrl, ip: freshIp() }).post("/api/client/orders/claim", {
+          mode: "quick-register",
+          claimToken: g2.claimToken,
+          password: "Password@123",
+        }),
         member.session.post("/api/client/orders/claim", {
           mode: "link",
           orderCode: g2.order.code,
@@ -412,16 +401,12 @@ export const tier5Cases = [
       tracker.trackOrder(refunded.json.order);
       await payOrderViaWebhook({ baseUrl, tracker, order: refunded.json.order });
       const adminSession = await createAdminSession(baseUrl);
-      const refundAdminRes = await adminUpdateOrder(
-        adminSession,
-        refunded.json.order,
-        {
-          paymentMethod: "BANK_TRANSFER",
-          paymentStatus: "PAID",
-          status: "CANCELLED",
-          refundStatus: "REFUNDED",
-        }
-      );
+      const refundAdminRes = await adminUpdateOrder(adminSession, refunded.json.order, {
+        paymentMethod: "BANK_TRANSFER",
+        paymentStatus: "PAID",
+        status: "CANCELLED",
+        refundStatus: "REFUNDED",
+      });
       assert.equal(refundAdminRes.status, 200);
 
       const vipBlocked = await session.request("POST", "/api/client/orders", {
@@ -516,9 +501,7 @@ export const tier5Cases = [
       );
       assert.equal(idorCancel.status, 403);
 
-      const idorStatus = await userB.session.get(
-        `/api/client/orders/${oA.json.order.code}/status`
-      );
+      const idorStatus = await userB.session.get(`/api/client/orders/${oA.json.order.code}/status`);
       assert.equal(idorStatus.status, 403);
 
       // Malformed JSON / null body / invalid redeemPoints types -> 400 (never 500)
@@ -531,11 +514,8 @@ export const tier5Cases = [
 
       const adminSession = await createAdminSession(baseUrl);
       const oauthProbe = createSession({ baseUrl, ip: freshIp() });
-      const oauthCheck = await oauthProbe.get(
-        "/api/client/auth/oauth/google?check=1"
-      );
-      const oauthSandboxEnabled =
-        oauthCheck.status === 200 && oauthCheck.json?.mode === "sandbox";
+      const oauthCheck = await oauthProbe.get("/api/client/auth/oauth/google?check=1");
+      const oauthSandboxEnabled = oauthCheck.status === 200 && oauthCheck.json?.mode === "sandbox";
 
       for (const rawBody of ["null", "[]", "{bad-json"]) {
         const regRes = await createSession({ baseUrl, ip: freshIp() }).postRaw(
@@ -550,11 +530,10 @@ export const tier5Cases = [
         }).postRaw("/api/client/auth/login", rawBody);
         assert.equal(loginRes.status, 400);
 
-        const profRes = await userA.session.request(
-          "PUT",
-          "/api/client/account/profile",
-          { rawBody, ip: freshIp() }
-        );
+        const profRes = await userA.session.request("PUT", "/api/client/account/profile", {
+          rawBody,
+          ip: freshIp(),
+        });
         assert.equal(profRes.status, 400);
 
         const adminPutRes = await adminSession.request(
@@ -586,52 +565,44 @@ export const tier5Cases = [
 
       // saveTravelers must reject invalid birthDate (400) and normalize whitespace/documentNumber <= 30
       const eph = await tracker.createEphemeralTour({ stockAdult: 5 });
-      const saveBadDate = await userA.session.request(
-        "POST",
-        "/api/client/orders",
-        {
-          ip: freshIp(),
-          body: makeOrderPayload({
-            fixture: eph,
-            email: userA.email,
-            phone: userA.phone,
-            saveTravelers: true,
-            passengers: [
-              {
-                fullName: "Test   BadDate",
-                gender: "MALE",
-                birthDate: "9999-99-99",
-                tier: "ADULT",
-              },
-            ],
-          }),
-        }
-      );
+      const saveBadDate = await userA.session.request("POST", "/api/client/orders", {
+        ip: freshIp(),
+        body: makeOrderPayload({
+          fixture: eph,
+          email: userA.email,
+          phone: userA.phone,
+          saveTravelers: true,
+          passengers: [
+            {
+              fullName: "Test   BadDate",
+              gender: "MALE",
+              birthDate: "9999-99-99",
+              tier: "ADULT",
+            },
+          ],
+        }),
+      });
       if (saveBadDate.json?.order) tracker.trackOrder(saveBadDate.json.order);
       assert.equal(saveBadDate.status, 400);
 
-      const saveNormPax = await userA.session.request(
-        "POST",
-        "/api/client/orders",
-        {
-          ip: freshIp(),
-          body: makeOrderPayload({
-            fixture: eph,
-            email: userA.email,
-            phone: userA.phone,
-            saveTravelers: true,
-            passengers: [
-              {
-                fullName: "Test   Space",
-                gender: "MALE",
-                birthDate: "1992-03-15",
-                tier: "ADULT",
-                documentNumber: "D".repeat(45),
-              },
-            ],
-          }),
-        }
-      );
+      const saveNormPax = await userA.session.request("POST", "/api/client/orders", {
+        ip: freshIp(),
+        body: makeOrderPayload({
+          fixture: eph,
+          email: userA.email,
+          phone: userA.phone,
+          saveTravelers: true,
+          passengers: [
+            {
+              fullName: "Test   Space",
+              gender: "MALE",
+              birthDate: "1992-03-15",
+              tier: "ADULT",
+              documentNumber: "D".repeat(45),
+            },
+          ],
+        }),
+      });
       assert.equal(saveNormPax.status, 201);
       tracker.trackOrder(saveNormPax.json.order);
 
@@ -643,17 +614,14 @@ export const tier5Cases = [
       assert.equal(saved[0].documentNumber?.length, 30);
 
       for (const row of saved) {
-        const putRes = await userA.session.put(
-          `/api/client/account/travelers/${row.id}`,
-          {
-            fullName: row.fullName,
-            gender: row.gender,
-            birthDate: row.birthDate,
-            defaultTier: row.defaultTier,
-            documentNumber: row.documentNumber,
-            relationship: "Gia đình",
-          }
-        );
+        const putRes = await userA.session.put(`/api/client/account/travelers/${row.id}`, {
+          fullName: row.fullName,
+          gender: row.gender,
+          birthDate: row.birthDate,
+          defaultTier: row.defaultTier,
+          documentNumber: row.documentNumber,
+          relationship: "Gia đình",
+        });
         assert.equal(putRes.status, 200);
       }
     },
@@ -715,30 +683,30 @@ export const tier5Cases = [
       const outcomes = [w1.res.json?.outcome, w2.res.json?.outcome].sort();
       assert.deepEqual(outcomes, ["ALREADY_PAID", "LATE_PAID_REAPPROVED"]);
 
-      const [dbDep, dbOrder, dbUser, earnCount, refundCount] =
-        await Promise.all([
-          prisma.tourDeparture.findUnique({
-            where: { id: eph.departure.id },
-          }),
-          prisma.order.findUnique({ where: { id: order.id } }),
-          prisma.user.findUnique({ where: { id: user.id } }),
-          prisma.loyaltyTransaction.count({
-            where: { userId: user.id, orderId: order.id, type: "ORDER_EARN" },
-          }),
-          prisma.loyaltyTransaction.count({
-            where: {
-              userId: user.id,
-              orderId: order.id,
-              type: "ORDER_REDEEM_REFUND",
-            },
-          }),
-        ]);
+      const [dbDep, dbOrder, dbUser, orderLedgerRows] = await Promise.all([
+        prisma.tourDeparture.findUnique({
+          where: { id: eph.departure.id },
+        }),
+        prisma.order.findUnique({ where: { id: order.id } }),
+        prisma.user.findUnique({ where: { id: user.id } }),
+        prisma.loyaltyTransaction.findMany({
+          where: { userId: user.id, orderId: order.id },
+          select: { type: true, points: true },
+        }),
+      ]);
+
+      const earnCount = orderLedgerRows.filter((r) => r.type === "ORDER_EARN").length;
+      const refundCount = orderLedgerRows.filter((r) => r.type === "ORDER_REDEEM_REFUND").length;
+      const reclaimCount = orderLedgerRows.filter((r) => r.type === "ORDER_REDEEM_RECLAIM").length;
+      const ledgerNet = orderLedgerRows.reduce((acc, r) => acc + r.points, 0);
 
       assert.equal(dbOrder?.status, "APPROVED");
       assert.equal(dbOrder?.paymentStatus, "PAID");
       assert.equal(dbDep?.stockAdult, 3);
       assert.equal(earnCount, 1);
-      assert.equal(refundCount, 0);
+      assert.equal(refundCount, 1);
+      assert.equal(refundCount, reclaimCount);
+      assert.equal(ledgerNet, -redeemed + earned);
       assert.equal(dbUser?.loyaltyPoints, 100 - redeemed + earned);
     },
   },
@@ -750,66 +718,56 @@ export const tier5Cases = [
       const adminSession = await createAdminSession(baseUrl);
       const redeemed = 50;
 
-      async function assertStateInvariant({
-        orderId,
-        userId,
-        departureId,
-        earned,
-      }) {
-        const [dbOrder, dbDep, dbUser, earnTxCount, refundTxCount, revokeTxCount] =
-          await Promise.all([
-            prisma.order.findUnique({ where: { id: orderId } }),
-            prisma.tourDeparture.findUnique({ where: { id: departureId } }),
-            prisma.user.findUnique({ where: { id: userId } }),
-            prisma.loyaltyTransaction.count({
-              where: { userId, orderId, type: "ORDER_EARN" },
-            }),
-            prisma.loyaltyTransaction.count({
-              where: { userId, orderId, type: "ORDER_REDEEM_REFUND" },
-            }),
-            prisma.loyaltyTransaction.count({
-              where: { userId, orderId, type: "ORDER_REFUND_REVOKE" },
-            }),
-          ]);
+      async function assertStateInvariant({ orderId, userId, departureId, earned }) {
+        const [dbOrder, dbDep, dbUser, orderLedgerRows] = await Promise.all([
+          prisma.order.findUnique({ where: { id: orderId } }),
+          prisma.tourDeparture.findUnique({ where: { id: departureId } }),
+          prisma.user.findUnique({ where: { id: userId } }),
+          prisma.loyaltyTransaction.findMany({
+            where: { userId, orderId },
+            select: { type: true, points: true },
+          }),
+        ]);
+
+        const earnTxCount = orderLedgerRows.filter((r) => r.type === "ORDER_EARN").length;
+        const refundTxCount = orderLedgerRows.filter(
+          (r) => r.type === "ORDER_REDEEM_REFUND"
+        ).length;
+        const reclaimTxCount = orderLedgerRows.filter(
+          (r) => r.type === "ORDER_REDEEM_RECLAIM"
+        ).length;
+        const revokeTxCount = orderLedgerRows.filter(
+          (r) => r.type === "ORDER_REFUND_REVOKE"
+        ).length;
+        const orderLedgerSum = orderLedgerRows.reduce((acc, r) => acc + r.points, 0);
 
         assert.ok(dbOrder);
         assert.ok(dbDep);
         assert.ok(dbUser);
         assert.notEqual(dbUser.loyaltyPoints, 100 + earned);
 
-        if (
-          dbOrder.status === "APPROVED" &&
-          dbOrder.paymentStatus === "PAID"
-        ) {
+        if (dbOrder.status === "APPROVED" && dbOrder.paymentStatus === "PAID") {
           assert.equal(dbDep.stockAdult, 3);
-          assert.equal(refundTxCount, 0);
+          assert.equal(refundTxCount, reclaimTxCount);
           assert.equal(earnTxCount, 1);
           assert.equal(revokeTxCount, 0);
+          assert.equal(orderLedgerSum, -redeemed + earned);
           assert.equal(dbUser.loyaltyPoints, 100 - redeemed + earned);
-        } else if (
-          dbOrder.status === "CANCELLED" &&
-          dbOrder.paymentStatus === "UNPAID"
-        ) {
+        } else if (dbOrder.status === "CANCELLED" && dbOrder.paymentStatus === "UNPAID") {
           assert.equal(dbDep.stockAdult, 5);
           assert.equal(earnTxCount, 0);
           assert.equal(refundTxCount, 1);
+          assert.equal(reclaimTxCount, 0);
           assert.equal(revokeTxCount, 0);
+          assert.equal(orderLedgerSum, 0);
           assert.equal(dbUser.loyaltyPoints, 100);
-        } else if (
-          dbOrder.status === "CANCELLED" &&
-          dbOrder.paymentStatus === "PAID"
-        ) {
+        } else if (dbOrder.status === "CANCELLED" && dbOrder.paymentStatus === "PAID") {
           assert.equal(dbDep.stockAdult, 5);
-          assert.equal(refundTxCount, 1);
-          const expectedPts =
-            100 -
-            redeemed +
-            (earnTxCount > 0 ? earned : 0) +
-            (refundTxCount > 0 ? redeemed : 0) -
-            (revokeTxCount > 0 ? earned : 0);
-          assert.equal(dbUser.loyaltyPoints, expectedPts);
+          assert.equal(refundTxCount - reclaimTxCount, 1);
+          assert.equal(dbUser.loyaltyPoints, 100 + orderLedgerSum);
           if (earnTxCount > 0) {
-            assert.equal(revokeTxCount, 1);
+            assert.equal(revokeTxCount, earnTxCount);
+            assert.equal(orderLedgerSum, 0);
             assert.equal(dbUser.loyaltyPoints, 100);
           }
         } else {
@@ -844,9 +802,7 @@ export const tier5Cases = [
         const order = orderRes.json.order;
         const earned = Math.floor(order.total / 100_000);
 
-        const cancelPromise = session.patch(
-          `/api/client/account/orders/${order.id}/cancel`
-        );
+        const cancelPromise = session.patch(`/api/client/account/orders/${order.id}/cancel`);
         if (delayMs > 0) {
           await new Promise((r) => setTimeout(r, delayMs));
         }
@@ -857,10 +813,7 @@ export const tier5Cases = [
           eventId: uniqueTag(`t511-cust-${delayMs}`),
         });
 
-        const [cancelRes, whWrap] = await Promise.all([
-          cancelPromise,
-          whPromise,
-        ]);
+        const [cancelRes, whWrap] = await Promise.all([cancelPromise, whPromise]);
         assert.equal(whWrap.res.status, 200);
         assert.inSet(cancelRes.status, [200, 400, 409]);
 

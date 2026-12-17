@@ -32,10 +32,7 @@ export interface LoyaltySummaryResponse {
   transactions: LoyaltyTransactionItem[];
 }
 
-export const TIER_STYLES: Record<
-  MemberTier,
-  { badgeCls: string; nextLabel: string }
-> = {
+export const TIER_STYLES: Record<MemberTier, { badgeCls: string; nextLabel: string }> = {
   BRONZE: {
     badgeCls: "bg-surface-muted border-strong text-ink-muted",
     nextLabel: "Thành viên Bạc",
@@ -50,19 +47,14 @@ export const TIER_STYLES: Record<
   },
 };
 
-export const TX_TYPE_META: Record<
-  LoyaltyTransactionType,
-  { label: string; badgeCls: string }
-> = {
+export const TX_TYPE_META: Record<LoyaltyTransactionType, { label: string; badgeCls: string }> = {
   WELCOME_BONUS: {
     label: "Quà chào mừng",
-    badgeCls:
-      "bg-status-success-bg text-status-success border-status-success-border",
+    badgeCls: "bg-status-success-bg text-status-success border-status-success-border",
   },
   ORDER_EARN: {
     label: "Tích điểm",
-    badgeCls:
-      "bg-status-success-bg text-status-success border-status-success-border",
+    badgeCls: "bg-status-success-bg text-status-success border-status-success-border",
   },
   ORDER_REDEEM: {
     label: "Đổi điểm",
@@ -72,9 +64,12 @@ export const TX_TYPE_META: Record<
     label: "Hoàn điểm",
     badgeCls: "bg-status-warn-bg text-status-warn border-status-warn-border",
   },
+  ORDER_REDEEM_RECLAIM: {
+    label: "Thu lại điểm đổi",
+    badgeCls: "bg-client-soft text-client-primary border-client-border",
+  },
   ORDER_REFUND_REVOKE: {
     label: "Thu hồi điểm",
-    badgeCls:
-      "bg-status-danger-bg text-status-danger border-status-danger-border",
+    badgeCls: "bg-status-danger-bg text-status-danger border-status-danger-border",
   },
 };

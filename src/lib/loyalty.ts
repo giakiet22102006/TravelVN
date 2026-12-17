@@ -24,9 +24,7 @@ export class InsufficientPointsError extends Error {
 }
 
 export function computeMemberTier(lifetimePoints: number): MemberTierInfo {
-  const pts = Number.isFinite(lifetimePoints)
-    ? Math.max(0, Math.floor(lifetimePoints))
-    : 0;
+  const pts = Number.isFinite(lifetimePoints) ? Math.max(0, Math.floor(lifetimePoints)) : 0;
 
   if (pts >= GOLD_TIER_MIN_POINTS) {
     return {
@@ -150,9 +148,7 @@ export async function redeemPointsForOrderTx(
     pointsToRedeem: number;
   }
 ): Promise<{ pointsRedeemed: number; pointsDiscount: number }> {
-  const pts = Number.isFinite(params.pointsToRedeem)
-    ? Math.floor(params.pointsToRedeem)
-    : 0;
+  const pts = Number.isFinite(params.pointsToRedeem) ? Math.floor(params.pointsToRedeem) : 0;
 
   if (pts <= 0) {
     return { pointsRedeemed: 0, pointsDiscount: 0 };
@@ -196,7 +192,7 @@ export async function redeemPointsForOrderTx(
 /**
  * Idempotently credits 1% earned points when an order has userId != null,
  * status === APPROVED, paymentStatus === PAID, and refundStatus !== REFUNDED.
- * Uses FOR UPDATE + createMany(skipDuplicates: true) to avoid PostgreSQL 25P02 aborted tx.
+ * Uses Order FOR UPDATE + append-only net ledger check with monotonic seq.
  */
 export async function awardOrderPointsIfEligibleTx(
   tx: Prisma.TransactionClient,
@@ -236,22 +232,32 @@ export async function awardOrderPointsIfEligibleTx(
     return { awarded: false, points: 0 };
   }
 
-  const inserted = await tx.loyaltyTransaction.createMany({
-    data: [
-      {
-        userId: order.userId,
-        orderId: order.id,
-        type: "ORDER_EARN",
-        points: pts,
-        description: `Tích điểm 1% từ đơn hàng ${order.code}`,
-      },
-    ],
-    skipDuplicates: true,
+  const earnRows = await tx.loyaltyTransaction.findMany({
+    where: {
+      userId: order.userId,
+      orderId: order.id,
+      type: { in: ["ORDER_EARN", "ORDER_REFUND_REVOKE"] },
+    },
+    select: { type: true, points: true },
   });
 
-  if (inserted.count !== 1) {
+  const netEarned = earnRows.reduce((sum, r) => sum + r.points, 0);
+  if (netEarned > 0) {
     return { awarded: false, points: 0 };
   }
+
+  const earnCount = earnRows.filter((r) => r.type === "ORDER_EARN").length;
+
+  await tx.loyaltyTransaction.create({
+    data: {
+      userId: order.userId,
+      orderId: order.id,
+      type: "ORDER_EARN",
+      seq: earnCount + 1,
+      points: pts,
+      description: `Tích điểm 1% từ đơn hàng ${order.code}`,
+    },
+  });
 
   await tx.user.update({
     where: { id: order.userId },
@@ -270,7 +276,8 @@ export async function awardOrderPointsIfEligibleTx(
 }
 
 /**
- * Idempotently refunds pointsRedeemed back to User.loyaltyPoints when an order is cancelled.
+ * Idempotently refunds redeemed points back to User.loyaltyPoints when an order is cancelled.
+ * Uses Order FOR UPDATE + append-only net ledger balance across redeem/refund/reclaim entries.
  */
 export async function refundRedeemedPointsIfAnyTx(
   tx: Prisma.TransactionClient,
@@ -295,40 +302,53 @@ export async function refundRedeemedPointsIfAnyTx(
     return { refunded: false, points: 0 };
   }
 
-  const description = reasonLabel
-    ? `Hoàn ${order.pointsRedeemed.toLocaleString("vi-VN")} điểm từ đơn ${order.code} (${reasonLabel})`
-    : `Hoàn ${order.pointsRedeemed.toLocaleString("vi-VN")} điểm do hủy đơn ${order.code}`;
-
-  const inserted = await tx.loyaltyTransaction.createMany({
-    data: [
-      {
-        userId: order.userId,
-        orderId: order.id,
-        type: "ORDER_REDEEM_REFUND",
-        points: order.pointsRedeemed,
-        description,
+  const redeemRows = await tx.loyaltyTransaction.findMany({
+    where: {
+      userId: order.userId,
+      orderId: order.id,
+      type: {
+        in: ["ORDER_REDEEM", "ORDER_REDEEM_REFUND", "ORDER_REDEEM_RECLAIM"],
       },
-    ],
-    skipDuplicates: true,
+    },
+    select: { type: true, points: true },
   });
 
-  if (inserted.count !== 1) {
+  const netRedeemed = redeemRows.reduce((sum, r) => sum + r.points, 0);
+  if (netRedeemed >= 0) {
     return { refunded: false, points: 0 };
   }
+
+  const refundPoints = Math.abs(netRedeemed);
+  const refundCount = redeemRows.filter((r) => r.type === "ORDER_REDEEM_REFUND").length;
+
+  const description = reasonLabel
+    ? `Hoàn ${refundPoints.toLocaleString("vi-VN")} điểm từ đơn ${order.code} (${reasonLabel})`
+    : `Hoàn ${refundPoints.toLocaleString("vi-VN")} điểm do hủy đơn ${order.code}`;
+
+  await tx.loyaltyTransaction.create({
+    data: {
+      userId: order.userId,
+      orderId: order.id,
+      type: "ORDER_REDEEM_REFUND",
+      seq: refundCount + 1,
+      points: refundPoints,
+      description,
+    },
+  });
 
   await tx.user.update({
     where: { id: order.userId },
     data: {
-      loyaltyPoints: { increment: order.pointsRedeemed },
+      loyaltyPoints: { increment: refundPoints },
     },
   });
 
-  return { refunded: true, points: order.pointsRedeemed };
+  return { refunded: true, points: refundPoints };
 }
 
 /**
- * Idempotently revokes pointsEarned when a PAID order is marked REFUNDED.
- * Clamps User.loyaltyPoints and User.lifetimePoints at 0 (never negative).
+ * Idempotently revokes earned points when a PAID order is marked REFUNDED or cancelled.
+ * Uses Order FOR UPDATE + append-only net ledger balance and clamps User points at 0.
  */
 export async function revokeEarnedPointsOnRefundTx(
   tx: Prisma.TransactionClient,
@@ -348,26 +368,36 @@ export async function revokeEarnedPointsOnRefundTx(
     },
   });
 
-  if (!order || !order.userId || order.pointsEarned <= 0) {
+  if (!order || !order.userId) {
     return { revoked: false, points: 0 };
   }
 
-  const inserted = await tx.loyaltyTransaction.createMany({
-    data: [
-      {
-        userId: order.userId,
-        orderId: order.id,
-        type: "ORDER_REFUND_REVOKE",
-        points: -order.pointsEarned,
-        description: `Thu hồi ${order.pointsEarned.toLocaleString("vi-VN")} điểm do hoàn tiền đơn ${order.code}`,
-      },
-    ],
-    skipDuplicates: true,
+  const earnRows = await tx.loyaltyTransaction.findMany({
+    where: {
+      userId: order.userId,
+      orderId: order.id,
+      type: { in: ["ORDER_EARN", "ORDER_REFUND_REVOKE"] },
+    },
+    select: { type: true, points: true },
   });
 
-  if (inserted.count !== 1) {
+  const netEarned = earnRows.reduce((sum, r) => sum + r.points, 0);
+  if (netEarned <= 0) {
     return { revoked: false, points: 0 };
   }
+
+  const revokeCount = earnRows.filter((r) => r.type === "ORDER_REFUND_REVOKE").length;
+
+  await tx.loyaltyTransaction.create({
+    data: {
+      userId: order.userId,
+      orderId: order.id,
+      type: "ORDER_REFUND_REVOKE",
+      seq: revokeCount + 1,
+      points: -netEarned,
+      description: `Thu hồi ${netEarned.toLocaleString("vi-VN")} điểm do hoàn tiền đơn ${order.code}`,
+    },
+  });
 
   await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "User" WHERE "id" = ${order.userId} FOR UPDATE
@@ -382,11 +412,16 @@ export async function revokeEarnedPointsOnRefundTx(
     await tx.user.update({
       where: { id: order.userId },
       data: {
-        loyaltyPoints: Math.max(0, user.loyaltyPoints - order.pointsEarned),
-        lifetimePoints: Math.max(0, user.lifetimePoints - order.pointsEarned),
+        loyaltyPoints: Math.max(0, user.loyaltyPoints - netEarned),
+        lifetimePoints: Math.max(0, user.lifetimePoints - netEarned),
       },
     });
   }
 
-  return { revoked: true, points: order.pointsEarned };
+  await tx.order.update({
+    where: { id: order.id },
+    data: { pointsEarned: 0 },
+  });
+
+  return { revoked: true, points: netEarned };
 }
