@@ -158,7 +158,7 @@ export function DepartureBookingPanel({
             name="departureLocation"
             value={departureLocation}
             onChange={(e) => onLocationChange(e.target.value)}
-            className="block w-full px-3 py-2.5 leading-[1.4] rounded-[8px] border border-border-strong bg-white text-[13px] font-medium text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30 cursor-pointer"
+            className="w-full px-3 py-2.5 leading-[1.4] rounded-[8px] border border-border-strong bg-white text-[13px] font-medium text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30 cursor-pointer"
           >
             {locationsList.map((loc) => (
               <option key={loc} value={loc}>
