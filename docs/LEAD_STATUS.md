@@ -13,7 +13,7 @@
 | **Quy mô codebase** | 55 pages (36 Admin + 19 Client), 85 API routes (+ `/openapi.json` route handler), 19 Prisma models & 9 enums, 3 versioned migrations | ✅ |
 | **TypeScript / ESLint / Prisma / Audit** | `tsc --noEmit` PASS · `lint:ci` (`--max-warnings 0`) PASS · `prisma validate` PASS · `npm audit --omit=dev --audit-level=moderate` **0 vulns** | ✅ |
 | **Prettier (`npm run format:check`)** | **PASS 100%** toàn repo (`All matched files use Prettier code style!`) + `.gitattributes` LF + đã gắn vào CI Job 1 | ✅ |
-| **Vitest Unit & Coverage** | `11 files, 181/181 tests` PASS (**91.99%** Stmts / **82.69%** Branch / **94.77%** Funcs / **93.58%** Lines; `payment-webhook.ts` **100%** Lines / **97.5%** Branch) | ✅ |
+| **Vitest Unit & Coverage** | `12 files, 186/186 tests` PASS (**91.99%** Stmts / **82.69%** Branch / **94.77%** Funcs / **93.58%** Lines; thêm 5 unit tests CDN width clamping cho `SmartImage`) | ✅ |
 | **Docker Quickstart & 5-Tier API E2E** | `docker compose up -d --build` + `migrator` (`3 migrations + seed`) + `/api/healthz` `200` + `/api/health` `db: connected` + `/openapi.json` `200` + **133/133 API E2E (822 assertions, zero stock drift)** | ✅ |
 | **GitHub Actions CI & Vercel Production** | Run [`49971669907`](https://github.com/giakietdev/TravelVN/actions/runs/49971669907) **5/5 jobs XANH** (0 annotations/warnings) · Vercel `travel-d4ygntvzu` **Ready** · Live `/api/healthz` `200`, `/api/health` `200` (`db: connected`), `/openapi.json` `200` (`126,861 B`) | ✅ |
 
@@ -69,7 +69,7 @@
 
 ## 4. Active Milestone — Milestone 2A: Production Audit & Showcase Polish (`AUD-1..5`)
 
-**Trạng thái:** `IN PROGRESS — Chốt phạm vi sau Production Web Audit Read-only trên https://travel-vn-kappa.vercel.app (giao Chat Lính thực thi)`
+**Trạng thái:** `LOCAL ACCEPTED (5/5 DONE) — Đã nghiệm thu diff & local gates trên main (299bdec..bd734bd); chờ push origin/main → CI 5/5 xanh → Re-audit live & cắt Release v1.0.0`
 
 ### Baseline Audit Live (`2026-12-17`, commit `4d772f4` / `4fddc6f`)
 - **Google PageSpeed Insights:** Desktop **100 / 100 / 100 / 100** (FCP `0.3s`, LCP `0.6s`, TBT `20ms`, CLS `0`) · Mobile **99 / 100 / 100 / 100** (FCP `0.9s`, LCP `2.2s`, TBT `10ms`, CLS `0.005`)
@@ -78,15 +78,22 @@
 - **OpenGraph.xyz:** `0` Errors, `0` Warnings, `12` Good checks (trang chủ)
 - **Live Browser QA (Desktop `1440×900` & Mobile `390×844`):** `0` console errors, `0` HTTP ≥ 400, `0` horizontal overflow
 
-### Backlog Milestone 2A (`AUD-1..5`)
+### Backlog Milestone 2A (`AUD-1..5` — 5/5 Local Accepted)
 
-| ID | Mức độ | Hạng mục | File mục tiêu | Trạng thái |
+| ID | Mức độ | Hạng mục | Bằng chứng commit / file | Trạng thái |
 | :--- | :-: | :--- | :--- | :---: |
-| **AUD-1** | **P1 (SEO)** | **Sửa lỗi kế thừa sai `canonical="/"` & đồng bộ Metadata/OG cho mọi trang công khai** (gỡ `alternates.canonical` khỏi root `layout.tsx`, chuyển về `(client)/page.tsx`, bổ sung `canonical` + `openGraph` + `title`/`description` cho `/tours`, `/tours/[slug]`, `/news`, `/news/[slug]`, `/contact`, `/privacy`, `/terms`) | `src/app/layout.tsx`, `src/app/(client)/page.tsx`, `tours/page.tsx`, `tours/[slug]/page.tsx`, `news/page.tsx`, `news/[slug]/page.tsx`, `contact/page.tsx`, `privacy/page.tsx`, `terms/page.tsx` | `[ ]` |
-| **AUD-2** | **P1 (UI)** | **Sửa lỗi cắt chữ rating (`5.0 (1)` → `5...`) trên `TourCard`** (nhất là lưới 3 cột "Tour Giờ Chót" card ~270px) bằng cách tối ưu bố cục hàng đáy để rating, sao khách sạn và số chỗ còn hiển thị gọn không cắt cụt | `src/components/client/TourCard.tsx` | `[ ]` |
-| **AUD-3** | **P1 (Perf)** | **Chặn tải quá khổ ảnh Unsplash `w=3840` (`817 KiB` dư thừa Desktop / `174 KiB` Mobile):** clamp `width` trong `getCdnLoader()` theo `targetWidth` (có tính HiDPI hợp lý, VD `Math.min(width, targetWidth * 2)` hoặc trần an toàn) và rà lại prop `sizes`/`targetWidth` của ảnh card & thumbnail Tour Detail | `src/components/client/SmartImage.tsx`, `src/components/client/TourCard.tsx`, các component gallery/thumbnail tour detail | `[ ]` |
-| **AUD-4** | **P2 (A11y)** | **Triệt tiêu 21 cảnh báo `Very small text` trên WAVE (đẩy AIM Score gần `10/10`):** nâng toàn bộ chữ `text-[10px]` / `text-[10.5px]` / `text-[11px]` hiển thị trên trang chủ & `TourCard` lên tối thiểu `text-[12px]` (vẫn giữ thẩm mỹ, không tràn card) | `TourCard.tsx`, `HomeDealSection.tsx`, `HomeHeroSearch.tsx`, `HomeNewsSection.tsx` (+ rà các component hiển thị trên `/` nếu còn `< 12px`) | `[ ]` |
-| **AUD-5** | **P2 (UX)** | **Đánh bóng 3 hạt sạn bố cục:** (1) Thanh 6 nút sort trên `/tours` Desktop nằm gọn 1 hàng không rớt lẻ `Khởi hành gần nhất`; (2) Select `Khởi Hành Tại:` trên Tour Detail cân chiều cao & căn giữa dọc chuẩn; (3) Thay fallback trắng trơn của `/news` bằng skeleton layout có cấu trúc | `src/components/client/tours-catalog/CatalogToolbar.tsx`, `src/components/client/tour-detail/DepartureBookingPanel.tsx`, `src/app/(client)/news/page.tsx` | `[ ]` |
+| **AUD-1** | **P1 (SEO)** | **Sửa lỗi kế thừa sai `canonical="/"` & đồng bộ Metadata/OG cho mọi trang công khai:** gỡ `canonical`/`openGraph.url` khỏi root `layout.tsx`, chuyển về `(client)/page.tsx`, đồng bộ `title`/`description`/`canonical`/`openGraph` cho `/tours`, `/tours/[slug]` (bỏ truyền `images: []`), `/news`, `/news/[slug]`, `/contact`, `/privacy`, `/terms` | `299bdec` · `layout.tsx`, `(client)/page.tsx`, `tours/page.tsx`, `tours/[slug]/page.tsx`, `news/page.tsx`, `news/[slug]/page.tsx`, `contact/page.tsx`, `privacy/page.tsx`, `terms/page.tsx` | `[x]` |
+| **AUD-2** | **P1 (UI)** | **Sửa lỗi cắt chữ rating (`5.0 (1)` → `5...`) trên `TourCard`:** đổi sang 1 icon `Star` (`aria-hidden="true"`) + `5.0 (1)` (`whitespace-nowrap`, bỏ `truncate`), giữ `{hotelStar}★` và `Số chỗ còn` gọn + `flex-wrap` an toàn | `304928b` · `src/components/client/TourCard.tsx` | `[x]` |
+| **AUD-3** | **P1 (Perf)** | **Chặn tải quá khổ ảnh Unsplash `w=3840`:** tách helper `computeCdnMaxWidth`/`clampCdnWidth`/`buildCdnImageUrl` trong `src/lib/image-quality.ts`, khóa trần width trong `SmartImage.tsx` (tối đa `1920`, card `640 → 800`), đồng bộ `sizes`/`targetWidth` trên card & gallery/thumbnail + thêm 5 unit tests | `36db254` · `src/lib/image-quality.ts`, `SmartImage.tsx`, `TourCard.tsx`, `HomePageClient.tsx`, `HomeDealSection.tsx`, `HomeNewsSection.tsx`, `TourGalleryLightbox.tsx`, `tests/unit/smart-image-cdn.test.ts` | `[x]` |
+| **AUD-4** | **P2 (A11y)** | **Triệt tiêu 21 cảnh báo `Very small text` trên WAVE:** nâng chữ `< 12px` hiển thị trên `/` và `TourCard` (kể cả `BrandLogo`, header/footer, hero search, deal/news) lên tối thiểu `text-[12px]` | `e2f1be3` · `TourCard.tsx`, `HomeDealSection.tsx`, `HomeHeroSearch.tsx`, `HomeNewsSection.tsx`, `BrandLogo.tsx`, `ClientHeader.tsx`, `ClientFooter.tsx`, `HeaderTopBar.tsx`, `MobileNavDrawer.tsx`, `DatePickerInput.tsx`, `SearchAutocompleteBox.tsx`, `AiTravelAssistant.tsx` | `[x]` |
+| **AUD-5** | **P2 (UX)** | **Đánh bóng 3 hạt sạn bố cục:** `CatalogToolbar` 6 nút sort nằm gọn 1 hàng Desktop (`lg:flex-nowrap`); `DepartureBookingPanel` select `Khởi Hành Tại:` chuẩn chiều cao `h-10` căn giữa dọc + `ChevronDown` `aria-hidden`; `news/page.tsx` nâng cấp `NewsPageFallback` skeleton có cấu trúc (`aria-busy="true"`) | `bd734bd` · `CatalogToolbar.tsx`, `DepartureBookingPanel.tsx`, `src/app/(client)/news/page.tsx` | `[x]` |
+
+### Lưu ý rút lõi bàn giao (Post-Deploy Re-Audit Checklist)
+1. Sau khi `git push origin main` và Vercel build xong, cần re-check trực tiếp trên `https://travel-vn-kappa.vercel.app`:
+   - Canonical & OG trên `/tours`, `/news`, `/contact` (không còn trỏ về `/`).
+   - Tagline `DU LỊCH VIỆT` trong `BrandLogo` (Mobile `390px` & Footer) và hàng 6 nút sort `CatalogToolbar` (`1024px` & `1440px`).
+   - PageSpeed Insights (verify `Improve image delivery` giảm mạnh `w=3840`) và WAVE trên `/` (verify số alert *Very small text* giảm sát `0`).
+2. Các trang phụ ngoài `/` (như stepper trong `/tours/[slug]`, `/account`, review feed) vẫn giữ một vài nhãn `11px` nằm ngoài scope `AUD-4` — không chặn `v1.0.0`.
 
 ---
 
@@ -99,3 +106,4 @@
 | **2026-12-17** | Lập `/plan`, chốt Option A (`DIRECT_URL`) & chạy `/swarm` 3 Wave | Hoàn tất 17/17 hạng mục (`P0-1..7`, `P1-1..7`, `HYG-1..3`) qua 22 atomic commits sạch trên `main`. Pass 100% local gates (181/181 unit, `payment-webhook.ts` 100% lines), Docker Quickstart (`migrator` + `/openapi.json` `200`) & 133/133 API E2E (zero stock drift). |
 | **2026-12-17** | **Phát hành & Chốt đóng Milestone 1** | Thêm `PAYMENT_WEBHOOK_SECRET` & `DIRECT_URL` (type `Secret`) trên Vercel, áp migration `20261217000000_loyalty_seq_and_review_partial_unique` qua Neon non-pooler `DIRECT_URL`, push `origin/main` (`4d772f4`). CI run `49971669907` **5/5 jobs XANH** (Lint 38s, API E2E 2m25s, Playwright 2m34s, Docker Smoke 5m28s, Deploy 4s; 0 warnings). Live `https://travel-vn-kappa.vercel.app` PASS `/api/healthz` (200), `/api/health` (200, `db: connected`), `/openapi.json` (200, `126,861 B`). Dọn sạch 7 worktree/nhánh `swarm-w*`. |
 | **2026-12-17** | **Production Web Audit & Mở Milestone 2A (`AUD-1..5`)** | Chạy audit live 4 công cụ + Live UI QA (PageSpeed Desktop 100/100/100/100, Mobile 99/100/100/100, MDN Observatory A+ 125/100, WAVE 9.6/10, OpenGraph 0 lỗi). Soi ra 5 mục polish (`AUD-1..5`: SEO canonical trang con, cắt chữ rating, `SmartImage` `w=3840`, 21 WAVE very small text, 3 hạt sạn UI `/tours` & `/news`) và giao Chat Lính xử lý gọn trước khi tag `v1.0.0`. |
+| **2026-12-17** | **Nghiệm thu cục bộ Milestone 2A (`299bdec..bd734bd`)** | Chat lính (`3644b664`) hoàn tất 5/5 mục với 5 atomic commits sạch (0 file out-of-scope). Sếp xác minh trực tiếp `git diff`, `tsc`, `lint:ci` (0 warning), `format:check`, `test:coverage` (**186/186 tests, 93.58% Lines**), `npm run build` PASS. Sẵn sàng `git push origin main` → re-audit live → cắt `v1.0.0`. |
