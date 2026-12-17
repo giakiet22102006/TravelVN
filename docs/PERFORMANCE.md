@@ -64,7 +64,9 @@ Script benchmark đặt tại [`scripts/benchmark.ts`](../scripts/benchmark.ts),
 docker compose up -d postgres
 
 # 2. Chạy versioned migrations vào local DB
-DATABASE_URL="postgresql://travelvn:travelvn@127.0.0.1:5432/travelvn?schema=public" npx prisma migrate deploy
+DATABASE_URL="postgresql://travelvn:travelvn@127.0.0.1:5432/travelvn?schema=public" \
+DIRECT_URL="postgresql://travelvn:travelvn@127.0.0.1:5432/travelvn?schema=public" \
+npx prisma migrate deploy
 
 # 3. Chạy benchmark ở quy mô medium (tự seed, chạy ANALYZE, đo 6 query, và dọn sạch)
 DATABASE_URL="postgresql://travelvn:travelvn@127.0.0.1:5432/travelvn?schema=public" npx tsx scripts/benchmark.ts --scale=medium
@@ -93,10 +95,10 @@ Toàn bộ index trong [`prisma/schema.prisma`](../prisma/schema.prisma) đượ
 | 8 | `ForgotPassword` | `id (PK)` | `(email, otp)` | Xác thực OTP khôi phục mật khẩu theo scope+email |
 | 9 | `User` | `id (PK)`, `email` | *(Tra cứu qua PK/email unique)* | Đăng nhập, kiểm tra `tokenVersion`, loyalty balance |
 | 10 | `SavedTraveler` | `id (PK)` | `(userId, createdAt)` | Danh sách hành khách đã lưu của thành viên |
-| 11 | `LoyaltyTransaction` | `id (PK)`, `(userId, orderId, type)` | `(userId, createdAt)` | Sổ cái điểm bất biến chống trùng & lịch sử điểm |
+| 11 | `LoyaltyTransaction` | `id (PK)`, `(userId, orderId, type, seq)` | `(userId, createdAt)` | Sổ cái điểm append-only bất biến (`seq` + bút toán bù trừ `ORDER_REDEEM_RECLAIM`) & lịch sử điểm |
 | 12 | `WishlistItem` | `id (PK)`, `(userId, tourId)` | `(userId, createdAt)` | Toggle yêu thích O(1) & phân trang wishlist |
 | 13 | `PaymentWebhookLog` | `id (PK)`, `eventId` | `(orderCode, createdAt)` | Idempotency webhook tức thì & audit log theo mã đơn |
-| 14 | `Review` | `id (PK)` | `(tourId, deleted, status, createdAt)`, `(userId, tourId)` | Tải review trang chi tiết tour & kiểm tra user đã review |
+| 14 | `Review` | `id (PK)`, `Review_userId_tourId_active_key` (`(userId, tourId) WHERE deleted = false`) | `(tourId, deleted, status, createdAt)`, `(userId, tourId)` | Chống tạo trùng review active (partial unique index), tải review trang chi tiết tour & kiểm tra user đã review |
 | 15 | `Contact` | `id (PK)` | `(deleted, type, status, createdAt)` | Quản trị danh sách tư vấn / newsletter / callback |
 | 16 | `WebsiteInfo` | `id (PK, "default")` | *(Singleton 1 dòng)* | Thông tin thương hiệu & cấu hình chung |
 | 17 | `Coupon` | `id (PK)`, `code` | `(deleted, active, code)`, `(expiresAt)` | Validate mã giảm giá ở checkout & lọc coupon còn hạn |
@@ -136,5 +138,5 @@ TravelVN kết hợp `unstable_cache` (Server-side Data Cache) với **Tag-Based
 Trên môi trường Serverless (nhiều lambda khởi chạy song song), kết nối trực tiếp không qua pooler rất dễ chạm ngưỡng `max_connections` của PostgreSQL:
 
 1. **Runtime (`DATABASE_URL`):** Luôn dùng **Neon Pooled Connection String** (có hậu tố `-pooler` và tham số `?sslmode=require&pgbouncer=true&connection_limit=5`) để PgBouncer ở chế độ transaction pooling tái sử dụng kết nối hiệu quả.
-2. **Migrations (`DIRECT_URL` hoặc chạy migration ngoài pooler):** Khi chạy `prisma migrate deploy` trong CI/CD hoặc release hook, sử dụng kết nối trực tiếp (non-pooler) vì PostgreSQL advisory lock của Prisma Migrate cần session-level connection.
+2. **Migrations (`directUrl = env("DIRECT_URL")` trong `prisma/schema.prisma`):** `datasource db` đã cấu hình sẵn `directUrl = env("DIRECT_URL")` (Option A), giúp `prisma migrate deploy` trong CI/CD, Docker `migrator` và release hook tự động đi qua kết nối trực tiếp (non-pooler) vì PostgreSQL advisory lock của Prisma Migrate yêu cầu session-level connection, trong khi runtime vẫn dùng `DATABASE_URL` qua PgBouncer.
 3. **Prisma Singleton (`src/lib/prisma.ts`):** Gắn `PrismaClient` vào `globalThis` ở môi trường development để tránh rò rỉ connection pool mỗi lần Next.js Hot Module Replacement (HMR) reload.

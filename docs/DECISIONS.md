@@ -12,14 +12,14 @@ Tài liệu này ghi nhận **12 quyết định kiến trúc cốt lõi** của
 | [ADR-002](#adr-002-postgresql--prisma-versioned-migrations-vs-db-push--nosql) | PostgreSQL 16 + Prisma Versioned Migrations (`migrate deploy`) vs `db push` / NoSQL | Accepted | `prisma/schema.prisma`, `prisma/migrations/` |
 | [ADR-003](#adr-003-atomic-seat-hold-15-phút--lazy-expiration--cron) | Atomic Seat Hold (TTL 15 phút) + Lazy Expiration & Cron | Accepted | `src/lib/order-holds.ts`, `src/app/api/cron/expire-orders/route.ts` |
 | [ADR-004](#adr-004-pessimistic-row-level-lock-select--for-update-cho-late-payment-webhook) | Pessimistic Row-Level Lock (`SELECT ... FOR UPDATE`) cho Late-Payment Webhook | Accepted | `src/lib/payment-webhook.ts`, `src/app/api/webhooks/payment/route.ts` |
-| [ADR-005](#adr-005-immutable-loyalty-ledger-với-composite-unique-chống-cộngtrừ-trùng) | Immutable Loyalty Ledger (`@@unique([userId, orderId, type])`) | Accepted | `src/lib/loyalty.ts`, `prisma/schema.prisma` |
+| [ADR-005](#adr-005-immutable-loyalty-ledger-với-composite-unique-chống-cộngtrừ-trùng) | Immutable Loyalty Ledger (`@@unique([userId, orderId, type, seq])` + `ORDER_REDEEM_RECLAIM`) | Accepted | `src/lib/loyalty.ts`, `prisma/schema.prisma` |
 | [ADR-006](#adr-006-cryptographic-jwt-separation--dual-revocation-tokenversion--pwdsig) | Cryptographic JWT Separation (`ADMIN_JWT_SECRET` vs `JWT_SECRET`) + Dual Revocation | Accepted | `src/lib/jwt.ts`, `src/lib/auth.ts`, `src/lib/client-auth.ts` |
 | [ADR-007](#adr-007-edge-middleware-originsec-fetch-site-csrf--per-request-nonce-csp) | Edge Middleware Origin / `Sec-Fetch-Site` CSRF Guard + Per-Request Nonce CSP | Accepted | `src/middleware.ts`, `next.config.mjs` |
 | [ADR-008](#adr-008-upstash-redis-rest-atomic-pexpire-nx--ipv6-64--fail-open-fallback) | Upstash Redis REST Single-Pipeline `PEXPIRE NX` + IPv6 `/64` + Fail-Open Fallback | Accepted | `src/lib/rate-limit.ts` |
 | [ADR-009](#adr-009-centralized-fail-safe-auditlog--logger-secret-redaction) | Centralized Fail-Safe `AuditLog` & Logger Secret Redaction | Accepted | `src/lib/audit.ts`, `src/lib/logger.ts` |
 | [ADR-010](#adr-010-4mb-serverless-upload-cap-single-source-of-truth--magic-bytes) | 4MB Serverless Upload Cap (`UPLOAD_LIMITS`) + Magic-Bytes Verification | Accepted | `src/lib/upload-limits.ts`, `src/lib/storage.ts`, `src/app/api/upload/route.ts` |
 | [ADR-011](#adr-011-zero-cost-optional-sentry-instrumentation--split-health-probes--sigterm-exit-0) | Optional `@sentry/nextjs` Dynamic Instrumentation + Split `/api/healthz` & `/api/health` + SIGTERM Exit-0 | Accepted | `src/instrumentation.ts`, `scripts/docker-entrypoint.mjs` |
-| [ADR-012](#adr-012-gemini-tool-calling-fallback-chain--heuristic-nlp--denormalized-review-summary) | Gemini Tool Calling Fallback Chain → Heuristic NLP & Denormalized Review Summaries | Accepted | `src/lib/ai/`, `src/lib/ai-tools/`, `src/lib/review-service.ts` |
+| [ADR-012](#adr-012-gemini-interactions-api-sse-fallback-chain--heuristic-nlp--denormalized-review-summary) | `@google/genai` Interactions API SSE Fallback Chain → Heuristic NLP & Denormalized Review Summaries | Accepted | `src/lib/ai/`, `src/lib/ai-tools/`, `src/lib/review-service.ts` |
 
 ---
 
@@ -76,12 +76,14 @@ Tài liệu này ghi nhận **12 quyết định kiến trúc cốt lõi** của
 
 ## ADR-005: Immutable Loyalty Ledger với Composite Unique chống cộng/trừ trùng
 
-- **Bối cảnh:** Khách hàng được thưởng chào mừng (`+100` điểm), tích `1%` khi thanh toán thành công, tiêu tối đa `20%` giá trị sau coupon, và hoàn/thu hồi điểm khi hủy đơn. Nếu chỉ cộng/trừ trực tiếp vào cột `User.loyaltyPoints`, retry hoặc race condition dễ gây cộng đúp điểm.
-- **Quyết định:** Áp dụng mô hình **Append-Only Ledger** qua bảng `LoyaltyTransaction` với ràng buộc duy nhất `@@unique([userId, orderId, type])` kết hợp cập nhật số dư `loyaltyPoints` / `lifetimePoints` trong cùng Prisma transaction (`src/lib/loyalty.ts`).
-- **Phương án bị loại:** Chỉ lưu tổng điểm trên bảng `User` không có sổ cái — không thể đối soát, không có lịch sử giao dịch cho khách và dễ lệch số dư khi hủy/hoàn đơn.
+- **Bối cảnh:** Khách hàng được thưởng chào mừng (`+100` điểm), tích `1%` khi thanh toán thành công, tiêu tối đa `20%` giá trị sau coupon, và hoàn/thu hồi điểm khi hủy đơn hoặc mở lại đơn thanh toán muộn (`LATE_PAID_REAPPROVED`). Nếu chỉ cộng/trừ trực tiếp vào cột `User.loyaltyPoints`, hoặc gọi `.delete()` xóa bút toán cũ khi mở lại đơn, lịch sử sổ cái sẽ mất dấu vết kiểm toán và retry/race condition dễ gây lệch số dư.
+- **Quyết định:** Áp dụng mô hình **True Append-Only Ledger** (tuyệt đối **0 lệnh `.delete()`** trên `LoyaltyTransaction`):
+  1. Bổ sung cột `seq Int @default(1)` với khóa duy nhất `@@unique([userId, orderId, type, seq])` để hỗ trợ nhiều chu kỳ bù trừ trên cùng một đơn hàng (hủy → mở lại → hủy) trong khi vẫn khóa idempotency cho từng bước (`seq`) ở tầng DB.
+  2. Khi đơn đã hủy (được hoàn lại điểm tiêu) được mở lại/duyệt thanh toán muộn, ghi thêm bút toán bù trừ `ORDER_REDEEM_RECLAIM` (số âm) thay vì xóa bút toán hoàn điểm trước đó, cập nhật `loyaltyPoints` / `lifetimePoints` nguyên tử trong cùng Prisma transaction (`src/lib/loyalty.ts`, `src/lib/payment-webhook-reconcile.ts`).
+- **Phương án bị loại:** Chỉ lưu tổng điểm trên bảng `User` không có sổ cái, hoặc xóa bản ghi `ORDER_REDEEM_REFUND` bằng `.delete()` khi reopen đơn — làm gãy chuỗi kiểm toán kế toán và phá vỡ tính bất biến của sổ cái.
 - **Đánh đổi:**
-  - *Ưu điểm:* Idempotent ở tầng database (lỗi `P2002` tự chặn giao dịch trùng), dễ kiểm toán lịch sử điểm của từng thành viên (`BRONZE` / `SILVER` / `GOLD`).
-  - *Nhược điểm:* Tăng nhẹ số lượng bản ghi DB (đã có index `(userId, createdAt)` phục vụ phân trang lịch sử).
+  - *Ưu điểm:* Sổ cái bất biến 100% (mọi biến động điểm đều truy vết được bằng tổng các bút toán), idempotent ở tầng DB (lỗi `P2002` tự chặn ghi trùng theo `(userId, orderId, type, seq)`), và hỗ trợ đầy đủ vòng đời đơn hàng phức tạp (`BRONZE` / `SILVER` / `GOLD`).
+  - *Nhược điểm:* Số dòng bảng `LoyaltyTransaction` tăng thêm khi có chu kỳ bù trừ (đã có index `(userId, createdAt)` tối ưu phân trang lịch sử).
 
 ---
 
@@ -170,13 +172,14 @@ Tài liệu này ghi nhận **12 quyết định kiến trúc cốt lõi** của
 
 ---
 
-## ADR-012: Gemini Tool Calling Fallback Chain → Heuristic NLP & Denormalized Review Summaries
+## ADR-012: Gemini Interactions API SSE Fallback Chain → Heuristic NLP & Denormalized Review Summary
 
-- **Bối cảnh:** Trợ lý AI du lịch cần tư vấn đúng giá tour, lịch khởi hành và chính sách thực tế (tránh bịa dữ liệu / hallucination), đồng thời vẫn phải hoạt động ổn định khi thiếu `GEMINI_API_KEY` hoặc hết quota model. Trang chi tiết tour cũng cần hiển thị điểm đánh giá trung bình & tóm tắt AI mà không tốn chi phí gọi LLM hoặc `GROUP BY` mỗi lần tải trang.
+- **Bối cảnh:** Trợ lý AI du lịch cần tư vấn đúng giá tour, lịch khởi hành và chính sách thực tế (tránh bịa dữ liệu / hallucination), phản hồi theo thời gian thực để giảm cảm giác chờ (TTFT thấp), đồng thời vẫn phải hoạt động ổn định khi thiếu `GEMINI_API_KEY` hoặc hết quota model. Trang chi tiết tour cũng cần hiển thị điểm đánh giá trung bình & tóm tắt AI mà không tốn chi phí gọi LLM hoặc `GROUP BY` mỗi lần tải trang.
 - **Quyết định:**
-  1. **Gemini Model Fallback Chain + Tool Calling (`src/lib/ai/`, `src/lib/ai-tools/`):** Định nghĩa các tool truy vấn DB thực tế (`search_tours`, `get_tour_details`, `get_departures_quote`, `compare_tours`, `get_policies`...), thử lần lượt chuỗi model Gemini; nếu không có API key hoặc lỗi quota, tự động chuyển sang **Heuristic NLP Engine** (`src/lib/ai/fallback.ts`) vẫn tìm tour và trả lời có căn cứ từ DB.
-  2. **Denormalized Review Summaries (`src/lib/review-service.ts`):** Lưu trực tiếp `ratingAvg`, `reviewCount` và `aiReviewSummary` (JSON) lên bảng `Tour`, chỉ tính lại bất đồng bộ khi có review mới / sửa / xóa hoặc Admin bấm tái tạo.
-- **Phương án bị loại:** Tính `AVG(rating)` và gọi LLM tổng hợp theo thời gian thực khi người dùng mở trang `/tours/[slug]` — gây latency cao (1–3 giây) và đốt chi phí API tuyến tính theo lượng view.
+  1. **`@google/genai` Interactions API + SSE Streaming (`src/lib/ai/`, `src/lib/ai-tools/`, `src/app/api/client/ai/chat/route.ts`):** Sử dụng SDK `@google/genai` với `client.interactions.create({ store: false, stream: true, ... })` (tắt lưu hội thoại phía Google bằng `store: false` cho các lời gọi JSON/stateless và dùng `previous_interaction_id` trong vòng lặp tool calling), đẩy luồng **Server-Sent Events (SSE)** với 3 loại sự kiện chuẩn hóa (`status` khi gọi tool, `delta` từng mảnh văn bản, `done` kèm danh sách tour đề xuất) cùng bộ tool truy vấn DB thực tế (`search_tours`, `get_tour_details`, `get_departures_quote`, `compare_tours`, `get_policies`...).
+  2. **Chuỗi Fallback Model → Heuristic NLP (`src/lib/ai/gemini-client.ts`, `src/lib/ai/fallback.ts`):** Thử tuần tự chuỗi model **`gemini-3.5-flash-lite` → `gemini-4-hydrogen` → `gemini-3.1-flash-lite`** (có thể ghi đè model đầu qua `GEMINI_MODEL`). Nếu thiếu API key, lỗi quota hoặc timeout, hệ thống tự động hạ cấp mượt sang **Heuristic NLP Engine** vẫn tìm tour và trả lời có căn cứ từ DB.
+  3. **Denormalized Review Summaries (`src/lib/review-service.ts`):** Lưu trực tiếp `ratingAvg`, `reviewCount` và `aiReviewSummary` (JSON) lên bảng `Tour`, chỉ tính lại bất đồng bộ khi có review mới / sửa / xóa hoặc Admin bấm tái tạo.
+- **Phương án bị loại:** Gọi `generateContent` unary không stream (TTFT chậm 3–6 giây), chỉ gắn cứng 1 model duy nhất (dễ chết khi rate-limit/deprecate), hoặc tính `AVG(rating)` và gọi LLM tổng hợp theo thời gian thực mỗi khi người dùng mở `/tours/[slug]`.
 - **Đánh đổi:**
-  - *Ưu điểm:* Trang chi tiết tour tải tức thì (read O(1) từ cột denormalized + cache); AI Chat không bao giờ "chết trắng" kể cả ở môi trường offline/CI.
-  - *Nhược điểm:* Cần đảm bảo mọi nhánh ghi review (tạo/xóa/duyệt) đều gọi helper đồng bộ lại `ratingAvg` & `reviewCount`.
+  - *Ưu điểm:* Phản hồi token đầu tiên nhanh qua SSE (`delta`/`status`/`done`), dữ liệu tour/giá luôn grounded từ DB, không bao giờ "chết trắng" ở môi trường offline/CI nhờ Heuristic fallback, và trang `/tours/[slug]` đọc O(1) từ cột denormalized + cache.
+  - *Nhược điểm:* Cần duy trì parser SSE tích lũy tool calls song song với fallback unary (`src/lib/ai/gemini-stream.ts`), và đảm bảo mọi nhánh ghi review đều đồng bộ lại `ratingAvg` & `reviewCount`.

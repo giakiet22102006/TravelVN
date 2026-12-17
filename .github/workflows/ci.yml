@@ -23,10 +23,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
@@ -35,6 +35,9 @@ jobs:
         run: npm ci
 
       - name: Generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/travelvn_ci?schema=public
+          DIRECT_URL: postgresql://placeholder:placeholder@127.0.0.1:5432/travelvn_ci?schema=public
         run: npx prisma generate
 
       - name: Production dependency security audit (fail-hard on high/critical)
@@ -54,7 +57,7 @@ jobs:
 
       - name: Upload coverage report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vitest-coverage
           path: coverage/
@@ -83,6 +86,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/travelvn_ci?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/travelvn_ci?schema=public
       JWT_SECRET: ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90
       ADMIN_JWT_SECRET: ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1
       PAYMENT_WEBHOOK_SECRET: ci-ephemeral-webhook-key-11223344556677889900aabbccddeeff
@@ -91,14 +95,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Fetch PR base ref for diff compliance checks
         if: github.event_name == 'pull_request' && github.base_ref != ''
         run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
@@ -162,6 +166,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/travelvn_pw?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/travelvn_pw?schema=public
       JWT_SECRET: ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90
       ADMIN_JWT_SECRET: ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1
       PAYMENT_WEBHOOK_SECRET: ci-ephemeral-webhook-key-11223344556677889900aabbccddeeff
@@ -171,10 +176,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
@@ -184,7 +189,7 @@ jobs:
 
       - name: Cache Playwright Chromium binaries
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -224,7 +229,7 @@ jobs:
 
       - name: Upload Playwright failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-test-results
           path: |
@@ -241,13 +246,13 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build production Docker image (travelvn:ci)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -277,12 +282,14 @@ jobs:
             -v "${{ github.workspace }}/prisma:/app/prisma:ro" \
             -w /app \
             -e DATABASE_URL="postgresql://postgres:postgres@ci-pg:5432/travelvn_docker?schema=public" \
+            -e DIRECT_URL="postgresql://postgres:postgres@ci-pg:5432/travelvn_docker?schema=public" \
             node:22-alpine \
             npx --yes prisma@6.19.3 migrate deploy
 
           docker run -d --name ci-app --network ci-net \
             -p 3000:3000 \
             -e DATABASE_URL="postgresql://postgres:postgres@ci-pg:5432/travelvn_docker?schema=public" \
+            -e DIRECT_URL="postgresql://postgres:postgres@ci-pg:5432/travelvn_docker?schema=public" \
             -e JWT_SECRET="ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90" \
             -e ADMIN_JWT_SECRET="ci-ephemeral-admin-key-908f7e6d5c4b3a291807f6e5d4c3b2a1" \
             -e PAYMENT_WEBHOOK_SECRET="ci-ephemeral-webhook-key-11223344556677889900aabbccddeeff" \
@@ -302,6 +309,8 @@ jobs:
           curl -fsS http://127.0.0.1:3000/api/healthz | grep -q '"status":"ok"'
           echo "--- /api/health ---"
           curl -fsS http://127.0.0.1:3000/api/health | grep -q '"db":"connected"'
+          echo "--- /openapi.json ---"
+          curl -fsS http://127.0.0.1:3000/openapi.json | grep -q '"openapi"'
 
           echo "--- Verifying graceful SIGTERM shutdown (exit code 0) ---"
           docker stop -t 10 ci-app
@@ -331,7 +340,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Deploy to Vercel & verify production health probes
         env:
