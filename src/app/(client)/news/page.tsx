@@ -5,10 +5,24 @@ import { NewsListClient } from "@/components/client/NewsListClient";
 
 export const dynamic = "force-dynamic";
 
+const NEWS_TITLE = "Tin Tức & Cẩm Nang Du Lịch";
+const NEWS_DESCRIPTION =
+  "Khám phá tin tức du lịch mới nhất, kinh nghiệm săn tour giá tốt, lịch trình chi tiết và gợi ý điểm đến hấp dẫn cùng VN.TRAVEL.";
+
 export const metadata: Metadata = {
-  title: "Tin Tức & Cẩm Nang Du Lịch",
-  description:
-    "Khám phá tin tức du lịch mới nhất, kinh nghiệm săn tour giá tốt, lịch trình chi tiết và gợi ý điểm đến hấp dẫn cùng VN.TRAVEL.",
+  title: NEWS_TITLE,
+  description: NEWS_DESCRIPTION,
+  alternates: {
+    canonical: "/news",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "VN.TRAVEL",
+    url: "/news",
+    title: `${NEWS_TITLE} | VN.TRAVEL`,
+    description: NEWS_DESCRIPTION,
+  },
 };
 
 function firstParam(raw: string | string[] | undefined): string {

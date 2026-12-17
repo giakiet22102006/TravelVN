@@ -3,10 +3,24 @@ import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { getClientShellData } from "@/lib/client-data";
 import { ContactInquiryForm } from "@/components/client/ContactInquiryForm";
 
+const CONTACT_TITLE = "Liên Hệ & Tư Vấn Tour";
+const CONTACT_DESCRIPTION =
+  "Liên hệ đội ngũ tư vấn VN.TRAVEL để nhận báo giá tour đoàn, lịch khởi hành và hỗ trợ đặt tour 24/7.";
+
 export const metadata: Metadata = {
-  title: "Liên Hệ & Tư Vấn Tour",
-  description:
-    "Liên hệ đội ngũ tư vấn VN.TRAVEL để nhận báo giá tour đoàn, lịch khởi hành và hỗ trợ đặt tour 24/7.",
+  title: CONTACT_TITLE,
+  description: CONTACT_DESCRIPTION,
+  alternates: {
+    canonical: "/contact",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "VN.TRAVEL",
+    url: "/contact",
+    title: `${CONTACT_TITLE} | VN.TRAVEL`,
+    description: CONTACT_DESCRIPTION,
+  },
 };
 
 export default async function ContactPage() {

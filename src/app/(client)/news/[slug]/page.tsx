@@ -32,6 +32,7 @@ export async function generateMetadata({
     };
   }
   const title = data.article.title;
+  const ogTitle = `${title} | VN.TRAVEL`;
   const url = `${SITE_URL}/news/${encodeURIComponent(data.article.slug)}`;
   const images = data.article.avatar
     ? [{ url: data.article.avatar, alt: data.article.title }]
@@ -42,10 +43,12 @@ export async function generateMetadata({
     description: data.article.excerpt,
     alternates: { canonical: url },
     openGraph: {
-      title,
+      title: ogTitle,
       description: data.article.excerpt,
       url,
       type: "article",
+      locale: "vi_VN",
+      siteName: "VN.TRAVEL",
       publishedTime: data.article.publishedAt,
       images,
     },

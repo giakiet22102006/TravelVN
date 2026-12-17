@@ -1,8 +1,25 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 
-export const metadata = {
-  title: "Điều khoản dịch vụ",
+const TERMS_TITLE = "Điều Khoản Dịch Vụ";
+const TERMS_DESCRIPTION =
+  "Quy định đặt tour, giữ chỗ, chính sách thanh toán và điều kiện hoàn, hủy, đổi lịch khởi hành tại VN.TRAVEL.";
+
+export const metadata: Metadata = {
+  title: TERMS_TITLE,
+  description: TERMS_DESCRIPTION,
+  alternates: {
+    canonical: "/terms",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "VN.TRAVEL",
+    url: "/terms",
+    title: `${TERMS_TITLE} | VN.TRAVEL`,
+    description: TERMS_DESCRIPTION,
+  },
 };
 
 export default function TermsPage() {

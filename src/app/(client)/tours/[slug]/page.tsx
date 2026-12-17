@@ -32,7 +32,7 @@ export async function generateMetadata({
   const ogTitle = `${data.tour.name} | VN.TRAVEL`;
   const description = buildSeoDescription(data.tour.information, data.tour.name);
   const url = `${SITE_URL}/tours/${encodeURIComponent(data.tour.slug)}`;
-  const images = data.tour.avatar ? [{ url: data.tour.avatar, alt: data.tour.name }] : [];
+  const ogImages = data.tour.avatar ? [{ url: data.tour.avatar, alt: data.tour.name }] : undefined;
 
   return {
     title: data.tour.name,
@@ -43,7 +43,9 @@ export async function generateMetadata({
       description,
       url,
       type: "website",
-      images,
+      locale: "vi_VN",
+      siteName: "VN.TRAVEL",
+      ...(ogImages ? { images: ogImages } : {}),
     },
   };
 }

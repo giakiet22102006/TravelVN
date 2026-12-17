@@ -19,13 +19,9 @@ export const metadata: Metadata = {
   },
   description:
     "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, trợ lý AI 24/7.",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "vi_VN",
-    url: SITE_URL,
     siteName: "VN.TRAVEL",
     title: "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước, Quốc Tế",
     description:

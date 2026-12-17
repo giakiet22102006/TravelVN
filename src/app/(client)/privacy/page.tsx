@@ -1,8 +1,25 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
-export const metadata = {
-  title: "Chính sách bảo mật",
+const PRIVACY_TITLE = "Chính Sách Bảo Mật";
+const PRIVACY_DESCRIPTION =
+  "Chính sách thu thập, lưu trữ và bảo vệ dữ liệu cá nhân của khách hàng khi đặt tour du lịch trực tuyến tại VN.TRAVEL.";
+
+export const metadata: Metadata = {
+  title: PRIVACY_TITLE,
+  description: PRIVACY_DESCRIPTION,
+  alternates: {
+    canonical: "/privacy",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "VN.TRAVEL",
+    url: "/privacy",
+    title: `${PRIVACY_TITLE} | VN.TRAVEL`,
+    description: PRIVACY_DESCRIPTION,
+  },
 };
 
 export default function PrivacyPage() {

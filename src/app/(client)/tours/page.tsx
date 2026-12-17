@@ -1,8 +1,29 @@
 import React, { Suspense } from "react";
+import type { Metadata } from "next";
 import { queryClientTours } from "@/lib/client-data";
 import { ToursCatalogClient } from "@/components/client/ToursCatalogClient";
 
 export const dynamic = "force-dynamic";
+
+const TOURS_TITLE = "Danh Sách Tour Du Lịch";
+const TOURS_DESCRIPTION =
+  "Khám phá hàng trăm tour du lịch trong nước và quốc tế khởi hành mỗi ngày tại VN.TRAVEL. Lọc theo điểm đến, ngày khởi hành, mức giá và săn ưu đãi giờ chót.";
+
+export const metadata: Metadata = {
+  title: TOURS_TITLE,
+  description: TOURS_DESCRIPTION,
+  alternates: {
+    canonical: "/tours",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "VN.TRAVEL",
+    url: "/tours",
+    title: `${TOURS_TITLE} | VN.TRAVEL`,
+    description: TOURS_DESCRIPTION,
+  },
+};
 
 function firstParam(raw: string | string[] | undefined): string {
   if (Array.isArray(raw)) return (raw[0] || "").trim();

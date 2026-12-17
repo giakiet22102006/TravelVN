@@ -1,8 +1,31 @@
 import React from "react";
+import type { Metadata } from "next";
 import { HomePageClient } from "@/components/client/HomePageClient";
 import { getHomeHotNews, queryClientTours } from "@/lib/client-data";
 
 export const dynamic = "force-dynamic";
+
+const HOME_TITLE = "VN.TRAVEL — Đặt Tour Du Lịch Trong Nước, Quốc Tế";
+const HOME_DESCRIPTION =
+  "Đặt tour du lịch trọn gói trong nước và quốc tế cùng VN.TRAVEL. Lịch khởi hành mỗi ngày, giá minh bạch, trợ lý AI 24/7.";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: HOME_TITLE,
+  },
+  description: HOME_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "VN.TRAVEL",
+    url: "/",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
+};
 
 // Strip heavy nested `departures` arrays before passing to the Client Component
 // so the homepage RSC payload stays lean and hydrates faster on mobile CPUs.
