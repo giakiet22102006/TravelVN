@@ -1,12 +1,12 @@
 # TravelVN (`VN.TRAVEL`) — Project Lead Status & Backlog (SSOT)
 
 > **Cập nhật lần cuối:** 2026-12-17
-> **Baseline Commit:** `fcba0d1` → **Milestone 1 Local Head:** `c01947e` (`main`, chưa push — chờ cấu hình 2 biến Vercel Production)
+> **Baseline Commit:** `fcba0d1` → **Milestone 1 Released Commit:** `4d772f4` (`origin/main` đồng bộ, CI 5/5 XANH, Production LIVE)
 > **Mục tiêu ưu tiên (North Star):** **Portfolio / Interview Showcase chuẩn Production-grade** — CI/CD trên `main` xanh 100%, reviewer chạy Docker/test mượt không lỗi, kiến trúc & bảo mật kín kẽ không hở sườn khi bị vặn phỏng vấn.
 
 ---
 
-## 1. System Snapshot & Verified Metrics (`Milestone 1 Complete — Local`)
+## 1. System Snapshot & Verified Metrics (`Milestone 1 Released — Production Live`)
 
 | Hạng mục | Thực tế kiểm chứng | Trạng thái |
 | :--- | :--- | :---: |
@@ -15,13 +15,13 @@
 | **Prettier (`npm run format:check`)** | **PASS 100%** toàn repo (`All matched files use Prettier code style!`) + `.gitattributes` LF + đã gắn vào CI Job 1 | ✅ |
 | **Vitest Unit & Coverage** | `11 files, 181/181 tests` PASS (**91.99%** Stmts / **82.69%** Branch / **94.77%** Funcs / **93.58%** Lines; `payment-webhook.ts` **100%** Lines / **97.5%** Branch) | ✅ |
 | **Docker Quickstart & 5-Tier API E2E** | `docker compose up -d --build` + `migrator` (`3 migrations + seed`) + `/api/healthz` `200` + `/api/health` `db: connected` + `/openapi.json` `200` + **133/133 API E2E (822 assertions, zero stock drift)** | ✅ |
-| **GitHub Actions CI & Vercel Production** | Đã vá `T2-F10-05`, nâng Actions lên Node 24, gắn `format:check` & `/openapi.json` smoke; **chờ thêm `PAYMENT_WEBHOOK_SECRET` + `DIRECT_URL` trên Vercel Production rồi `git push origin main`** | ⏳ |
+| **GitHub Actions CI & Vercel Production** | Run [`49971669907`](https://github.com/giakietdev/TravelVN/actions/runs/49971669907) **5/5 jobs XANH** (0 annotations/warnings) · Vercel `travel-d4ygntvzu` **Ready** · Live `/api/healthz` `200`, `/api/health` `200` (`db: connected`), `/openapi.json` `200` (`126,861 B`) | ✅ |
 
 ---
 
 ## 2. Active Milestone — Milestone 1: Đợt 1 — Dập lửa P0 + P1 & Vệ sinh Repo
 
-**Trạng thái:** `Hoàn tất triển khai & kiểm chứng Local/Docker (17/17 hạng mục PASS) — Chờ cấu hình 2 env trên Vercel + Push chạy CI 5/5`
+**Trạng thái:** `DONE — Đã phát hành lên Production & xanh 5/5 CI jobs (17/17 hạng mục hoàn tất, Release Freeze Gate 5/5 PASS)`
 
 ### 2.1. Nhóm P0 — Blocker CI, Toàn vẹn Tồn kho/Tiền & Bảo mật Nghiêm trọng (7/7 DONE)
 
@@ -52,7 +52,7 @@
 | ID | Hạng mục | Bằng chứng | Trạng thái |
 | :--- | :--- | :--- | :---: |
 | **HYG-1** | **Chuẩn hóa Prettier toàn repo & gắn `format:check` vào CI** + tạo `.gitattributes` LF | `8a976f1`, `36d5c50` · `.gitattributes`, `.github/workflows/ci.yml`, 322 files | `[x]` |
-| **HYG-2** | **Dọn rác Git local:** `git worktree prune` (13 worktrees cũ) & xóa 16 nhánh local đã merge | Đã hoàn tất Pre-Flight (còn dọn 7 worktree Swarm của chính đợt này khi kết thúc) | `[x]` |
+| **HYG-2** | **Dọn rác Git local:** `git worktree prune` (13 worktrees cũ + 7 worktrees Swarm M1) & xóa toàn bộ nhánh local đã tích hợp | Chỉ còn duy nhất worktree & nhánh `main` sạch | `[x]` |
 | **HYG-3** | **Khắc phục cảnh báo Infra & đồng bộ Docs:** Bổ sung `directUrl = env("DIRECT_URL")` (Option A), bỏ `ENV JWT_SECRET` tại `Dockerfile:21` (0 cảnh báo Buildx), nâng Actions lên Node 24 (`@v7`/`@v6`/`@v4`), sync ADR-005, ADR-012 & `PERFORMANCE.md` | `30744cd`, `360bd05`, `87ab0be` · `schema.prisma`, `Dockerfile`, `ci.yml`, `DECISIONS.md`, `PERFORMANCE.md` | `[x]` |
 
 ---
@@ -62,8 +62,8 @@
 1. `[x]` `P0 = 0`, `P1 = 0` — 17/17 hạng mục đã khóa test hồi quy.
 2. `[x]` Local gates: `tsc --noEmit`, `lint:ci`, `format:check`, `test:coverage` (**181/181, 93.58% Lines**), `prisma validate`, `npm audit` (**0 vulns**), `npm run build` đều **PASS 100%**.
 3. `[x]` Docker Quickstart (`up -d --build` + `migrator` + `/api/healthz` + `/api/health` + `/openapi.json` = `200`) + **133/133 API E2E (822 assertions, zero stock drift)** đã xác minh thực tế trên Docker Engine cục bộ.
-4. `[ ]` **Chờ ông xác nhận:** Thêm `PAYMENT_WEBHOOK_SECRET` + `DIRECT_URL` trên Vercel Production (và chạy `prisma migrate deploy` lên Production DB), sau đó push `main` và xác minh GitHub Actions CI **5/5 jobs XANH**.
-5. `[x]` Local Git sạch (sẽ prune sạch nhánh Swarm sau khi đóng phiên).
+4. `[x]` Đã thêm `PAYMENT_WEBHOOK_SECRET` (`production`, `preview`) & `DIRECT_URL` (`production,preview`) dạng `Secret` trên Vercel, áp migration `20261217000000_loyalty_seq_and_review_partial_unique` lên Neon DB Production (`Database schema is up to date!`), push `origin/main` → GitHub Actions CI run `49971669907` **5/5 jobs XANH** (0 annotations) & Production live `/api/healthz`, `/api/health`, `/openapi.json` đều `200`.
+5. `[x]` Local Git sạch (đã gỡ toàn bộ 7 worktree & nhánh `swarm-w*`, chỉ còn duy nhất `main`).
 
 ---
 
@@ -73,4 +73,5 @@
 | :--- | :--- | :--- |
 | **2026-12-17** | Khởi tạo vai trò `👑 [LEAD] TravelVN` & Onboarding Audit Read-only | Xác nhận `fcba0d1`, phát hiện CI `main` đỏ (`T2-F10-05`), 7 P0, 7 P1, 404 Prettier drift, 13 prunable worktrees. |
 | **2026-12-17** | Chốt North Star & Milestone 1 | Mục tiêu: Portfolio / Interview Showcase chuẩn Production-grade. Phạm vi Đợt 1: Dập lửa P0 + P1 & Vệ sinh Repo. Tạo `docs/LEAD_PLAYBOOK.md`, `docs/LEAD_STATUS.md`, `AGENTS.md` (`77fa996`). |
-| **2026-12-17** | Lập `/plan`, chốt Option A (`DIRECT_URL`) & chạy `/swarm` 3 Wave | Hoàn tất 17/17 hạng mục (`P0-1..7`, `P1-1..7`, `HYG-1..3`) qua 22 atomic commits sạch trên `main`. Pass 100% local gates (181/181 unit, `payment-webhook.ts` 100% lines), Docker Quickstart (`migrator` + `/openapi.json` `200`) & 133/133 API E2E (zero stock drift). Chờ bổ sung `PAYMENT_WEBHOOK_SECRET` & `DIRECT_URL` trên Vercel trước khi `git push origin main`. |
+| **2026-12-17** | Lập `/plan`, chốt Option A (`DIRECT_URL`) & chạy `/swarm` 3 Wave | Hoàn tất 17/17 hạng mục (`P0-1..7`, `P1-1..7`, `HYG-1..3`) qua 22 atomic commits sạch trên `main`. Pass 100% local gates (181/181 unit, `payment-webhook.ts` 100% lines), Docker Quickstart (`migrator` + `/openapi.json` `200`) & 133/133 API E2E (zero stock drift). |
+| **2026-12-17** | **Phát hành & Chốt đóng Milestone 1** | Thêm `PAYMENT_WEBHOOK_SECRET` & `DIRECT_URL` (type `Secret`) trên Vercel, áp migration `20261217000000_loyalty_seq_and_review_partial_unique` qua Neon non-pooler `DIRECT_URL`, push `origin/main` (`4d772f4`). CI run `49971669907` **5/5 jobs XANH** (Lint 38s, API E2E 2m25s, Playwright 2m34s, Docker Smoke 5m28s, Deploy 4s; 0 warnings). Live `https://travel-vn-kappa.vercel.app` PASS `/api/healthz` (200), `/api/health` (200, `db: connected`), `/openapi.json` (200, `126,861 B`). Dọn sạch 7 worktree/nhánh `swarm-w*`. |
