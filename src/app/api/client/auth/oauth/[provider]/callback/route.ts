@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  buildCookieOptions,
-  isHttpsRequest,
-  OAUTH_STATE_COOKIE,
-} from "@/lib/jwt";
+import { buildCookieOptions, isHttpsRequest, OAUTH_STATE_COOKIE } from "@/lib/jwt";
 import {
   attachClientSessionCookie,
   hasRealOAuthConfig,
@@ -24,6 +20,7 @@ async function fetchGoogleProfile(code: string, redirectUri: string) {
       redirect_uri: redirectUri,
       grant_type: "authorization_code",
     }),
+    signal: AbortSignal.timeout(8_000),
   });
   if (!tokenRes.ok) {
     throw new Error("Không thể đổi mã xác thực Google");
@@ -33,12 +30,10 @@ async function fetchGoogleProfile(code: string, redirectUri: string) {
     throw new Error("Thiếu Google access token");
   }
 
-  const profileRes = await fetch(
-    "https://www.googleapis.com/oauth2/v3/userinfo",
-    {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    }
-  );
+  const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    signal: AbortSignal.timeout(8_000),
+  });
   if (!profileRes.ok) {
     throw new Error("Không thể lấy hồ sơ người dùng Google");
   }
@@ -58,16 +53,9 @@ async function fetchGoogleProfile(code: string, redirectUri: string) {
   };
 }
 
-function redirectClearingOAuthState(
-  req: NextRequest,
-  targetPath: string
-): NextResponse {
+function redirectClearingOAuthState(req: NextRequest, targetPath: string): NextResponse {
   const res = NextResponse.redirect(new URL(targetPath, req.nextUrl.origin));
-  res.cookies.set(
-    OAUTH_STATE_COOKIE,
-    "",
-    buildCookieOptions(0, isHttpsRequest(req))
-  );
+  res.cookies.set(OAUTH_STATE_COOKIE, "", buildCookieOptions(0, isHttpsRequest(req)));
   return res;
 }
 
@@ -82,11 +70,7 @@ function validateOAuthStateCookie(
       state?: string;
       next?: string;
     };
-    if (
-      parsed.provider === provider &&
-      parsed.state &&
-      parsed.state === stateParam
-    ) {
+    if (parsed.provider === provider && parsed.state && parsed.state === stateParam) {
       return {
         valid: true,
         nextPath: sanitizeRedirectPath(parsed.next, "/account/orders"),
@@ -98,10 +82,7 @@ function validateOAuthStateCookie(
   }
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ provider: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider: rawProvider } = await params;
   const provider = parseOAuthProvider(rawProvider);
   const origin = req.nextUrl.origin;
@@ -112,10 +93,7 @@ export async function GET(
 
   const oauthError = req.nextUrl.searchParams.get("error");
   if (oauthError) {
-    return redirectClearingOAuthState(
-      req,
-      `/login?error=${encodeURIComponent(oauthError)}`
-    );
+    return redirectClearingOAuthState(req, `/login?error=${encodeURIComponent(oauthError)}`);
   }
 
   const code = req.nextUrl.searchParams.get("code") || "";
