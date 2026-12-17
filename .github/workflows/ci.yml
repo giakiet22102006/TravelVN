@@ -49,6 +49,9 @@ jobs:
       - name: ESLint clean-code gate
         run: npm run lint:ci
 
+      - name: Prettier formatting gate
+        run: npm run format:check
+
       - name: Unit, security & route-guard tests with V8 coverage gate
         env:
           JWT_SECRET: ci-ephemeral-jwt-key-a1b2c3d4e5f60718293a4b5c6d7e8f90

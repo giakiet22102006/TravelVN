@@ -10,7 +10,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel_(sin1)-1E6078?style=for-the-badge&logo=vercel&logoColor=white)](https://travel-vn-kappa.vercel.app)
 [![CI/CD](https://img.shields.io/github/actions/workflow/status/giakietdev/TravelVN/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD)](https://github.com/giakietdev/TravelVN/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/Tests-154_Vitest_%2B_129_API_E2E_%2B_4_Playwright-133847?style=for-the-badge&logo=vitest&logoColor=white)](./docs/REVIEWER_GUIDE.md)
+[![Tests](https://img.shields.io/badge/Tests-181_Vitest_%2B_133_API_E2E_%2B_4_Playwright-133847?style=for-the-badge&logo=vitest&logoColor=white)](./docs/REVIEWER_GUIDE.md)
 [![Release](https://img.shields.io/github/v/release/giakietdev/TravelVN?style=for-the-badge&color=BA4B2D)](https://github.com/giakietdev/TravelVN/releases)
 
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white)
@@ -55,7 +55,7 @@
 - **HMAC-SHA256 Signed Payment Webhooks:** Constant-time signature verification (`timingSafeEqual`), `eventId @unique` idempotency, and `SELECT ... FOR UPDATE` row locking for late-payment recovery (`LATE_PAID_REAPPROVED` / `LATE_PAID_REFUND_REQUIRED`).
 - **Defense-in-Depth Security:** Dual-secret HttpOnly JWTs (`tokenVersion` + `pwdSig` revocation), Edge Origin/`Sec-Fetch-Site` CSRF, per-request Nonce CSP, Upstash Redis IPv6 `/64` rate limiting, 4 MB magic-bytes uploads, and fail-safe `AuditLog`.
 - **Full-Stack OTA Domain & Gemini AI:** **19 Prisma models · 85 API routes**, immutable loyalty ledger (`BRONZE`/`SILVER`/`GOLD`), DB coupons, QR e-Vouchers, and `@google/genai` Interactions API SSE concierge with Heuristic NLP fallback.
-- **Verified Testing, Benchmarks & SRE:** **154 Vitest + 129 API E2E + 4 Playwright** specs, **12 ADRs**, PostgreSQL `EXPLAIN ANALYZE` benchmarks, split `/api/healthz` & `/api/health` probes, and graceful `SIGTERM` drain.
+- **Verified Testing, Benchmarks & SRE:** **181 Vitest + 133 API E2E + 4 Playwright** specs, **12 ADRs**, PostgreSQL `EXPLAIN ANALYZE` benchmarks, split `/api/healthz` & `/api/health` probes, and graceful `SIGTERM` drain.
 
 ---
 
