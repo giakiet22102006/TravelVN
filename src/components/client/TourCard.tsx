@@ -46,6 +46,8 @@ export function TourCard({ tour }: { tour: TourCardData }) {
   const discount = calcDiscountPercent(tour.priceAdult, tour.priceNewAdult);
   const displayPrice = tour.priceNewAdult > 0 ? tour.priceNewAdult : tour.priceAdult;
   const wishlisted = isWishlisted(tour.id);
+  const reviewCount = tour.reviewCount ?? 0;
+  const ratingAvg = reviewCount > 0 ? (tour.ratingAvg ?? 5) : 0;
 
   return (
     <article className="group relative bg-white rounded-[12px] shadow-[0_2px_10px_rgba(22,34,41,0.06)] hover:shadow-[0_10px_24px_rgba(22,34,41,0.11)] border border-border-subtle hover:border-client-border overflow-hidden flex flex-col transition-[border-color,box-shadow] duration-200 font-lexend-deca focus-within:ring-2 focus-within:ring-client-primary/30">
@@ -124,40 +126,32 @@ export function TourCard({ tour }: { tour: TourCardData }) {
           </p>
         </div>
 
-        <div className="mt-auto pt-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            {(() => {
-              const count = tour.reviewCount ?? 0;
-              const avg = count > 0 ? (tour.ratingAvg ?? 5) : 0;
-              const filledStars = count > 0 ? Math.round(avg) : 0;
-              return (
+        <div className="mt-auto pt-3 border-t border-border-subtle/70 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="inline-flex items-center gap-1 text-[12px] text-ink-muted font-medium tabular-nums whitespace-nowrap">
+              <Star
+                aria-hidden="true"
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  reviewCount > 0 ? "fill-client-star text-client-star" : "text-border-strong"
+                }`}
+              />
+              {reviewCount > 0 ? (
                 <>
-                  <div className="flex items-center shrink-0">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-3.5 h-3.5 ${
-                          i < filledStars
-                            ? "fill-client-star text-client-star"
-                            : "text-border-strong"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-[11px] text-ink-muted font-medium tabular-nums truncate">
-                    {count > 0 ? `${avg.toFixed(1)} (${count})` : "Tour mới"}
-                  </span>
+                  <span className="font-semibold text-ink">{ratingAvg.toFixed(1)}</span>
+                  <span>({reviewCount})</span>
                 </>
-              );
-            })()}
+              ) : (
+                <span>Tour mới</span>
+              )}
+            </span>
             {typeof tour.hotelStar === "number" && tour.hotelStar > 0 && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-client-soft text-client-primary border border-client-border text-[10.5px] font-bold tabular-nums shrink-0">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-client-soft text-client-primary border border-client-border text-[12px] leading-none font-bold tabular-nums shrink-0">
                 {tour.hotelStar}★
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-ink-muted shrink-0">
+          <div className="flex items-center gap-1.5 text-[12px] text-ink-muted shrink-0 whitespace-nowrap">
             <span>Số chỗ còn:</span>
             <span className="inline-flex items-center justify-center min-w-[26px] h-[24px] px-1.5 rounded-[5px] bg-client-accent text-white text-[12px] font-bold tabular-nums">
               {tour.stockAdult}
