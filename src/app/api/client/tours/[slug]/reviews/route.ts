@@ -8,15 +8,24 @@ import {
   hasUserBookedTour,
   syncTourReviewStatsAndSummary,
 } from "@/lib/review-service";
-import {
-  checkRateLimitAsync,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitExceededResponse } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
 const MAX_REVIEW_IMAGES = 4;
+
+async function parseJsonObject(req: NextRequest): Promise<Record<string, unknown> | null> {
+  try {
+    const raw: unknown = await req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return null;
+    }
+    return raw as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
 
 function sanitizeReviewImages(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -77,18 +86,12 @@ function serializeReview(review: {
   };
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await params;
     const tour = await findActiveTourBySlugOrId(slug);
     if (!tour) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tour" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tour" }, { status: 404 });
     }
 
     const { searchParams } = req.nextUrl;
@@ -149,6 +152,7 @@ export async function GET(
       isLoggedIn: boolean;
       isVerifiedBooking: boolean;
       existingReviewId: string | null;
+      existingReviewHidden: boolean;
       existingReview: {
         id: string;
         rating: number;
@@ -159,6 +163,7 @@ export async function GET(
       isLoggedIn: false,
       isVerifiedBooking: false,
       existingReviewId: null,
+      existingReviewHidden: false,
       existingReview: null,
     };
 
@@ -172,7 +177,13 @@ export async function GET(
             deleted: false,
           },
           orderBy: { createdAt: "desc" },
-          select: { id: true, rating: true, comment: true, images: true },
+          select: {
+            id: true,
+            rating: true,
+            comment: true,
+            images: true,
+            status: true,
+          },
         }),
       ]);
 
@@ -180,6 +191,7 @@ export async function GET(
         isLoggedIn: true,
         isVerifiedBooking,
         existingReviewId: existingReview?.id ?? null,
+        existingReviewHidden: existingReview?.status === RecordStatus.INACTIVE,
         existingReview: existingReview
           ? {
               id: existingReview.id,
@@ -206,10 +218,7 @@ export async function GET(
     });
   } catch (error) {
     logger.error("GET /api/client/tours/[slug]/reviews error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách đánh giá" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách đánh giá" }, { status: 500 });
   }
 }
 
@@ -238,27 +247,30 @@ async function persistUserTourReview(params: {
   isVerifiedBooking: boolean;
   aiSentiment: string;
 }) {
-  const {
-    tourId,
-    userId,
-    reviewId,
-    rating,
-    comment,
-    images,
-    isVerifiedBooking,
-    aiSentiment,
-  } = params;
+  const { tourId, userId, reviewId, rating, comment, images, isVerifiedBooking, aiSentiment } =
+    params;
 
   if (reviewId) {
     const existing = await prisma.review.findFirst({
       where: { id: reviewId, tourId, userId, deleted: false },
-      select: { id: true },
+      select: { id: true, status: true },
     });
     if (!existing) {
       return {
         error: NextResponse.json(
           { message: "Không tìm thấy đánh giá để cập nhật" },
           { status: 404 }
+        ),
+      };
+    }
+
+    if (existing.status !== RecordStatus.ACTIVE) {
+      return {
+        error: NextResponse.json(
+          {
+            message: "Đánh giá này đã bị quản trị viên ẩn và không thể chỉnh sửa hoặc tự mở lại.",
+          },
+          { status: 403 }
         ),
       };
     }
@@ -271,7 +283,6 @@ async function persistUserTourReview(params: {
         images,
         isVerifiedBooking,
         aiSentiment,
-        status: RecordStatus.ACTIVE,
       },
       select: REVIEW_PUBLIC_SELECT,
     });
@@ -286,8 +297,7 @@ async function persistUserTourReview(params: {
     return {
       error: NextResponse.json(
         {
-          message:
-            "Bạn đã đánh giá tour này rồi. Vui lòng chọn Sửa đánh giá để cập nhật.",
+          message: "Bạn đã đánh giá tour này rồi. Vui lòng chọn Sửa đánh giá để cập nhật.",
           existingReviewId: duplicate.id,
         },
         { status: 409 }
@@ -295,20 +305,39 @@ async function persistUserTourReview(params: {
     };
   }
 
-  const review = await prisma.review.create({
-    data: {
-      tourId,
-      userId,
-      rating,
-      comment,
-      images,
-      isVerifiedBooking,
-      aiSentiment,
-      status: RecordStatus.ACTIVE,
-    },
-    select: REVIEW_PUBLIC_SELECT,
-  });
-  return { review };
+  try {
+    const review = await prisma.review.create({
+      data: {
+        tourId,
+        userId,
+        rating,
+        comment,
+        images,
+        isVerifiedBooking,
+        aiSentiment,
+        status: RecordStatus.ACTIVE,
+      },
+      select: REVIEW_PUBLIC_SELECT,
+    });
+    return { review };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const existing = await prisma.review.findFirst({
+        where: { tourId, userId, deleted: false },
+        select: { id: true },
+      });
+      return {
+        error: NextResponse.json(
+          {
+            message: "Bạn đã đánh giá tour này rồi. Vui lòng chọn Sửa đánh giá để cập nhật.",
+            existingReviewId: existing?.id ?? null,
+          },
+          { status: 409 }
+        ),
+      };
+    }
+    throw error;
+  }
 }
 
 function parseAndValidateReviewBody(body: Record<string, unknown>):
@@ -328,10 +357,7 @@ function parseAndValidateReviewBody(body: Record<string, unknown>):
   if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { message: "Số sao đánh giá phải từ 1 đến 5" },
-        { status: 400 }
-      ),
+      response: NextResponse.json({ message: "Số sao đánh giá phải từ 1 đến 5" }, { status: 400 }),
     };
   }
 
@@ -348,24 +374,14 @@ function parseAndValidateReviewBody(body: Record<string, unknown>):
   return { ok: true, rating, comment, reviewId, images };
 }
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json(
-        { message: "Vui lòng đăng nhập để gửi đánh giá" },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: "Vui lòng đăng nhập để gửi đánh giá" }, { status: 401 });
     }
 
-    const rateCheck = await checkRateLimitAsync(
-      `client:review:${user.id}`,
-      5,
-      10 * 60 * 1000
-    );
+    const rateCheck = await checkRateLimitAsync(`client:review:${user.id}`, 5, 10 * 60 * 1000);
     if (!rateCheck.allowed) {
       return rateLimitExceededResponse(
         rateCheck.retryAfterSec,
@@ -382,7 +398,10 @@ export async function POST(
       );
     }
 
-    const body = (await req.json()) as Record<string, unknown>;
+    const body = await parseJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ message: "Payload JSON không hợp lệ" }, { status: 400 });
+    }
     const validated = parseAndValidateReviewBody(body);
     if (!validated.ok) return validated.response;
     const { rating, comment, reviewId, images } = validated;
@@ -393,9 +412,7 @@ export async function POST(
       return NextResponse.json(
         {
           code: "AI_MODERATION_BLOCKED",
-          message:
-            moderation.reason ||
-            "Nội dung đánh giá chưa phù hợp tiêu chuẩn cộng đồng.",
+          message: moderation.reason || "Nội dung đánh giá chưa phù hợp tiêu chuẩn cộng đồng.",
           source: moderation.source,
         },
         { status: 422 }
