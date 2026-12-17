@@ -356,11 +356,7 @@ export const tier2Cases = [
           orderCode: order.code,
           phone: inputPhone,
         });
-        assert.equal(
-          res.status,
-          200,
-          `Phone format "${inputPhone}" should succeed`
-        );
+        assert.equal(res.status, 200, `Phone format "${inputPhone}" should succeed`);
         const dbOrder = await prisma.order.findUnique({
           where: { id: order.id },
         });
@@ -617,17 +613,13 @@ export const tier2Cases = [
         fixture: fixtures.midTier,
       });
       const last = claimToken.slice(-1);
-      const flipped =
-        claimToken.slice(0, -1) + (last === "A" ? "B" : "A");
+      const flipped = claimToken.slice(0, -1) + (last === "A" ? "B" : "A");
 
-      const res = await createSession({ baseUrl, ip: freshIp() }).post(
-        "/api/client/orders/claim",
-        {
-          mode: "quick-register",
-          claimToken: flipped,
-          password: "Password@123",
-        }
-      );
+      const res = await createSession({ baseUrl, ip: freshIp() }).post("/api/client/orders/claim", {
+        mode: "quick-register",
+        claimToken: flipped,
+        password: "Password@123",
+      });
       assert.equal(res.status, 400);
       assert.ok(order.id);
     },
@@ -1063,9 +1055,7 @@ export const tier2Cases = [
       const order = orderRes.json.order;
       await payOrderViaWebhook({ baseUrl, tracker, order });
 
-      const cancelRes = await session.patch(
-        `/api/client/account/orders/${order.id}/cancel`
-      );
+      const cancelRes = await session.patch(`/api/client/account/orders/${order.id}/cancel`);
       assert.equal(cancelRes.status, 400);
 
       const dbOrder = await prisma.order.findUnique({
@@ -1203,18 +1193,13 @@ export const tier2Cases = [
       assert.equal(created.status, 201);
       const tid = created.json.traveler.id;
 
-      const putRes = await userB.session.put(
-        `/api/client/account/travelers/${tid}`,
-        {
-          fullName: "Hacked Name",
-          gender: "MALE",
-          birthDate: "1991-01-01",
-          defaultTier: "ADULT",
-        }
-      );
-      const delRes = await userB.session.del(
-        `/api/client/account/travelers/${tid}`
-      );
+      const putRes = await userB.session.put(`/api/client/account/travelers/${tid}`, {
+        fullName: "Hacked Name",
+        gender: "MALE",
+        birthDate: "1991-01-01",
+        defaultTier: "ADULT",
+      });
+      const delRes = await userB.session.del(`/api/client/account/travelers/${tid}`);
       assert.inSet(putRes.status, [403, 404]);
       assert.inSet(delRes.status, [403, 404]);
 
@@ -1403,12 +1388,8 @@ export const tier2Cases = [
       });
       assert.equal(claimRes.status, 200);
 
-      const approved = await session.get(
-        "/api/client/account/orders?status=APPROVED"
-      );
-      const initial = await session.get(
-        "/api/client/account/orders?status=INITIAL"
-      );
+      const approved = await session.get("/api/client/account/orders?status=APPROVED");
+      const initial = await session.get("/api/client/account/orders?status=INITIAL");
       assert.equal(approved.status, 200);
       assert.equal(initial.status, 200);
       assert.ok(approved.json.orders.some((o) => o.id === order.id));
@@ -1427,8 +1408,12 @@ export const tier2Cases = [
     feature: "F9",
     name: "ClientUserPublic never leaks password hash across /me, /register, /login, /profile",
     async run({ baseUrl, tracker, assert }) {
-      const { session, email, password, res: regRes } =
-        await registerFreshMember({ baseUrl, tracker });
+      const {
+        session,
+        email,
+        password,
+        res: regRes,
+      } = await registerFreshMember({ baseUrl, tracker });
       const meRes = await session.me();
       const profRes = await session.get("/api/client/account/profile");
       const loginRes = await createSession({ baseUrl, ip: freshIp() }).login({
@@ -1481,9 +1466,7 @@ export const tier2Cases = [
       const unauth = await guest.get(`/api/client/orders/${order.code}/status`);
       assert.equal(unauth.status, 401);
 
-      const badPhone = await guest.get(
-        `/api/client/orders/${order.code}/status?phone=0999999999`
-      );
+      const badPhone = await guest.get(`/api/client/orders/${order.code}/status?phone=0999999999`);
       assert.equal(badPhone.status, 403);
     },
   },
@@ -1541,20 +1524,16 @@ export const tier2Cases = [
       // Resolve base ref dynamically so shallow PR checkouts (detached HEAD without local `main`) work.
       const resolveBaseRef = () => {
         const candidates = [
-          process.env.GITHUB_BASE_REF
-            ? `origin/${process.env.GITHUB_BASE_REF}`
-            : null,
+          process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null,
           "origin/main",
           "main",
           "HEAD",
         ].filter(Boolean);
         for (const ref of candidates) {
           try {
-            execFileSync(
-              "git",
-              ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`],
-              { stdio: "ignore" }
-            );
+            execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], {
+              stdio: "ignore",
+            });
             return ref;
           } catch {
             // Candidate ref not present in this checkout; try next fallback.
@@ -1592,13 +1571,7 @@ export const tier2Cases = [
 
       const untracked = execFileSync(
         "git",
-        [
-          "ls-files",
-          "--others",
-          "--exclude-standard",
-          "src/app/(client)",
-          "src/components/client",
-        ],
+        ["ls-files", "--others", "--exclude-standard", "src/app/(client)", "src/components/client"],
         { encoding: "utf8" }
       )
         .split(/\r?\n/)
@@ -1606,9 +1579,7 @@ export const tier2Cases = [
         .filter(Boolean);
 
       for (const relPath of untracked) {
-        const lines = fs
-          .readFileSync(path.join(process.cwd(), relPath), "utf8")
-          .split(/\r?\n/);
+        const lines = fs.readFileSync(path.join(process.cwd(), relPath), "utf8").split(/\r?\n/);
         lines.forEach((l, idx) => {
           if (rawColorRegex.test(l)) {
             addedViolations.push(`${relPath}:${idx + 1}: ${l.trim()}`);
@@ -1747,14 +1718,11 @@ export const tier2Cases = [
         tracker,
         fixture: fixtures.midTier,
       });
-      const res = await createSession({ baseUrl, ip: freshIp() }).post(
-        "/api/client/orders/claim",
-        {
-          mode: "quick-register",
-          claimToken,
-          password: "123",
-        }
-      );
+      const res = await createSession({ baseUrl, ip: freshIp() }).post("/api/client/orders/claim", {
+        mode: "quick-register",
+        claimToken,
+        password: "123",
+      });
       assert.equal(res.status, 400);
     },
   },
@@ -1771,19 +1739,26 @@ export const tier2Cases = [
         path.join(process.cwd(), "src/app/(client)/register/page.tsx"),
         "utf8"
       );
-      assert.match(loginSrc, /\.startsWith\(["']\/["']\)/);
-      assert.match(
-        loginSrc,
-        /(?:![a-zA-Z_$][\w$.]*\.startsWith\(["']\/\/["']\)|[a-zA-Z_$][\w$.]*\.startsWith\(["']\/\/["']\)[\s\S]{0,400}return\s+null)/
+      const redirectPathSrc = fs.readFileSync(
+        path.join(process.cwd(), "src/lib/redirect-path.ts"),
+        "utf8"
       );
-      assert.match(loginSrc, /\.startsWith\(["']\/\\\\["']\)/);
-      assert.match(loginSrc, /SENTINEL_ORIGIN/);
+      const redirectImportRe =
+        /import\s*\{[^}]*\b(?:sanitizeNextPath|sanitizeRedirectPath)\b[^}]*\}\s*from\s*["']@\/lib\/redirect-path["']/;
+      const redirectCallRe = /\b(?:sanitizeNextPath|sanitizeRedirectPath)\s*\(/;
+      assert.match(loginSrc, redirectImportRe);
+      assert.match(loginSrc, redirectCallRe);
+      assert.match(regSrc, redirectImportRe);
+      assert.match(regSrc, redirectCallRe);
       assert.includes(regSrc, "claimToken");
 
+      assert.match(redirectPathSrc, /\.startsWith\(["']\/["']\)/);
+      assert.match(redirectPathSrc, /\.startsWith\(["']\/\/["']\)/);
+      assert.match(redirectPathSrc, /\.startsWith\(["']\/\\\\["']\)/);
+      assert.match(redirectPathSrc, /SENTINEL_ORIGIN/);
+
       const guest = createSession({ baseUrl, ip: freshIp() });
-      const res = await guest.get(
-        "/login?next=//evil.com&claimToken=sample.token"
-      );
+      const res = await guest.get("/login?next=//evil.com&claimToken=sample.token");
       assert.equal(res.status, 200);
     },
   },
