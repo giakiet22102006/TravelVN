@@ -73,21 +73,12 @@ class CloudinaryStorageAdapter implements StorageAdapter {
     this.cloudinaryUrl = cloudinaryUrl;
   }
 
-  async upload(
-    file: File,
-    _buffer: Buffer,
-    detected: SafeImageType
-  ): Promise<UploadResult> {
-    const { apiKey, apiSecret, cloudName } = parseCloudinaryUrl(
-      this.cloudinaryUrl
-    );
+  async upload(file: File, _buffer: Buffer, detected: SafeImageType): Promise<UploadResult> {
+    const { apiKey, apiSecret, cloudName } = parseCloudinaryUrl(this.cloudinaryUrl);
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const folder = "travelvn";
     const signaturePayload = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const signature = crypto
-      .createHash("sha1")
-      .update(signaturePayload)
-      .digest("hex");
+    const signature = crypto.createHash("sha1").update(signaturePayload).digest("hex");
 
     const safeFile = new File([file], `${crypto.randomUUID()}${detected.ext}`, {
       type: detected.mime,
@@ -99,13 +90,11 @@ class CloudinaryStorageAdapter implements StorageAdapter {
     formData.append("folder", folder);
     formData.append("signature", signature);
 
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: "POST",
+      body: formData,
+      signal: AbortSignal.timeout(15_000),
+    });
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -121,11 +110,7 @@ class CloudinaryStorageAdapter implements StorageAdapter {
 }
 
 class LocalStorageAdapter implements StorageAdapter {
-  async upload(
-    _file: File,
-    buffer: Buffer,
-    detected: SafeImageType
-  ): Promise<UploadResult> {
+  async upload(_file: File, buffer: Buffer, detected: SafeImageType): Promise<UploadResult> {
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     const fileName = `${crypto.randomUUID()}${detected.ext}`;
     const targetPath = path.join(uploadDir, fileName);

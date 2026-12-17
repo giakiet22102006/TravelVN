@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { getCurrentUser } from "@/lib/client-auth";
 import { askTravelAssistant, type AssistantTourContext } from "@/lib/ai";
 import type { AssistantPageContext } from "@/lib/ai-tools";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -18,22 +17,14 @@ function sanitizePageContext(raw: unknown): AssistantPageContext | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
   const pathname = typeof r.pathname === "string" ? r.pathname.slice(0, 200) : "/";
-  const allowedTypes = new Set([
-    "home",
-    "tours-catalog",
-    "tour-detail",
-    "cart",
-    "other",
-  ]);
+  const allowedTypes = new Set(["home", "tours-catalog", "tour-detail", "cart", "other"]);
   const pageType =
     typeof r.pageType === "string" && allowedTypes.has(r.pageType)
       ? (r.pageType as AssistantPageContext["pageType"])
       : "other";
 
   const filtersRaw =
-    r.filters && typeof r.filters === "object"
-      ? (r.filters as Record<string, unknown>)
-      : undefined;
+    r.filters && typeof r.filters === "object" ? (r.filters as Record<string, unknown>) : undefined;
 
   return {
     pageType,
@@ -49,9 +40,7 @@ function sanitizePageContext(raw: unknown): AssistantPageContext | undefined {
     filters: filtersRaw
       ? {
           category:
-            typeof filtersRaw.category === "string"
-              ? filtersRaw.category.slice(0, 80)
-              : undefined,
+            typeof filtersRaw.category === "string" ? filtersRaw.category.slice(0, 80) : undefined,
           destination:
             typeof filtersRaw.destination === "string"
               ? filtersRaw.destination.slice(0, 80)
@@ -60,10 +49,7 @@ function sanitizePageContext(raw: unknown): AssistantPageContext | undefined {
             typeof filtersRaw.priceRange === "string"
               ? filtersRaw.priceRange.slice(0, 40)
               : undefined,
-          dealOnly:
-            typeof filtersRaw.dealOnly === "boolean"
-              ? filtersRaw.dealOnly
-              : undefined,
+          dealOnly: typeof filtersRaw.dealOnly === "boolean" ? filtersRaw.dealOnly : undefined,
         }
       : undefined,
   };
@@ -144,6 +130,12 @@ async function loadActiveToursWithDepartures(): Promise<AssistantTourContext[]> 
   }));
 }
 
+const getCachedActiveToursWithDepartures = unstable_cache(
+  loadActiveToursWithDepartures,
+  ["ai-chat-active-tours"],
+  { revalidate: 60, tags: [CACHE_TAGS.clientTours] }
+);
+
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
@@ -155,11 +147,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
     const message = String(body.message || "").trim();
-    const rawHistory: unknown[] = Array.isArray(body.history)
-      ? body.history
-      : [];
+    const rawHistory: unknown[] = Array.isArray(body.history) ? body.history : [];
     const pageContext = sanitizePageContext(body.pageContext);
 
     if (!message || message.length > 500) {
@@ -170,16 +162,14 @@ export async function POST(req: NextRequest) {
     }
 
     const history = rawHistory
-      .filter(
-        (item: unknown): item is { role: "user" | "assistant"; content: string } => {
-          if (item === null || typeof item !== "object") return false;
-          const record = item as Record<string, unknown>;
-          return (
-            (record.role === "user" || record.role === "assistant") &&
-            typeof record.content === "string"
-          );
-        }
-      )
+      .filter((item: unknown): item is { role: "user" | "assistant"; content: string } => {
+        if (item === null || typeof item !== "object") return false;
+        const record = item as Record<string, unknown>;
+        return (
+          (record.role === "user" || record.role === "assistant") &&
+          typeof record.content === "string"
+        );
+      })
       .slice(-12)
       .map((item: { role: "user" | "assistant"; content: string }) => ({
         role: item.role,
@@ -187,11 +177,10 @@ export async function POST(req: NextRequest) {
       }));
 
     const wantsStream =
-      body.stream === true ||
-      Boolean(req.headers.get("accept")?.includes("text/event-stream"));
+      body.stream === true || Boolean(req.headers.get("accept")?.includes("text/event-stream"));
 
     const [tours, currentUser] = await Promise.all([
-      loadActiveToursWithDepartures(),
+      getCachedActiveToursWithDepartures(),
       getCurrentUser(),
     ]);
 
