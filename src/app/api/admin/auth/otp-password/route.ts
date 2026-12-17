@@ -15,27 +15,18 @@ import {
   parseOtpRecord,
   verifyOtpConstantTime,
 } from "@/lib/otp";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
-async function verifyStoredAdminOtp(
-  storageKey: string,
-  otp: string
-): Promise<NextResponse | null> {
+async function verifyStoredAdminOtp(storageKey: string, otp: string): Promise<NextResponse | null> {
   const record = await prisma.forgotPassword.findFirst({
     where: { email: storageKey, expiresAt: { gt: new Date() } },
     orderBy: { createdAt: "desc" },
   });
 
   if (!record) {
-    return NextResponse.json(
-      { message: "Mã OTP không đúng hoặc đã hết hạn" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Mã OTP không đúng hoặc đã hết hạn" }, { status: 400 });
   }
 
   const { attempts, hash: storedHash } = parseOtpRecord(record.otp);
@@ -50,8 +41,7 @@ async function verifyStoredAdminOtp(
     await prisma.forgotPassword.deleteMany({ where: { email: storageKey } });
     return NextResponse.json(
       {
-        message:
-          "Mã OTP đã bị vô hiệu hóa do nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.",
+        message: "Mã OTP đã bị vô hiệu hóa do nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.",
       },
       { status: 400 }
     );
@@ -62,24 +52,21 @@ async function verifyStoredAdminOtp(
     data: { otp: packOtpRecord(nextAttempts, storedHash) },
   });
 
-  return NextResponse.json(
-    { message: "Mã OTP không đúng hoặc đã hết hạn" },
-    { status: 400 }
-  );
+  return NextResponse.json({ message: "Mã OTP không đúng hoặc đã hết hạn" }, { status: 400 });
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const email = String(body.email || "").trim().toLowerCase();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const otp = String(body.otp || "").trim();
 
     const ip = getClientIp(req);
-    const rl = await checkRateLimitAsync(
-      `admin-otp:${ip}:${email || "unknown"}`,
-      5,
-      5 * 60 * 1000
-    );
+    const rl = await checkRateLimitAsync(`admin-otp:${ip}:${email || "unknown"}`, 5, 5 * 60 * 1000);
     if (!rl.allowed) {
       return rateLimitExceededResponse(
         rl.retryAfterSec,
@@ -88,10 +75,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!email || !otp) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập email và mã OTP" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng nhập email và mã OTP" }, { status: 400 });
     }
 
     const storageKey = buildOtpStorageKey("admin", email);
@@ -104,10 +88,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!adminAccount) {
-      return NextResponse.json(
-        { message: "Mã OTP không đúng hoặc đã hết hạn" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Mã OTP không đúng hoặc đã hết hạn" }, { status: 400 });
     }
 
     await prisma.forgotPassword.deleteMany({ where: { email: storageKey } });
@@ -127,9 +108,6 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     logger.error("Verify OTP error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xác thực OTP" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xác thực OTP" }, { status: 500 });
   }
 }

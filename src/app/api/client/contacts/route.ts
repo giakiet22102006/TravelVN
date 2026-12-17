@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ContactType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 import { normalizePhone } from "@/lib/phone";
 
@@ -37,12 +34,11 @@ function parseGuestCount(raw: unknown): number | null {
 }
 
 async function handleNewsletter(body: Record<string, unknown>) {
-  const email = String(body.email || "").trim().toLowerCase();
+  const email = String(body.email || "")
+    .trim()
+    .toLowerCase();
   if (!email || !EMAIL_REGEX.test(email)) {
-    return NextResponse.json(
-      { message: "Vui lòng nhập địa chỉ email hợp lệ" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Vui lòng nhập địa chỉ email hợp lệ" }, { status: 400 });
   }
 
   const existing = await prisma.contact.findFirst({
@@ -92,10 +88,7 @@ async function handleInquiry(type: ContactType, body: Record<string, unknown>) {
 
   const rawEmail = optionalTrimmed(body.email, 160)?.toLowerCase() ?? null;
   if (rawEmail && !EMAIL_REGEX.test(rawEmail)) {
-    return NextResponse.json(
-      { message: "Địa chỉ email không đúng định dạng" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Địa chỉ email không đúng định dạng" }, { status: 400 });
   }
 
   const contact = await prisma.contact.create({
@@ -127,11 +120,7 @@ async function handleInquiry(type: ContactType, body: Record<string, unknown>) {
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const limit = await checkRateLimitAsync(
-      `client:contacts:${ip}`,
-      6,
-      10 * 60 * 1000
-    );
+    const limit = await checkRateLimitAsync(`client:contacts:${ip}`, 6, 10 * 60 * 1000);
     if (!limit.allowed) {
       return rateLimitExceededResponse(
         limit.retryAfterSec,
@@ -139,13 +128,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as Record<string, unknown>;
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
     const type = parseContactType(body.type);
     if (!type) {
-      return NextResponse.json(
-        { message: "Loại yêu cầu liên hệ không hợp lệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Loại yêu cầu liên hệ không hợp lệ" }, { status: 400 });
     }
 
     if (type === ContactType.NEWSLETTER) {

@@ -8,17 +8,18 @@ import {
   hashOtp,
   packOtpRecord,
 } from "@/lib/otp";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const email = String(body.email || "").trim().toLowerCase();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
 
     const ip = getClientIp(req);
     const rl = await checkRateLimitAsync(
@@ -34,10 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!email) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập email" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng nhập email" }, { status: 400 });
     }
 
     const account = await prisma.adminAccount.findFirst({
@@ -79,9 +77,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     logger.error("Forgot password error:", error);
-    return NextResponse.json(
-      { message: "Không thể gửi mã OTP lúc này" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể gửi mã OTP lúc này" }, { status: 500 });
   }
 }

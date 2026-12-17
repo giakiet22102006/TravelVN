@@ -2,35 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
+
     await releaseExpiredOrderHolds();
 
-    const body = await req.json();
-    const rawTourIds: unknown[] = Array.isArray(body?.tourIds)
-      ? body.tourIds
-      : [];
-    const rawDepartureIds: unknown[] = Array.isArray(body?.departureIds)
-      ? body.departureIds
-      : [];
+    const rawTourIds: unknown[] = Array.isArray(body.tourIds) ? body.tourIds : [];
+    const rawDepartureIds: unknown[] = Array.isArray(body.departureIds) ? body.departureIds : [];
 
     const tourIds = Array.from(
-      new Set(
-        rawTourIds
-          .map((id) => (typeof id === "string" ? id.trim() : ""))
-          .filter(Boolean)
-      )
+      new Set(rawTourIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean))
     ).slice(0, 20);
 
     const departureIds = Array.from(
       new Set(
-        rawDepartureIds
-          .map((id) => (typeof id === "string" ? id.trim() : ""))
-          .filter(Boolean)
+        rawDepartureIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean)
       )
     ).slice(0, 20);
 
@@ -160,9 +154,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ tours, departures });
   } catch (error) {
     logger.error("POST /api/client/cart/validate error:", error);
-    return NextResponse.json(
-      { message: "Lỗi đồng bộ thông tin giỏ hàng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi đồng bộ thông tin giỏ hàng" }, { status: 500 });
   }
 }

@@ -9,22 +9,15 @@ import {
   isHttpsRequest,
   verifyResetToken,
 } from "@/lib/auth";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
 import { recordAuditLog } from "@/lib/audit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = await checkRateLimitAsync(
-      `admin-reset:${ip}`,
-      5,
-      5 * 60 * 1000
-    );
+    const rl = await checkRateLimitAsync(`admin-reset:${ip}`, 5, 5 * 60 * 1000);
     if (!rl.allowed) {
       return rateLimitExceededResponse(
         rl.retryAfterSec,
@@ -44,10 +37,7 @@ export async function POST(req: NextRequest) {
 
     const resetPayload = await verifyResetToken(resetToken);
     if (!resetPayload) {
-      return NextResponse.json(
-        { message: "Token đặt lại mật khẩu không hợp lệ" },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: "Token đặt lại mật khẩu không hợp lệ" }, { status: 401 });
     }
 
     const account = await prisma.adminAccount.findFirst({
@@ -72,7 +62,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
     const password = String(body.password || "");
     const confirmPassword = String(body.confirmPassword || "");
 
@@ -84,10 +76,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (password !== confirmPassword) {
-      return NextResponse.json(
-        { message: "Mật khẩu xác nhận không khớp" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Mật khẩu xác nhận không khớp" }, { status: 400 });
     }
 
     const hashedPassword = await hashPassword(password);
@@ -111,18 +100,11 @@ export async function POST(req: NextRequest) {
       message: "Đổi mật khẩu thành công! Vui lòng đăng nhập lại.",
     });
 
-    response.cookies.set(
-      RESET_TOKEN_COOKIE,
-      "",
-      buildCookieOptions(0, isHttpsRequest(req))
-    );
+    response.cookies.set(RESET_TOKEN_COOKIE, "", buildCookieOptions(0, isHttpsRequest(req)));
 
     return response;
   } catch (error) {
     logger.error("Reset password error:", error);
-    return NextResponse.json(
-      { message: "Không thể đổi mật khẩu" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể đổi mật khẩu" }, { status: 500 });
   }
 }

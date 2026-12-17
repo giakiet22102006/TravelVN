@@ -3,11 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/client-auth";
 import { attachClientSessionCookie } from "@/lib/oauth";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export async function PUT(req: NextRequest) {
@@ -30,7 +27,9 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
     const currentPassword = String(body.currentPassword || "");
     const newPassword = String(body.newPassword || "");
 
@@ -47,25 +46,16 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!record) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tài khoản" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tài khoản" }, { status: 404 });
     }
 
     if (record.password) {
       if (!currentPassword) {
-        return NextResponse.json(
-          { message: "Vui lòng nhập mật khẩu hiện tại" },
-          { status: 400 }
-        );
+        return NextResponse.json({ message: "Vui lòng nhập mật khẩu hiện tại" }, { status: 400 });
       }
       const isMatch = await verifyPassword(currentPassword, record.password);
       if (!isMatch) {
-        return NextResponse.json(
-          { message: "Mật khẩu hiện tại không chính xác" },
-          { status: 400 }
-        );
+        return NextResponse.json({ message: "Mật khẩu hiện tại không chính xác" }, { status: 400 });
       }
     }
 
@@ -94,9 +84,6 @@ export async function PUT(req: NextRequest) {
     );
   } catch (error) {
     logger.error("PUT /api/client/account/change-password error:", error);
-    return NextResponse.json(
-      { message: "Lỗi đổi mật khẩu" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi đổi mật khẩu" }, { status: 500 });
   }
 }

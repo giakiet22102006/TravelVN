@@ -14,6 +14,7 @@ import {
 } from "@/lib/admin-accounts";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
 import { recordAuditLog } from "@/lib/audit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 async function authorizeAccountUpdate(
@@ -33,19 +34,13 @@ async function authorizeAccountUpdate(
   if (isSelfMutation) {
     return NextResponse.json(
       {
-        message:
-          "Không thể tự thay đổi nhóm quyền hoặc trạng thái tài khoản của chính mình",
+        message: "Không thể tự thay đổi nhóm quyền hoặc trạng thái tài khoản của chính mình",
       },
       { status: 403 }
     );
   }
 
-  if (
-    !canManageRolePermissions(
-      admin,
-      toRoleDescriptor(existing.roleId, existing.role)
-    )
-  ) {
+  if (!canManageRolePermissions(admin, toRoleDescriptor(existing.roleId, existing.role))) {
     return NextResponse.json(
       {
         message:
@@ -58,10 +53,7 @@ async function authorizeAccountUpdate(
   return authorizeAssignedRole(admin, targetRoleId);
 }
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin(["admin_view", "admin_edit"]);
     if (auth.error) return auth.error;
@@ -73,43 +65,35 @@ export async function GET(
     });
 
     if (!item) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tài khoản quản trị" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tài khoản quản trị" }, { status: 404 });
     }
 
     return NextResponse.json({ item });
   } catch (error) {
     logger.error("GET /api/admin/settings/accounts/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải thông tin tài khoản" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải thông tin tài khoản" }, { status: 500 });
   }
 }
 
-function resolveTargetRoleId(
-  rawRoleId: unknown,
-  fallbackRoleId: string | null
-): string | null {
+function resolveTargetRoleId(rawRoleId: unknown, fallbackRoleId: string | null): string | null {
   return rawRoleId === undefined ? fallbackRoleId : parseOptionalTrimmed(rawRoleId);
 }
 
-function resolveTargetStatus(
-  rawStatus: unknown,
-  fallbackStatus: RecordStatus
-): RecordStatus {
+function resolveTargetStatus(rawStatus: unknown, fallbackStatus: RecordStatus): RecordStatus {
   return Object.values(RecordStatus).includes(rawStatus as RecordStatus)
     ? (rawStatus as RecordStatus)
     : fallbackStatus;
 }
 
-function validateAdminAccountFields(body: Record<string, unknown>):
+function validateAdminAccountFields(
+  body: Record<string, unknown>
+):
   | { ok: true; fullName: string; email: string; rawPassword: string }
   | { ok: false; response: NextResponse } {
   const fullName = String(body.fullName || "").trim();
-  const email = String(body.email || "").trim().toLowerCase();
+  const email = String(body.email || "")
+    .trim()
+    .toLowerCase();
   const rawPassword = String(body.password || "");
 
   if (!fullName || !email) {
@@ -134,10 +118,7 @@ function validateAdminAccountFields(body: Record<string, unknown>):
   return { ok: true, fullName, email, rawPassword };
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("admin_edit");
     if (auth.error) return auth.error;
@@ -154,22 +135,16 @@ export async function PUT(
       },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tài khoản quản trị" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tài khoản quản trị" }, { status: 404 });
     }
 
-    const body = (await req.json()) as Record<string, unknown>;
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
     const targetRoleId = resolveTargetRoleId(body.roleId, existing.roleId);
     const status = resolveTargetStatus(body.status, existing.status);
 
-    const authError = await authorizeAccountUpdate(
-      admin,
-      existing,
-      targetRoleId,
-      status
-    );
+    const authError = await authorizeAccountUpdate(admin, existing, targetRoleId, status);
     if (authError) return authError;
 
     const validated = validateAdminAccountFields(body);
@@ -190,8 +165,7 @@ export async function PUT(
     const shouldRevokeSessions =
       Boolean(rawPassword) ||
       targetRoleId !== existing.roleId ||
-      (status === RecordStatus.INACTIVE &&
-        existing.status !== RecordStatus.INACTIVE);
+      (status === RecordStatus.INACTIVE && existing.status !== RecordStatus.INACTIVE);
 
     const item = await prisma.adminAccount.update({
       where: { id },
@@ -237,17 +211,11 @@ export async function PUT(
     });
   } catch (error) {
     logger.error("PUT /api/admin/settings/accounts/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi cập nhật tài khoản quản trị" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi cập nhật tài khoản quản trị" }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAdmin("admin_delete");
     if (auth.error) return auth.error;
@@ -270,22 +238,13 @@ export async function DELETE(
       },
     });
     if (!existing) {
-      return NextResponse.json(
-        { message: "Không tìm thấy tài khoản quản trị" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Không tìm thấy tài khoản quản trị" }, { status: 404 });
     }
 
-    if (
-      !canManageRolePermissions(
-        admin,
-        toRoleDescriptor(existing.roleId, existing.role)
-      )
-    ) {
+    if (!canManageRolePermissions(admin, toRoleDescriptor(existing.roleId, existing.role))) {
       return NextResponse.json(
         {
-          message:
-            "Bạn không có quyền xóa tài khoản thuộc nhóm quyền vượt quá phạm vi của mình",
+          message: "Bạn không có quyền xóa tài khoản thuộc nhóm quyền vượt quá phạm vi của mình",
         },
         { status: 403 }
       );
@@ -315,9 +274,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Xóa tài khoản quản trị thành công!" });
   } catch (error) {
     logger.error("DELETE /api/admin/settings/accounts/[id] error:", error);
-    return NextResponse.json(
-      { message: "Lỗi xóa tài khoản quản trị" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi xóa tài khoản quản trị" }, { status: 500 });
   }
 }

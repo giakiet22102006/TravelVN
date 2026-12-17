@@ -8,17 +8,18 @@ import {
   signAdminToken,
   verifyPassword,
 } from "@/lib/auth";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const email = String(body.email || "").trim().toLowerCase();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const password = String(body.password || "");
     const rememberPassword = Boolean(body.rememberPassword);
 
@@ -48,18 +49,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (!account) {
-      return NextResponse.json(
-        { message: "Email hoặc mật khẩu không đúng" },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: "Email hoặc mật khẩu không đúng" }, { status: 401 });
     }
 
     const isMatch = await verifyPassword(password, account.password);
     if (!isMatch) {
-      return NextResponse.json(
-        { message: "Email hoặc mật khẩu không đúng" },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: "Email hoặc mật khẩu không đúng" }, { status: 401 });
     }
 
     if (account.status === "INITIAL") {
@@ -70,10 +65,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (account.status === "INACTIVE") {
-      return NextResponse.json(
-        { message: "Tài khoản đã bị tạm khóa!" },
-        { status: 403 }
-      );
+      return NextResponse.json({ message: "Tài khoản đã bị tạm khóa!" }, { status: 403 });
     }
 
     const maxAgeSeconds = rememberPassword ? 30 * 24 * 60 * 60 : 24 * 60 * 60;
@@ -109,9 +101,6 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     logger.error("Login error:", error);
-    return NextResponse.json(
-      { message: "Có lỗi xảy ra khi đăng nhập" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Có lỗi xảy ra khi đăng nhập" }, { status: 500 });
   }
 }

@@ -8,11 +8,8 @@ import {
   hashOtp,
   packOtpRecord,
 } from "@/lib/otp";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 const GENERIC_RESPONSE = {
@@ -21,8 +18,12 @@ const GENERIC_RESPONSE = {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const email = String(body.email || "").trim().toLowerCase();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
 
     const ip = getClientIp(req);
     const rl = await checkRateLimitAsync(
@@ -38,10 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập địa chỉ email hợp lệ" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng nhập địa chỉ email hợp lệ" }, { status: 400 });
     }
 
     const user = await prisma.user.findFirst({
@@ -73,18 +71,12 @@ export async function POST(req: NextRequest) {
     if (!emailResult.sent && process.env.NODE_ENV !== "production") {
       logger.info(`[TravelVN Auth][DEV] Client OTP for ${email}: ${otp}`);
     } else if (emailResult.error) {
-      logger.error(
-        "[TravelVN Auth] Failed to send client OTP email:",
-        emailResult.error
-      );
+      logger.error("[TravelVN Auth] Failed to send client OTP email:", emailResult.error);
     }
 
     return NextResponse.json(GENERIC_RESPONSE);
   } catch (error) {
     logger.error("Client forgot password error:", error);
-    return NextResponse.json(
-      { message: "Không thể gửi mã OTP lúc này" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Không thể gửi mã OTP lúc này" }, { status: 500 });
   }
 }

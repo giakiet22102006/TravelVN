@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma, RecordStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import {
-  canManageRolePermissions,
-  hashPassword,
-  requireAdmin,
-} from "@/lib/auth";
+import { canManageRolePermissions, hashPassword, requireAdmin } from "@/lib/auth";
 import {
   authorizeAssignedRole,
   parseOptionalTrimmed,
@@ -14,6 +10,7 @@ import {
 import { buildDateRangeFilter } from "@/lib/admin-api";
 import { ADMIN_ACCOUNT_PUBLIC_SELECT } from "@/lib/permissions";
 import { recordAuditLog } from "@/lib/audit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
@@ -28,10 +25,7 @@ export async function GET(req: NextRequest) {
     const endDate = searchParams.get("endDate");
     const search = searchParams.get("search")?.trim();
     const page = Math.max(1, Number(searchParams.get("page") || 1));
-    const limit = Math.max(
-      1,
-      Math.min(50, Number(searchParams.get("limit") || 10))
-    );
+    const limit = Math.max(1, Math.min(50, Number(searchParams.get("limit") || 10)));
 
     const where: Prisma.AdminAccountWhereInput = { deleted: false };
 
@@ -75,10 +69,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items, total, page, limit, roles });
   } catch (error) {
     logger.error("GET /api/admin/settings/accounts error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tải danh sách tài khoản quản trị" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tải danh sách tài khoản quản trị" }, { status: 500 });
   }
 }
 
@@ -88,29 +79,48 @@ function parseAccountStatus(value: unknown): RecordStatus {
     : RecordStatus.ACTIVE;
 }
 
+function validateCreateAccountFields(
+  body: Record<string, unknown>
+):
+  | { ok: true; fullName: string; email: string; password: string }
+  | { ok: false; response: NextResponse } {
+  const fullName = String(body.fullName || "").trim();
+  const email = String(body.email || "")
+    .trim()
+    .toLowerCase();
+  const password = String(body.password || "");
+
+  if (!fullName || !email) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { message: "Họ tên và Email không được để trống" },
+        { status: 400 }
+      ),
+    };
+  }
+  if (password.length < 6) {
+    return {
+      ok: false,
+      response: NextResponse.json({ message: "Mật khẩu phải có ít nhất 6 ký tự" }, { status: 400 }),
+    };
+  }
+  return { ok: true, fullName, email, password };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const auth = await requireAdmin("admin_create");
     if (auth.error) return auth.error;
     const { admin } = auth;
 
-    const body = await req.json();
-    const fullName = String(body.fullName || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const password = String(body.password || "");
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
 
-    if (!fullName || !email) {
-      return NextResponse.json(
-        { message: "Họ tên và Email không được để trống" },
-        { status: 400 }
-      );
-    }
-    if (password.length < 6) {
-      return NextResponse.json(
-        { message: "Mật khẩu phải có ít nhất 6 ký tự" },
-        { status: 400 }
-      );
-    }
+    const validated = validateCreateAccountFields(body);
+    if (!validated.ok) return validated.response;
+    const { fullName, email, password } = validated;
 
     const existing = await prisma.adminAccount.findUnique({
       where: { email },
@@ -122,17 +132,11 @@ export async function POST(req: NextRequest) {
       },
     });
     if (existing && !existing.deleted) {
-      return NextResponse.json(
-        { message: "Email tài khoản đã tồn tại" },
-        { status: 409 }
-      );
+      return NextResponse.json({ message: "Email tài khoản đã tồn tại" }, { status: 409 });
     }
     if (
       existing &&
-      !canManageRolePermissions(
-        admin,
-        toRoleDescriptor(existing.roleId, existing.role)
-      )
+      !canManageRolePermissions(admin, toRoleDescriptor(existing.roleId, existing.role))
     ) {
       return NextResponse.json(
         {
@@ -195,10 +199,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     logger.error("POST /api/admin/settings/accounts error:", error);
-    return NextResponse.json(
-      { message: "Lỗi tạo tài khoản quản trị" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi tạo tài khoản quản trị" }, { status: 500 });
   }
 }
 
@@ -290,21 +291,18 @@ async function bulkDeleteAdminAccounts(
 
 export async function PATCH(req: NextRequest) {
   try {
-    const body = await req.json();
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const { body } = parsed;
     const action = String(body.action || "");
     const ids: string[] = Array.isArray(body.ids) ? body.ids : [];
 
-    const auth = await requireAdmin(
-      action === "DELETE" ? "admin_delete" : "admin_edit"
-    );
+    const auth = await requireAdmin(action === "DELETE" ? "admin_delete" : "admin_edit");
     if (auth.error) return auth.error;
     const { admin } = auth;
 
     if (ids.length === 0) {
-      return NextResponse.json(
-        { message: "Vui lòng chọn ít nhất một tài khoản" },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: "Vui lòng chọn ít nhất một tài khoản" }, { status: 400 });
     }
 
     const targetAccounts = await prisma.adminAccount.findMany({
@@ -317,11 +315,7 @@ export async function PATCH(req: NextRequest) {
     });
 
     const hasUnauthorizedTarget = targetAccounts.some(
-      (acc) =>
-        !canManageRolePermissions(
-          admin,
-          toRoleDescriptor(acc.roleId, acc.role)
-        )
+      (acc) => !canManageRolePermissions(admin, toRoleDescriptor(acc.roleId, acc.role))
     );
     if (hasUnauthorizedTarget) {
       return NextResponse.json(
@@ -346,15 +340,9 @@ export async function PATCH(req: NextRequest) {
       return await bulkDeleteAdminAccounts(admin, ids, req);
     }
 
-    return NextResponse.json(
-      { message: "Hành động không hợp lệ" },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Hành động không hợp lệ" }, { status: 400 });
   } catch (error) {
     logger.error("PATCH /api/admin/settings/accounts error:", error);
-    return NextResponse.json(
-      { message: "Lỗi thực hiện thao tác hàng loạt" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi thực hiện thao tác hàng loạt" }, { status: 500 });
   }
 }

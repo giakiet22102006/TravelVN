@@ -2,41 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { OrderStatus, PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { releaseExpiredOrderHolds } from "@/lib/order-holds";
-import {
-  checkRateLimitAsync,
-  getClientIp,
-  rateLimitExceededResponse,
-} from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp, rateLimitExceededResponse } from "@/lib/rate-limit";
+import { parseJsonObject } from "@/lib/request-json";
 import { logger } from "@/lib/logger";
 import { normalizePhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
-const GENERIC_NOT_FOUND_MESSAGE =
-  "Không tìm thấy đơn hàng khớp với mã và số điện thoại đã nhập";
+const GENERIC_NOT_FOUND_MESSAGE = "Không tìm thấy đơn hàng khớp với mã và số điện thoại đã nhập";
 
 async function parseLookupPayload(
   req: NextRequest
-): Promise<{ code: string; phone: string } | null> {
-  try {
-    const body = (await req.json()) as Record<string, unknown>;
-    const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
-    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
-    if (!code || !phone) return null;
-    return { code, phone };
-  } catch {
-    return null;
+): Promise<{ ok: true; code: string; phone: string } | { ok: false; response: NextResponse }> {
+  const parsed = await parseJsonObject(req);
+  if (!parsed.ok) return parsed;
+
+  const { body } = parsed;
+  const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (!code || !phone) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          message: "Vui lòng nhập đầy đủ mã đơn hàng và số điện thoại đặt tour",
+        },
+        { status: 400 }
+      ),
+    };
   }
+  return { ok: true, code, phone };
 }
 
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const limit = await checkRateLimitAsync(
-      `client:order-lookup:${ip}`,
-      10,
-      5 * 60 * 1000
-    );
+    const limit = await checkRateLimitAsync(`client:order-lookup:${ip}`, 10, 5 * 60 * 1000);
     if (!limit.allowed) {
       return rateLimitExceededResponse(
         limit.retryAfterSec,
@@ -45,11 +46,8 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = await parseLookupPayload(req);
-    if (!payload) {
-      return NextResponse.json(
-        { message: "Vui lòng nhập đầy đủ mã đơn hàng và số điện thoại đặt tour" },
-        { status: 400 }
-      );
+    if (!payload.ok) {
+      return payload.response;
     }
 
     await releaseExpiredOrderHolds({ orderCode: payload.code });
@@ -64,19 +62,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (
-      !order ||
-      normalizePhone(payload.phone) !== normalizePhone(order.phone)
-    ) {
-      return NextResponse.json(
-        { message: GENERIC_NOT_FOUND_MESSAGE },
-        { status: 404 }
-      );
+    if (!order || normalizePhone(payload.phone) !== normalizePhone(order.phone)) {
+      return NextResponse.json({ message: GENERIC_NOT_FOUND_MESSAGE }, { status: 404 });
     }
 
     const canCancel =
-      order.status === OrderStatus.INITIAL &&
-      order.paymentStatus === PaymentStatus.UNPAID;
+      order.status === OrderStatus.INITIAL && order.paymentStatus === PaymentStatus.UNPAID;
 
     const voucherUrl = `/orders/${encodeURIComponent(
       order.code
@@ -127,9 +118,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     logger.error("POST /api/client/orders/lookup error:", error);
-    return NextResponse.json(
-      { message: "Lỗi hệ thống khi tra cứu đơn hàng" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Lỗi hệ thống khi tra cứu đơn hàng" }, { status: 500 });
   }
 }
