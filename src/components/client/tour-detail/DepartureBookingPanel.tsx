@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, MapPin, ShieldCheck, ShoppingCart } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, MapPin, ShieldCheck, ShoppingCart } from "lucide-react";
 import { formatCurrencyVND } from "@/lib/format";
 import { BookingSummarySpecs } from "./BookingSummarySpecs";
 import { PassengerStepperRow } from "./PassengerStepperRow";
@@ -153,18 +153,24 @@ export function DepartureBookingPanel({
               Khởi Hành Tại:
             </span>
           </label>
-          <select
-            id="detail-departure-location"
-            value={departureLocation}
-            onChange={(e) => onLocationChange(e.target.value)}
-            className="w-full h-[38px] px-3 rounded-[8px] border border-border-strong bg-white text-[13px] font-medium text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
-          >
-            {locationsList.map((loc) => (
-              <option key={loc} value={loc}>
-                {loc}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="detail-departure-location"
+              value={departureLocation}
+              onChange={(e) => onLocationChange(e.target.value)}
+              className="w-full h-10 appearance-none pl-3 pr-9 py-0 leading-normal rounded-[8px] border border-border-strong bg-white text-[13px] font-medium text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30 cursor-pointer"
+            >
+              {locationsList.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="w-4 h-4 text-ink-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+            />
+          </div>
         </div>
 
         {/* Passenger Quantities */}

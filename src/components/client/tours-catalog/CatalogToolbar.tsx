@@ -40,9 +40,11 @@ export function CatalogToolbar({
   }
 
   return (
-    <div className="bg-white rounded-[12px] border border-border-subtle p-4 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-[0_2px_10px_rgba(22,34,41,0.05)]">
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className="font-semibold text-ink-muted mr-1 whitespace-nowrap">Sắp xếp :</span>
+    <div className="bg-white rounded-[12px] border border-border-subtle p-3.5 mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 shadow-[0_2px_10px_rgba(22,34,41,0.05)]">
+      <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 text-[12px] min-w-0">
+        <span className="font-semibold text-ink-muted mr-0.5 whitespace-nowrap shrink-0">
+          Sắp xếp:
+        </span>
         {SORT_TABS.map((tab) => {
           const active =
             tab.key === "deal"
@@ -55,7 +57,7 @@ export function CatalogToolbar({
               key={tab.label}
               type="button"
               onClick={() => handleSortSelect(tab.key)}
-              className={`px-3 py-1.5 min-h-[36px] rounded-[8px] font-medium whitespace-nowrap transition-colors ${
+              className={`px-2.5 py-1.5 min-h-[34px] rounded-[8px] font-medium whitespace-nowrap shrink-0 transition-colors ${
                 active
                   ? "bg-client-primary text-white"
                   : "bg-surface-muted text-ink hover:bg-client-soft hover:text-client-primary"
@@ -67,7 +69,7 @@ export function CatalogToolbar({
         })}
       </div>
 
-      <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
+      <div className="flex items-center justify-between xl:justify-end gap-3 shrink-0">
         <button
           type="button"
           onClick={onOpenMobileFilter}
@@ -77,7 +79,7 @@ export function CatalogToolbar({
           <span>Bộ Lọc</span>
         </button>
 
-        <span className="text-[14px] text-ink-muted whitespace-nowrap shrink-0 tabular-nums">
+        <span className="text-[13px] text-ink-muted whitespace-nowrap shrink-0 tabular-nums">
           Tất cả:{" "}
           <strong className="text-ink font-bold tabular-nums">
             {loading && toursCount === 0 ? "..." : `${total} Tour`}
