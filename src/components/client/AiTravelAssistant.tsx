@@ -45,7 +45,7 @@ export function AiTravelAssistant() {
               </span>
               <div>
                 <p className="text-[14px] font-bold leading-tight">Trợ lý AI VN.TRAVEL</p>
-                <p className="text-[11px] text-white/80">
+                <p className="text-[12px] text-white/80">
                   {activeTourSlug
                     ? "Đang đồng bộ ngữ cảnh tour bạn xem"
                     : "Tư vấn tour, báo giá nhóm & chính sách 24/7"}
@@ -92,7 +92,7 @@ export function AiTravelAssistant() {
                 type="button"
                 disabled={loading}
                 onClick={() => sendQuestion(chip)}
-                className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-client-soft hover:bg-client-primary text-client-primary hover:text-white transition-colors text-left"
+                className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-client-soft hover:bg-client-primary text-client-primary hover:text-white transition-colors text-left"
               >
                 {chip}
               </button>

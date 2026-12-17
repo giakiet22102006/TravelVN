@@ -83,7 +83,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
         </div>
 
         {discount > 0 && (
-          <div className="absolute left-0 bottom-0 bg-client-accent text-white text-[11px] font-bold px-3 py-1.5 rounded-tr-[10px] inline-flex items-center gap-1 shadow-sm tabular-nums">
+          <div className="absolute left-0 bottom-0 bg-client-accent text-white text-[12px] font-bold px-3 py-1.5 rounded-tr-[10px] inline-flex items-center gap-1 shadow-sm tabular-nums">
             <Zap className="w-3.5 h-3.5 fill-client-sun text-client-sun" />
             <span>Giảm -{discount}%</span>
           </div>

@@ -40,7 +40,7 @@ export function HomeNewsSection({ hotNews }: HomeNewsSectionProps) {
               sizes="(max-width: 1024px) 100vw, 480px"
               className="object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-client-primary text-white text-[11px] font-bold shadow-sm">
+            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-client-primary text-white text-[12px] font-bold shadow-sm">
               {featuredArticle.category}
             </span>
           </div>
@@ -73,7 +73,7 @@ export function HomeNewsSection({ hotNews }: HomeNewsSectionProps) {
                 className="object-cover group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col justify-end p-4 text-white">
-                <span className="text-[11px] text-white/90 tabular-nums">
+                <span className="text-[12px] text-white/90 tabular-nums">
                   {formatDateVN(article.publishedAt)} · {article.category}
                 </span>
                 <h3 className="mt-1 text-[14px] sm:text-[15px] font-bold leading-snug line-clamp-2 group-hover:text-client-sun transition-colors">

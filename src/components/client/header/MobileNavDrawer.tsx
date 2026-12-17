@@ -194,7 +194,7 @@ export function MobileNavDrawer({
                   <p className="text-[13px] font-bold text-client-primary truncate">
                     {currentUser.fullName}
                   </p>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-semibold ${tierBadge.cls}`}
                     >

@@ -60,7 +60,7 @@ function SmartImageFallback({
       } flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-client-soft via-surface-muted to-client-border/60 text-client-primary select-none ${className}`}
     >
       <Compass className="w-6 h-6 opacity-75" />
-      <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">VN.TRAVEL</span>
+      <span className="text-[12px] font-bold tracking-wider uppercase opacity-80">VN.TRAVEL</span>
     </div>
   );
 }

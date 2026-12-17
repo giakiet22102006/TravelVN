@@ -162,7 +162,7 @@ export function HomeHeroSearch() {
                   <span className="flex items-center gap-2 min-w-0">
                     <Users className="w-5 h-5 text-client-primary shrink-0" />
                     <span className="min-w-0 block">
-                      <span className="block text-[10px] text-ink-muted leading-none mb-0.5">
+                      <span className="block text-[12px] text-ink-muted leading-none mb-0.5">
                         Số lượng
                       </span>
                       <span className="block text-[13px] font-medium whitespace-nowrap tabular-nums">
@@ -201,7 +201,7 @@ export function HomeHeroSearch() {
                       <div key={row.label} className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-[13px] font-semibold">{row.label}</div>
-                          <div className="text-[11px] text-ink-muted">{row.sub}</div>
+                          <div className="text-[12px] text-ink-muted">{row.sub}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <button

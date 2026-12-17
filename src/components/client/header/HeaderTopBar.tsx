@@ -110,8 +110,8 @@ export function HeaderTopBar({
                 <div className="absolute right-0 top-full mt-2 w-[240px] bg-white text-ink rounded-[12px] shadow-[0_14px_34px_rgba(22,34,41,0.14)] border border-border-subtle py-1.5 z-50">
                   <div className="px-4 py-2.5 border-b border-border-subtle">
                     <p className="text-[13px] font-bold truncate">{currentUser.fullName}</p>
-                    <p className="text-[11px] text-ink-muted truncate">{currentUser.email}</p>
-                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                    <p className="text-[12px] text-ink-muted truncate">{currentUser.email}</p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
                       <span
                         className={`inline-flex items-center gap-1 h-6 px-2 rounded-full border font-semibold leading-none ${tierBadge.cls}`}
                       >

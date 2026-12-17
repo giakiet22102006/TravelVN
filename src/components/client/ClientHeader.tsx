@@ -135,7 +135,7 @@ function HeaderActionIcons({
       >
         <Heart className="w-5 h-5" />
         {showWishlistBadge && (
-          <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-client-primary text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white">
+          <span className="absolute top-0 right-0 min-w-[20px] h-[20px] px-1 rounded-full bg-client-primary text-white text-[12px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white">
             {formatBadgeCount(wishlistCount)}
           </span>
         )}
@@ -149,7 +149,7 @@ function HeaderActionIcons({
         <ShoppingCart className="w-5 h-5" />
         <span
           aria-hidden={!hydrated}
-          className={`absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-client-accent text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white transition-opacity duration-150 ${
+          className={`absolute top-0 right-0 min-w-[20px] h-[20px] px-1 rounded-full bg-client-accent text-white text-[12px] font-bold leading-none flex items-center justify-center tabular-nums ring-2 ring-white transition-opacity duration-150 ${
             hydrated ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
           }`}
         >

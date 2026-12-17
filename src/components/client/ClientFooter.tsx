@@ -212,7 +212,7 @@ export function ClientFooter({ websiteInfo }: { websiteInfo: WebsiteInfoData }) 
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold text-ink">
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-ink">
             <span className="inline-flex items-center gap-1 text-ink-muted mr-1">
               <CreditCard className="w-3.5 h-3.5 text-client-primary" />
               Thanh toán:

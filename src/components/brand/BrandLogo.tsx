@@ -80,19 +80,19 @@ const SIZE_CONFIG: Record<
   sm: {
     mark: 24,
     titleCls: "text-[17px] leading-none",
-    taglineCls: "text-[8px] tracking-[0.26em] mt-[3px]",
+    taglineCls: "text-[12px] tracking-[0.04em] mt-[2px]",
     gapCls: "gap-2",
   },
   md: {
     mark: 29,
     titleCls: "text-[20px] sm:text-[21px] leading-none",
-    taglineCls: "text-[9px] tracking-[0.28em] mt-[4px]",
+    taglineCls: "text-[12px] tracking-[0.08em] mt-[3px]",
     gapCls: "gap-2.5",
   },
   lg: {
     mark: 34,
     titleCls: "text-[23px] leading-none",
-    taglineCls: "text-[10px] tracking-[0.3em] mt-[4px]",
+    taglineCls: "text-[12px] tracking-[0.12em] mt-[3px]",
     gapCls: "gap-3",
   },
 };

@@ -279,7 +279,7 @@ export function DatePickerInput({
         <Calendar className={`${isCompact ? "w-4 h-4" : "w-5 h-5"} text-client-primary shrink-0`} />
         <div className="flex-1 min-w-0">
           {!isCompact && (
-            <span className="block text-[10px] text-ink-muted leading-none mb-0.5">
+            <span className="block text-[12px] text-ink-muted leading-none mb-0.5">
               Lịch khởi hành
             </span>
           )}
@@ -355,7 +355,7 @@ export function DatePickerInput({
           {/* Weekday Labels */}
           <div className="grid grid-cols-7 gap-1 mb-1.5 text-center">
             {WEEKDAYS.map((wd) => (
-              <span key={wd} className="text-[11px] font-semibold text-ink-muted py-1">
+              <span key={wd} className="text-[12px] font-semibold text-ink-muted py-1">
                 {wd}
               </span>
             ))}

@@ -84,7 +84,7 @@ export function HomeDealSection({ dealTours }: HomeDealSectionProps) {
                 <div className="bg-white border border-client-border rounded-[10px] px-3.5 py-2.5 shadow-sm flex items-center gap-2.5">
                   <Tag className="w-4 h-4 text-client-primary shrink-0" />
                   <div className="min-w-0">
-                    <span className="block text-[11px] font-medium text-ink-muted">
+                    <span className="block text-[12px] font-medium text-ink-muted">
                       Đang mở bán ưu đãi
                     </span>
                     <span className="block text-[14px] font-bold text-ink tabular-nums">
@@ -97,7 +97,7 @@ export function HomeDealSection({ dealTours }: HomeDealSectionProps) {
                   <div className="bg-white border border-client-border rounded-[10px] px-3.5 py-2.5 shadow-sm flex items-center gap-2.5">
                     <Calendar className="w-4 h-4 text-client-primary shrink-0" />
                     <div className="min-w-0">
-                      <span className="block text-[11px] font-medium text-ink-muted">
+                      <span className="block text-[12px] font-medium text-ink-muted">
                         Khởi hành gần nhất
                       </span>
                       <span className="block text-[14px] font-bold text-client-primary tabular-nums">
@@ -153,7 +153,7 @@ export function HomeDealSection({ dealTours }: HomeDealSectionProps) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-client-accent text-white text-[10px] font-bold tracking-wider mb-1.5">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-client-accent text-white text-[12px] font-bold tracking-wider mb-1.5">
                   {banner.badge}
                 </span>
                 <h3 className="text-[18px] font-bold">{banner.title}</h3>
