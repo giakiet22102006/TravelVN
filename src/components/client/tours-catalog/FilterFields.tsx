@@ -40,9 +40,10 @@ export function FilterFields({
         </label>
         <select
           id={`${idPrefix}-category`}
+          name="category"
           value={draft.category}
           onChange={(e) => onUpdateDraft("category", e.target.value)}
-          className="w-full h-[40px] px-3 rounded-[8px] border border-border-strong bg-white text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
+          className="block w-full px-3 py-2.5 leading-[1.4] rounded-[8px] border border-border-strong bg-white text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30 cursor-pointer"
         >
           <option value="">-- Tất cả danh mục --</option>
           {categories.map((c) => (
@@ -62,9 +63,10 @@ export function FilterFields({
         </label>
         <select
           id={`${idPrefix}-departure-location`}
+          name="departureLocation"
           value={draft.departureLocation}
           onChange={(e) => onUpdateDraft("departureLocation", e.target.value)}
-          className="w-full h-[40px] px-3 rounded-[8px] border border-border-strong bg-white text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
+          className="block w-full px-3 py-2.5 leading-[1.4] rounded-[8px] border border-border-strong bg-white text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30 cursor-pointer"
         >
           <option value="">-- Chọn điểm đi --</option>
           {DEPARTURE_LOCATIONS.map((loc) => (
@@ -98,9 +100,10 @@ export function FilterFields({
         </label>
         <select
           id={`${idPrefix}-departure-month`}
+          name="departureMonth"
           value={draft.departureMonth}
           onChange={(e) => onUpdateDraft("departureMonth", e.target.value)}
-          className="w-full h-[40px] px-3 rounded-[8px] border border-border-strong bg-white text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30"
+          className="block w-full px-3 py-2.5 leading-[1.4] rounded-[8px] border border-border-strong bg-white text-ink focus:outline-none focus:border-client-primary focus-visible:ring-2 focus-visible:ring-client-primary/30 cursor-pointer"
         >
           <option value="">-- Tất cả các tháng --</option>
           {upcomingMonths.map((m) => (

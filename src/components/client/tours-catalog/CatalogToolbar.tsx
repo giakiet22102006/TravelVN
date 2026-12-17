@@ -41,7 +41,7 @@ export function CatalogToolbar({
 
   return (
     <div className="bg-white rounded-[12px] border border-border-subtle p-3.5 mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 shadow-[0_2px_10px_rgba(22,34,41,0.05)]">
-      <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 text-[12px] min-w-0">
+      <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 text-[12px] min-w-0">
         <span className="font-semibold text-ink-muted mr-0.5 whitespace-nowrap shrink-0">
           Sắp xếp:
         </span>
