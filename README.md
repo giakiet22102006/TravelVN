@@ -81,11 +81,28 @@ flowchart LR
 ```bash
 git clone https://github.com/giakietdev/TravelVN.git
 cd TravelVN && cp .env.example .env
+
+# Generate real 32+ char production secrets (required by fail-fast env boot validation)
+cat <<EOF >> .env
+POSTGRES_USER=travelvn
+POSTGRES_PASSWORD=$(openssl rand -hex 16)
+POSTGRES_DB=travelvn
+JWT_SECRET=$(openssl rand -hex 32)
+ADMIN_JWT_SECRET=$(openssl rand -hex 32)
+PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)
+EOF
+
 docker compose up -d --build
-docker compose exec app npx prisma migrate deploy && docker compose exec app npx tsx prisma/seed.ts
+docker compose --profile tools run --rm migrator
 ```
 
-Open `http://localhost:3000` (Admin: `/admin/account/login` — seeded credentials in [`docs/REVIEWER_GUIDE.md`](./docs/REVIEWER_GUIDE.md)). Verify probes via `curl -s http://localhost:3000/api/healthz`.
+Open `http://localhost:3000` (Admin: `/admin/account/login` — seeded credentials in [`docs/REVIEWER_GUIDE.md`](./docs/REVIEWER_GUIDE.md)). Verify probes and the live OpenAPI spec:
+
+```bash
+curl -fsS http://localhost:3000/api/healthz
+curl -fsS http://localhost:3000/api/health
+curl -fsS http://localhost:3000/openapi.json | head -c 200
+```
 
 ---
 

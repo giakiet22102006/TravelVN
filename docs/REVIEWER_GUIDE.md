@@ -14,27 +14,32 @@ git clone https://github.com/giakietdev/TravelVN.git
 cd TravelVN
 cp .env.example .env
 
-# 2. Thiết lập biến tối thiểu cho Docker Compose (nếu chưa có trong .env)
-# POSTGRES_USER=travelvn
-# POSTGRES_PASSWORD=travelvn_local_pass
-# POSTGRES_DB=travelvn
-# JWT_SECRET=local-dev-jwt-secret-must-be-at-least-32-chars
+# 2. Sinh bí mật ngẫu nhiên dài >= 32 ký tự cho production runtime
+# (src/instrumentation.ts gọi getValidatedEnv() sẽ chặn khởi động nếu dùng chuỗi yếu/placeholder)
+cat <<EOF >> .env
+POSTGRES_USER=travelvn
+POSTGRES_PASSWORD=$(openssl rand -hex 16)
+POSTGRES_DB=travelvn
+JWT_SECRET=$(openssl rand -hex 32)
+ADMIN_JWT_SECRET=$(openssl rand -hex 32)
+PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)
+EOF
 
 # 3. Build & khởi chạy PostgreSQL 16 + Next.js 15 Standalone App
 docker compose up -d --build
 
 # 4. Chạy versioned migrations và nạp dữ liệu mẫu (Tour, Departures, RBAC, News, Coupons)
-docker compose exec app npx prisma migrate deploy
-docker compose exec app npx tsx prisma/seed.ts
+docker compose --profile tools run --rm migrator
 
-# 5. Kiểm tra Liveness & Readiness probes
-curl -s http://localhost:3000/api/healthz
-curl -s http://localhost:3000/api/health
+# 5. Kiểm tra Liveness, Readiness probes & OpenAPI 3.0.3 spec
+curl -fsS http://localhost:3000/api/healthz
+curl -fsS http://localhost:3000/api/health
+curl -fsS http://localhost:3000/openapi.json | head -c 200
 ```
 
 **Tài khoản Demo sau khi seed:**
 - **Admin Portal (`/admin/account/login`):** `levana@gmail.com` / `Admin@123` (hoặc `admin@vntravel.com` / `Admin@123`)
-- **Client Storefront (`/login`):** `levana@gmail.com` / `Admin@123` hoặc nút **Google OAuth Sandbox** (`minhanh.google@gmail.com`)
+- **Client Storefront (`/login`):** `levana@gmail.com` / `Admin@123`. *(Lưu ý bảo mật: nút **Google OAuth Sandbox** (`minhanh.google@gmail.com`) bị cố ý vô hiệu hóa khi `NODE_ENV=production` trong Docker và chỉ khả dụng khi chạy local `npm run dev` kèm `ENABLE_OAUTH_SANDBOX=true`.)*
 
 ---
 

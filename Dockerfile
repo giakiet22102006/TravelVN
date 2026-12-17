@@ -16,12 +16,23 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Provide syntactic placeholders for prisma generate / Next build without baking real secrets into layers
-ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn"
-ENV JWT_SECRET="ci-build-placeholder-secret-at-least-32-chars"
-RUN npm run build
+# Pass syntactic placeholders inline on RUN (avoid ENV to satisfy Buildx SecretsUsedInArgOrEnv)
+RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn" \
+    DIRECT_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn" \
+    JWT_SECRET="ci-build-placeholder-secret-at-least-32-chars" \
+    npm run build
 
-# Stage 3: Minimal production runtime image under unprivileged user
+# Stage 3: On-demand Prisma migrator & seed runner (`docker compose --profile tools run --rm migrator`)
+FROM deps AS migrator
+WORKDIR /app
+COPY prisma ./prisma
+COPY src ./src
+COPY tsconfig.json ./
+RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn" \
+    DIRECT_URL="postgresql://placeholder:placeholder@localhost:5432/travelvn" \
+    npx prisma generate
+
+# Stage 4: Minimal production runtime image under unprivileged user
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
